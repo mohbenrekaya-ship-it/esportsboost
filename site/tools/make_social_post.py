@@ -260,6 +260,112 @@ def compose(w, h, headline, sub, floor, tiers, game):
     return img
 
 
+
+def hsl(h, sat, lig):
+    """The game accent, from data.py's own `hue`. The catalogue tints its cards
+    `hsl(var(--h) ...)` off exactly this number, so a title re-tinted on the site
+    is re-tinted here with no second colour table to keep in step."""
+    import colorsys
+    r, g, b = colorsys.hls_to_rgb((h % 360) / 360.0, lig, sat)
+    return (int(r * 255), int(g * 255), int(b * 255))
+
+
+def game_grid(img, cx, y, total_w, games, size, pad, cols=3):
+    """The nine titles, each led by its own hue. This is the whole point of the
+    catalogue variant: one ladder's rung names (IRON, MASTER) say League to
+    anyone who plays League and nothing at all to anyone who does not."""
+    d = ImageDraw.Draw(img)
+    f = font(F_BOLD, size)
+    rows = (len(games) + cols - 1) // cols
+    gap = int(size * 0.55)
+    cw = (total_w - gap * (cols - 1)) / float(cols)
+    ch = size + pad * 1.6
+    for i, g in enumerate(games):
+        r, c = divmod(i, cols)
+        x = cx - total_w / 2.0 + c * (cw + gap)
+        yy = y + r * (ch + gap * 0.72)
+        d.rounded_rectangle([x, yy, x + cw, yy + ch], radius=int(ch * 0.28),
+                            fill=(0x17, 0x13, 0x11),
+                            outline=(0x2C, 0x24, 0x20), width=2)
+        dot = hsl(g.get("hue", 20), 0.58, 0.58)
+        dr = size * 0.26
+        d.ellipse([x + pad * 0.9, yy + ch / 2 - dr, x + pad * 0.9 + dr * 2,
+                   yy + ch / 2 + dr], fill=dot)
+        name = g["name"]
+        tf = f
+        avail = cw - pad * 0.9 - dr * 2 - pad * 1.1
+        sz = size
+        while sz > 14 and d.textlength(name, font=tf) > avail:
+            sz -= 1
+            tf = font(F_BOLD, sz)
+        d.text((x + pad * 0.9 + dr * 2 + pad * 0.6,
+                yy + ch / 2 - sz * 0.62), name, font=tf, fill=INK_2)
+    return y + rows * ch + (rows - 1) * gap * 0.72
+
+
+def compose_titles(w, h, headline, sub, floor, games):
+    """The catalogue post: every title we sell, not one ladder."""
+    img = ground(w, h)
+    d = ImageDraw.Draw(img)
+    cx, s = w / 2.0, w / 1080.0
+    measure = w - int(112 * s)
+    lockup(img, int(72 * s), int(74 * s), int(54 * s), int(40 * s))
+    top, bottom = int(170 * s), h - int(150 * s)
+    avail = bottom - top
+    rows = (len(games) + 2) // 3
+
+    def metrics(vs):
+        v = s * vs
+        m = {"fh": fit(d, headline, F_HEAD, int(104 * v), measure),
+             "fs": fit(d, sub, F_BODY, int(35 * v), measure),
+             "fp": font(F_HEAD, int(50 * v)),
+             "gsize": int(27 * v), "gpad": int(19 * v),
+             "chip_s": int(28 * v), "chip_p": int(20 * v),
+             "g1": int(42 * v), "g2": int(54 * v), "g3": int(52 * v),
+             "g4": int(26 * v)}
+        gh = m["gsize"] + m["gpad"] * 1.6
+        m["grid_h"] = rows * gh + (rows - 1) * m["gsize"] * 0.55 * 0.72
+        m["block"] = (m["fh"].size * 1.08 * len(headline) + m["g1"]
+                      + m["fs"].size * 1.42 * len(sub) + m["g2"]
+                      + m["grid_h"] + m["g3"]
+                      + (m["chip_s"] + m["chip_p"] * 1.5
+                         + m["chip_p"] * 0.62) * 2
+                      + m["g4"] + m["fp"].size)
+        return m
+
+    for vs in (1.0, 0.94, 0.88, 0.82, 0.76, 0.70, 0.64, 0.58, 0.52):
+        m = metrics(vs)
+        if m["block"] <= avail:
+            break
+
+    y = top + max(0, (avail - m["block"]) / 2.0)
+    for line in headline:
+        d.text((cx - d.textlength(line, font=m["fh"]) / 2, y), line,
+               font=m["fh"], fill=INK)
+        y += m["fh"].size * 1.08
+    y += m["g1"]
+    for line in sub:
+        d.text((cx - d.textlength(line, font=m["fs"]) / 2, y), line,
+               font=m["fs"], fill=INK_3)
+        y += m["fs"].size * 1.42
+
+    y = game_grid(img, cx, y + m["g2"], int(880 * s), games,
+                  m["gsize"], m["gpad"])
+
+    y = chips(img, cx, y + m["g3"],
+              ["Finished, or refunded", "Nobody sees your name"],
+              m["chip_s"], m["chip_p"])
+
+    txt = "FROM $%d" % floor
+    d.text((cx - d.textlength(txt, font=m["fp"]) / 2, y + m["g4"]), txt,
+           font=m["fp"], fill=EMBER)
+    fd = font(F_BOLD, int(31 * s))
+    dom = "esportsboost.com"
+    d.text((cx - d.textlength(dom, font=fd) / 2, h - int(96 * s)), dom,
+           font=fd, fill=INK_2)
+    return img
+
+
 def main():
     os.makedirs(OUT, exist_ok=True)
     game = [g for g in D.GAMES if "League" in g["name"]][0]
@@ -273,12 +379,23 @@ def main():
     head = ["THE RANK IS YOURS.", "THE GRIND ISN'T."]
     sub = ["Verified boosters climb it for you.",
            "Watch it happen live, from your phone."]
+    # The catalogue line counts D.GAMES rather than spelling a number, so a
+    # tenth title cannot leave the post advertising nine.
+    tsub = ["%s titles. One vetted roster." % len(D.GAMES),
+            "Watch your booster play, live from your phone."]
 
     for name, w, h in (("post-climb-1350.png", 1080, 1350),
                        ("post-climb-1080.png", 1080, 1080),
                        ("story-climb-1920.png", 1080, 1920)):
         p = os.path.join(OUT, name)
         compose(w, h, head, sub, floor, tiers, game).save(p)
+        print("->", os.path.relpath(p, SITE), "%dx%d" % (w, h))
+
+    for name, w, h in (("post-titles-1350.png", 1080, 1350),
+                       ("post-titles-1080.png", 1080, 1080),
+                       ("story-titles-1920.png", 1080, 1920)):
+        p = os.path.join(OUT, name)
+        compose_titles(w, h, head, tsub, floor, D.GAMES).save(p)
         print("->", os.path.relpath(p, SITE), "%dx%d" % (w, h))
 
 
