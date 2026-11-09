@@ -596,4 +596,327 @@ FILMS = {
             "eSports Boost. Pick your rank, we climb it.",
             "Click the link below and get your desired rank today.",
         ]),
+
+    # ══ BATCH 4 — THE PRODUCT BATCH (34-) ═════════════════════════════════
+    # ⚠ THESE ARE NOT ILLUSTRATED. The picture is the REAL SITE, running live in
+    # the frame: the real configurator, the real ranks, the real price updating as
+    # the controls move. Nothing is drawn and nothing is rendered in 3D — the
+    # medium IS the product, which is the one thing the earlier batches never
+    # showed. The copy is written to that: it narrates what is happening on screen
+    # rather than describing a feeling, so every claim is visible as it is said.
+    #
+    # ⚠ The price on screen is quoted by pricing.py, not typed — so a re-price
+    # moves the film automatically and `prices` stays empty here. The hook is the
+    # catalogue one, kept verbatim as the targeting line; everything after it is new.
+
+    'demo-order': dict(
+        n=34, title='The whole thing', mood='pop', prices=[],
+        lines=[
+            "Do you play League of Legends, Valorant, or any other ranked game?",
+            "This is the whole thing. No deposit, no waiting, no account to make.",
+            "You pick where you are.",
+            "You pick where you want to be.",
+            "And the price is on screen before you pay anything.",
+            "A verified booster takes it, and you watch every game live from your phone.",
+            "Money back until somebody claims it.",
+            "eSports Boost.",
+            "Click the link below and get your desired rank today.",
+        ]),
+
+    # ⚠ FOOTAGE-LED. The picture here is REAL VIDEO — licensed stock of actual
+    # people, rooms, keyboards and phones (see fetch_footage.py). The copy is
+    # written to be SHOT, not illustrated: every line names something a camera can
+    # point at, because the whole point of this batch is that nothing is drawn.
+    'late-night': dict(
+        n=35, title='One in the morning', mood='calm', prices=[],
+        lines=[
+            "Do you play League of Legends, Valorant, or any other ranked game?",
+            "It is one in the morning and you are still in queue.",
+            "Four games. Three losses. The same rank you woke up at.",
+            "Somewhere else, a Master player is finishing your climb.",
+            "Same account. Your region. Your own hours.",
+            "And you can watch every game of it, live, from your phone.",
+            "Wake up where you were trying to get to.",
+            "eSports Boost.",
+            "Click the link below and get your desired rank today.",
+        ]),
+
+    # ── Batch 4: the footage films ───────────────────────────────────────────
+    # ⚠ WRITTEN TO BE SHOT, NOT ILLUSTRATED. Every line of these eighteen names
+    # something a camera can already be pointed at — a queue, a tired face, a
+    # phone in a dark room — because the picture is REAL VIDEO (see
+    # harvest_footage.py) and there is no drawing stage to rescue an abstraction.
+    # A line like "your rank climbs" has no shot; "four losses and a promo you
+    # will not get back" has one.
+    #
+    # ⚠ NONE OF THEM QUOTES A PRICE, and that is deliberate rather than lazy.
+    # `prices` is what ties a spoken figure to pricing.py, and the voice spells
+    # numbers out, so a re-price means re-recording every take that names one.
+    # Eighteen films that argue the OFFER instead of the figure survive a price
+    # change for free — and the offer is what this batch was asked to sell.
+    # The one fixed element across every batch is the opening targeting line.
+
+    'the-queue': dict(
+        n=36, title='Still in queue', mood='calm', prices=[],
+        lines=[
+            "Do you play League of Legends, Valorant, or any other ranked game?",
+            "You have been in this queue longer than the last game took.",
+            "Dodge. Re-queue. Dodge again.",
+            "None of it moves the number you actually care about.",
+            "Hand the climb to somebody who only plays this rank.",
+            "Your account, your region, your normal hours.",
+            "You watch it happen live. You do not sit in the queue for it.",
+            "eSports Boost.",
+            "Click the link below and get your desired rank today.",
+        ]),
+
+    'four-strangers': dict(
+        n=37, title='Four strangers', mood='pop', prices=[],
+        lines=[
+            "Do you play League of Legends, Valorant, or any other ranked game?",
+            "Every game, you get four strangers and no say in it.",
+            "One of them is going to lose it for you tonight.",
+            "You cannot pick your team. You can pick who plays yours.",
+            "A verified booster, ranked above the climb you are buying.",
+            "Watch every game of it from your phone while it happens.",
+            "Money back until one of them takes it.",
+            "eSports Boost.",
+            "Click the link below and get your desired rank today.",
+        ]),
+
+    'the-hours': dict(
+        n=38, title='What it costs in hours', mood='calm', prices=[],
+        lines=[
+            "Do you play League of Legends, Valorant, or any other ranked game?",
+            "Count the hours you have already put into this rank.",
+            "Not the games. The hours.",
+            "Now ask what the next tier is going to cost you.",
+            "Somebody does this every day, at that rank, and is good at it.",
+            "Same account. Your region. Your own hours.",
+            "You spend the evening somewhere else.",
+            "eSports Boost.",
+            "Click the link below and get your desired rank today.",
+        ]),
+
+    'watch-it': dict(
+        n=39, title='Watch it happen', mood='pop', prices=[],
+        lines=[
+            "Do you play League of Legends, Valorant, or any other ranked game?",
+            "Here is the part nobody else gives you.",
+            "You watch your booster play, live, from your phone.",
+            "Not a progress bar. Not an email at the end.",
+            "Their screen, while the game is happening.",
+            "Pause it whenever you want. Message them mid game.",
+            "You paid for the climb. You should get to see it.",
+            "eSports Boost.",
+            "Click the link below and get your desired rank today.",
+        ]),
+
+    'same-rank': dict(
+        n=40, title='Same rank as last season', mood='calm', prices=[],
+        lines=[
+            "Do you play League of Legends, Valorant, or any other ranked game?",
+            "You finished last season exactly where you started it.",
+            "Same rank. Four hundred more games.",
+            "The ladder does not care how much you played.",
+            "So stop paying it in evenings.",
+            "Pick where you are, pick where you want to be, and watch it get done.",
+            "Your account, your region, your normal hours.",
+            "eSports Boost.",
+            "Click the link below and get your desired rank today.",
+        ]),
+
+    'no-deposit': dict(
+        n=41, title='No deposit', mood='pop', prices=[],
+        lines=[
+            "Do you play League of Legends, Valorant, or any other ranked game?",
+            "No deposit. No account to make. No waiting to be quoted.",
+            "You pick two ranks and the price is on screen.",
+            "That is the price. It does not move after you pay.",
+            "And it is refunded in full until a booster claims the order.",
+            "Nobody takes your money and goes quiet.",
+            "Watch every game of it live while it runs.",
+            "eSports Boost.",
+            "Click the link below and get your desired rank today.",
+        ]),
+
+    'your-account': dict(
+        n=42, title='Your account', mood='calm', prices=[],
+        lines=[
+            "Do you play League of Legends, Valorant, or any other ranked game?",
+            "The question everybody asks first is whether it is safe.",
+            "So here is exactly what happens.",
+            "One booster. Your region, on a clean connection.",
+            "Played in your normal hours, not in a twenty hour block.",
+            "Nothing bought, nothing changed, no password touched on a duo order.",
+            "And you are watching the whole thing from your phone.",
+            "eSports Boost.",
+            "Click the link below and get your desired rank today.",
+        ]),
+
+    'one-tilt': dict(
+        n=43, title='One bad night', mood='pop', prices=[],
+        lines=[
+            "Do you play League of Legends, Valorant, or any other ranked game?",
+            "One bad night costs you a week of climbing.",
+            "You know the run. Four losses, a dodge, and a promo you will not get back.",
+            "Tilt is not a skill problem. It is a time problem.",
+            "Somebody at the rank above yours does not tilt on your account.",
+            "Hand it over for a night and watch it live.",
+            "Come back to the rank instead of the run.",
+            "eSports Boost.",
+            "Click the link below and get your desired rank today.",
+        ]),
+
+    'before-reset': dict(
+        n=44, title='Before the reset', mood='pop', prices=[],
+        lines=[
+            "Do you play League of Legends, Valorant, or any other ranked game?",
+            "The season ends whether you got there or not.",
+            "Whatever you are sitting at now is what gets written down.",
+            "And what gets written down is where you start the next one.",
+            "There is still time to not finish here.",
+            "Two ranks, a price on screen, and a booster on it tonight.",
+            "Watch every game of it from your phone.",
+            "eSports Boost.",
+            "Click the link below and get your desired rank today.",
+        ]),
+
+    'the-price': dict(
+        n=45, title='The price on screen', mood='calm', prices=[],
+        lines=[
+            "Do you play League of Legends, Valorant, or any other ranked game?",
+            "Most of these sites make you ask what it costs.",
+            "Ours puts it on the screen before you type an email.",
+            "Pick your rank. Pick your target. Read the number.",
+            "That number is what gets charged. It does not move.",
+            "No deposit, no quote, no conversation.",
+            "And it is refunded until a booster takes the order.",
+            "eSports Boost.",
+            "Click the link below and get your desired rank today.",
+        ]),
+
+    'master-player': dict(
+        n=46, title='Who actually plays it', mood='calm', prices=[],
+        lines=[
+            "Do you play League of Legends, Valorant, or any other ranked game?",
+            "You should know who is actually going to play it.",
+            "Every booster on the roster is ranked above what they sell.",
+            "They play one title. Not nine.",
+            "You can see their win rate and their last orders before you pick one.",
+            "Or let the board give you whoever is free right now.",
+            "Either way, you watch them play it live.",
+            "eSports Boost.",
+            "Click the link below and get your desired rank today.",
+        ]),
+
+    'the-duo': dict(
+        n=47, title='Or play alongside', mood='pop', prices=[],
+        lines=[
+            "Do you play League of Legends, Valorant, or any other ranked game?",
+            "You do not have to hand the account over at all.",
+            "Duo queue means they play alongside you.",
+            "Your account never leaves your hands. You are in every game.",
+            "You climb, and you watch how somebody better plays your role.",
+            "Same price list, same roster, same guarantee.",
+            "Pick solo or duo on the same screen.",
+            "eSports Boost.",
+            "Click the link below and get your desired rank today.",
+        ]),
+
+    'the-placements': dict(
+        n=48, title='Placements', mood='calm', prices=[],
+        lines=[
+            "Do you play League of Legends, Valorant, or any other ranked game?",
+            "Placements decide the next six months of your queue.",
+            "Ten games, played badly, and you spend a season digging out.",
+            "So do not play them tired at one in the morning.",
+            "Buy the placements and have them played properly, on your account.",
+            "Your region, your normal hours, watched live from your phone.",
+            "Start the season where you should have started it.",
+            "eSports Boost.",
+            "Click the link below and get your desired rank today.",
+        ]),
+
+    'just-the-wins': dict(
+        n=49, title='Just the wins', mood='pop', prices=[],
+        lines=[
+            "Do you play League of Legends, Valorant, or any other ranked game?",
+            "You do not always need a whole tier.",
+            "Sometimes it is five wins and you are through.",
+            "So buy five wins. Not a climb you did not ask for.",
+            "Pick the number of games, read the price, and it is done tonight.",
+            "Watch every one of them live while it happens.",
+            "Then take the account back and keep going.",
+            "eSports Boost.",
+            "Click the link below and get your desired rank today.",
+        ]),
+
+    'the-commute': dict(
+        n=50, title='On the way home', mood='calm', prices=[],
+        lines=[
+            "Do you play League of Legends, Valorant, or any other ranked game?",
+            "The boost does not need you at the desk.",
+            "It runs while you are on the train.",
+            "Open your phone and you are watching the game being played.",
+            "Pause it from there. Message the booster from there.",
+            "You get home to a rank instead of to a queue.",
+            "Same account, your region, your normal hours.",
+            "eSports Boost.",
+            "Click the link below and get your desired rank today.",
+        ]),
+
+    'the-grind': dict(
+        n=51, title='Two hundred games', mood='calm', prices=[],
+        lines=[
+            "Do you play League of Legends, Valorant, or any other ranked game?",
+            "Two hundred games is what that tier usually costs.",
+            "At forty minutes each, you already know what that is in evenings.",
+            "You are not short of skill. You are short of time.",
+            "So buy the time back from somebody who has it.",
+            "A verified booster, your region, your normal hours.",
+            "And every game of it on your phone, live.",
+            "eSports Boost.",
+            "Click the link below and get your desired rank today.",
+        ]),
+
+    'refund': dict(
+        n=52, title='Until somebody takes it', mood='calm', prices=[],
+        lines=[
+            "Do you play League of Legends, Valorant, or any other ranked game?",
+            "Here is the only promise that actually matters.",
+            "Your money is refunded in full until a booster claims the order.",
+            "Not store credit. Not after a conversation.",
+            "If nobody takes it in twenty four hours, it comes back on its own.",
+            "That is the whole risk of trying this.",
+            "Two ranks, a price on screen, and a booster on it tonight.",
+            "eSports Boost.",
+            "Click the link below and get your desired rank today.",
+        ]),
+
+    'tonight': dict(
+        n=53, title='Tonight', mood='pop', prices=[],
+        lines=[
+            "Do you play League of Legends, Valorant, or any other ranked game?",
+            "You can be at the next rank before the weekend.",
+            "Pick where you are. Pick where you want to be.",
+            "The price is on screen and the booster starts tonight.",
+            "Your account, your region, your normal hours.",
+            "Watch every game of it live from wherever you are.",
+            "And money back until somebody claims it.",
+            "eSports Boost.",
+            "Click the link below and get your desired rank today.",
+        ]),
 }
+
+
+_seen = {}
+for _k, _v in FILMS.items():
+    if _v['n'] in _seen:
+        raise AssertionError(
+            "two films claim number %d: %r and %r. ⚠ A duplicate KEY would be worse "
+            "and silent — a dict literal keeps the last one — so a new film must take "
+            "the next free number AND a name no project directory already uses."
+            % (_v['n'], _seen[_v['n']], _k))
+    _seen[_v['n']] = _k
+del _seen, _k, _v

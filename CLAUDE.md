@@ -3778,6 +3778,99 @@ half: `dead_stretch` catches a voice line with nothing happening behind it, and
 `line_unread` catches copy given less time than it takes to read (0.5s + 0.3s a
 word). Both found real holes in this batch.
 
+### Batch 4 — twenty footage films, `_batch4/` + `harvest_footage.py`
+
+⚠ **NOTHING IN THIS BATCH IS DRAWN.** Every frame is licensed stock of a real
+person, a real room or real hardware; the only authored pixels are the type and
+the grade. That is the whole difference from the three batches before it —
+batches 1 and 2 were motion graphics, batch 3 was 3D — and the medium was the
+only axis ever being asked about. **The brand's ember and its typeface are
+unchanged**, because those are not a style axis and never were.
+
+⚠ **NO REAL GAME FOOTAGE, for the reason in the batch-3 section**: League and
+Valorant gameplay is Riot's and Valve's copyrighted work, in a paid ad for a
+service that breaks their terms, and Meta rejects publisher IP — which risks the
+ad ACCOUNT, not just the asset. What the films show instead is the room the game
+is played in, which is legitimately buyable and is the half of the story the
+product is actually about.
+
+```bash
+cd site/tools/films
+V=~/Claude/"Enevie lp"/outils/.venv/bin/python
+$V harvest_footage.py              # pull candidates, screen them, write the sheet
+$V harvest_footage.py --promote    # copy the PICKS into _footage/ under real names
+$V build_film.py <name> --new      # the take -> assets/timing.js + the soundtrack
+$V -I _batch4/make4.py <name>      # the shot list -> index.html
+cd <name> && npx hyperframes check # 0 errors AND 0 warnings
+$V build_film.py <name> --render
+```
+
+**⚠ A STOCK SEARCH RETURNS WHAT THE WORDS MATCH, NOT WHAT YOU MEANT — so a
+filename is a LABEL and never evidence.** The first pass fetched one clip per
+keyword and named it after the keyword. `screen-glow.mp4` held a green-screen
+CLOCK, `keyboard-rgb.mp4` a PIANO, `neon.mp4` an AI galaxy, `clock.mp4` a church
+tower; seven of twenty were usable, and three had already been cut into a film
+before anyone looked at a frame. `harvest_footage.py` is the fix and its shape is
+the lesson: pull **many** candidates per query, reject by **measurement** what can
+be measured (a chroma key, a daylight frame, a flat plate), and put the rest on a
+contact sheet to be **looked at**. It cannot screen for subject — a church tower
+passes every automatic test — which is why the sheet is not optional.
+`KEEPERS` records which candidate became which named clip, so re-harvesting never
+means re-judging 146 files.
+
+**The library is 36 clips and is not in git** (1.5 GB of bytes, not source);
+`_footage/credits.json` records every clip's query, id, author, page and licence,
+and the library rebuilds from the key in `.env`. Licence is the **Pixabay Content
+License** — commercial use, no attribution required, which is precisely why this
+route exists where CC BY material would not serve a paid ad.
+
+**`_batch4/shell.html` is the one composition and `make4.py` fills it.** A film
+supplies eight clip names and nothing else; the captions are derived from the
+spoken lines (`card()`, with a `SPLIT` table for the handful that read better
+broken), and the hook and the close are identical across all twenty. **The shot
+list is therefore the only thing carrying a film's identity**, which is
+deliberate: the complaint that killed batch 1 was that twenty films looked like
+one, and the fix there was twenty authored looks, which is twenty places for a
+defect to hide. Here it is one shell, proven once.
+
+Things that are load-bearing:
+
+- ⚠ **A clip's `data-start`/`data-duration` window must COVER the span its opacity
+  cut shows it for, and the cuts come from the VOICE.** The window is static HTML;
+  the cut is computed at runtime from the take. Hand-type the first while the
+  second moves and the frame goes **black** rather than failing — three seconds of
+  the first film in this batch were an empty frame under a caption, and lint,
+  runtime, layout, motion, contrast and craft all passed it. Both now come out of
+  one `windows()` call, and **the cut times are emitted into the JS as a literal**
+  rather than recomputed there from the same rule. Two copies of one derivation is
+  the bug, not the typo.
+- ⚠ **A clip shorter than the slot it is given FAILS THE BUILD.** A held last frame
+  reads as a stall and is indistinguishable from a broken render.
+- ⚠ **A 16:9 source in a 9:16 frame is cropped HORIZONTALLY.** It scales by height,
+  so a 1920-wide frame keeps only its middle ~607px and `object-position`'s Y does
+  nothing. `CROP` in make4.py anchors the ones whose subject is off to one side —
+  the hook's eye-behind-glasses crops to the bridge of the nose on the default.
+  One anchor per **clip**, not per film, so a clip looks the same wherever it is
+  used. It is also why the shot list prefers close subjects: a face, a hand, a
+  phone survive losing their sides and a wide room does not.
+- **The edit is cut on the voice, in two frames, never dissolved.** A dissolve puts
+  two rooms on screen across the word that matters.
+- **The close takes the footage down to a ground** (`#endDim`). The scrim in
+  `#grade` is shaped for captions at the foot of frame, not for a lockup at 690px,
+  and the end card failed contrast over a lit city street until this existed. Not
+  opaque — the footage still moves behind it, which is what keeps the last six
+  seconds alive.
+- **One caption at a time, derived from the take**: up just before its line, gone
+  just before the next. The first film shipped six spoken lines and five cards, so
+  the line the whole thing was built to land was spoken under the previous one.
+- ⚠ **No film in this batch quotes a price, and that is deliberate.** `prices` in
+  scripts.py ties a spoken figure to `pricing.py`, and the voice spells numbers
+  out, so a re-price means re-recording every take that names one. Twenty films
+  that argue the OFFER survive a price change for free — and the offer is what the
+  batch was asked to sell. The one fixed element across every batch is the opening
+  targeting line.
+
+
 ## CRO audit constraints
 
 `CRO-AUDIT.md` (+ `.fr.md` translation) is the audit this build answers; the README lists which

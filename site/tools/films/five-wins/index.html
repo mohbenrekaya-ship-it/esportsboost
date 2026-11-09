@@ -118,7 +118,7 @@
     </style>
   </head>
   <body>
-    <div id="root" data-composition-id="main" data-start="0" data-duration="24.68" data-film data-width="1080" data-height="1920">
+    <div id="root" data-composition-id="main" data-start="0" data-duration="24.28" data-film data-width="1080" data-height="1920">
       <div id="haze" class="layer"></div>
 
       <div id="title" class="abs">
@@ -179,7 +179,7 @@
       <div id="endNote" class="abs">Money back until a booster takes it</div>
       <div id="chev" class="abs"><svg id="chevIn" width="100" height="90" viewBox="0 0 60 54"><path d="M14 10l16 13 16-13M14 27l16 13 16-13" stroke="#ff4a1f" stroke-width="6" fill="none" stroke-linecap="round" stroke-linejoin="round" /></svg></div>
 
-      <audio id="bande-son" class="clip" data-start="0" data-duration="24.68" data-track-index="9" data-volume="1" src="assets/bande-son.wav"></audio>
+      <audio id="bande-son" class="clip" data-start="0" data-duration="24.28" data-track-index="9" data-volume="1" src="assets/bande-son.wav"></audio>
     </div>
 
     <script>
@@ -218,7 +218,7 @@
         };
         face("#b1", "w", W("series") + 0.1);
         face("#b2", "l", W("lose") - 0.05);
-        face("#b3", "l", W("two", 9.1) + 0.12);
+        face("#b3", "l", W("two", Ls[2]) + 0.12);
         /* back to square one: the bar empties and the readout goes with it */
         tl.to("#fill", { width: "0%", duration: 0.6, ease: "power2.inOut" }, W("square") - 0.2);
         tl.to("#v80", { opacity: 0, duration: 0.28 }, W("square") - 0.15);

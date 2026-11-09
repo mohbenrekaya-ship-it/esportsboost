@@ -149,7 +149,7 @@
     </style>
   </head>
   <body>
-    <div id="root" data-composition-id="main" data-start="0" data-duration="37.96" data-film data-width="1080" data-height="1920">
+    <div id="root" data-composition-id="main" data-start="0" data-duration="37.32" data-film data-width="1080" data-height="1920">
       <div id="haze" class="layer"></div>
 
       <div id="title" class="abs">
@@ -218,7 +218,7 @@
       <div id="endNote" class="abs"><div id="enSub">Money back until a booster takes it</div><div id="enMain">Click the link below</div></div>
       <div id="chev" class="abs"><svg id="chevIn" width="100" height="90" viewBox="0 0 60 54"><path d="M14 10l16 13 16-13M14 27l16 13 16-13" stroke="#ff4a1f" stroke-width="6" fill="none" stroke-linecap="round" stroke-linejoin="round" /></svg></div>
 
-      <audio id="bande-son" class="clip" data-start="0" data-duration="37.96" data-track-index="9" data-volume="1" src="assets/bande-son.wav"></audio>
+      <audio id="bande-son" class="clip" data-start="0" data-duration="37.32" data-track-index="9" data-volume="1" src="assets/bande-son.wav"></audio>
     </div>
 
     <script>
@@ -273,7 +273,7 @@
         tl.to("#ticks", { opacity: 1, duration: 0.01 }, W("account") - 0.3);
         UP("#k1", W("account") - 0.12, 0.4);
         UP("#k2", W("hands") - 0.12, 0.4);
-        UP("#k3", W("games", 24.0) - 0.12, 0.4);
+        UP("#k3", W("games", Ls[5]) - 0.12, 0.4);
 
         /* --- the screen share: the close of every film in this batch --- */
         tl.to(["#party", "#ticks"], { y: -220, duration: 0.8, ease: "power2.inOut" }, W("watch", 25.0) - 0.7);

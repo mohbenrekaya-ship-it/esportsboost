@@ -117,4 +117,12 @@ site/tools/films/*/assets/
 # Generated per film by build_film.py from the voice take:
 site/tools/films/*/assets/timing.js
 site/tools/films/*/assets/bande-son.wav
+# The stock-footage library the batch-4 films are cut from (harvest_footage.py).
+# 1.5 GB of licensed clips — bytes, not source. The RECIPE is what the repo keeps:
+# harvest_footage.py holds the queries, the screens and KEEPERS (which candidate
+# became which named clip), and _footage/credits.json records the provenance and
+# licence of every file, so the library is reproducible from the key in .env.
+site/tools/films/_footage/
+!site/tools/films/_footage/credits.json
+
 .env*
