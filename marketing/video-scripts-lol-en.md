@@ -69,61 +69,50 @@ them had an ad.
 
 ## Films 14–33, the BATCH-3 twenty (2026-11-09)
 
-Twenty more. The instruction was that the **targeting line is the only thing
-kept** — so these open on the catalogue hook, quote no price and close on the
-spoken CTA like 9–13, and *everything* after the hook is new: the look, the first
-screen, the animation and the transitions.
+Twenty more. The targeting line is the only thing kept — these open on the
+catalogue hook, quote no price and close on the spoken CTA like 9–13.
+
+**They are 3D films.** Not motion graphics with a 3D look: Three.js rendering
+real geometry, real three-point lighting and a real moving camera, 1080×1920 at
+30fps. ⚠ **They are all lit in the brand's own colours** — the site's ember as the
+key, its diamond blue as the rim — because the palette is the brand and is not
+what distinguishes one ad from another. What distinguishes them is the SCENE and
+the CAMERA.
 
 ⚠ **Real game footage was asked for and cannot be used.** League and Valorant
 gameplay is Riot's and Valve's copyrighted audiovisual work. In a **paid ad** for
-a service that breaks their terms, using it is infringement, it asserts a
-partnership that does not exist, and Meta rejects publisher IP with no rights
-grant — which puts the **ad account** at risk, not just the asset. Licensed stock
-is the legitimate route and needs a free Pexels or Pixabay key; until that exists
-the "real" footage here is **real 3D** and real capture of our own site.
+a service that breaks their terms it is infringement, it asserts a partnership
+that does not exist, and Meta rejects publisher IP with no rights grant — which
+puts the **ad account** at risk, not just the asset. Licensed stock is the
+legitimate route and needs a free Pexels or Pixabay key.
 
-**What they look like.** Nineteen are built on a neon kit — a dark ground, two
-hues each film owns, lit edges, scan bars, holo panels and type that glows — and
-**one (`reveal`) is a genuine 3D scene** rendered by Three.js: real geometry,
-three-point lighting, a camera that dollies and orbits the whole take, volumetric
-beams, drifting embers, a faceted crystal rising out of a monolith.
-
-⚠ **No two films share a palette, a ground or a neighbour's hook.** Each has its
-own two colours, one of seven ground structures (grid · rings · columns · hex ·
-tunnel · bars · mesh) and one of five first-screen treatments (scan · glitch ·
-ring · bars · stack). The first cut of this batch opened all twenty on the same
-three centred lines, which is the three seconds a viewer actually sees, and that
-is what made twenty films read as one.
-
-| # | Film | The place | Palette / ground / first screen |
+| # | Film | The scene | The camera |
 | --- | --- | --- | --- |
-| 14 | `killfeed` | a five-row killfeed | red + amber · bars · glitch |
-| 15 | `loading` | a ten-slot loading screen | periwinkle + cyan · hex · scan |
-| 16 | `reveal` | **3D**: a monolith opening in lit space | ember + ice · Three.js |
-| 17 | `lp-wall` | one LP bar, full width | gold + pink · columns · bars |
-| 18 | `splits` | a speedrun splits board | mint + magenta · tunnel · ring |
-| 19 | `minimap` | a minimap | acid green + blue · grid · stack |
-| 20 | `loadout` | a six-slot build grid | gold + purple · hex · ring |
-| 21 | `stuck` | one rank badge that will not move | violet + cyan · mesh · glitch |
-| 22 | `tilt` | a tilt meter | red + orange · mesh · glitch |
-| 23 | `queue` | the queue dialog | cyan + violet · rings · scan |
-| 24 | `replay` | a replay scrubber | pink + cyan · mesh · scan |
-| 25 | `split-night` | one night, twice | blue + amber · grid · bars |
-| 26 | `unlocked` | achievement toasts | gold + pink · rings · ring |
-| 27 | `skill-tree` | a node tree | mint + gold · tunnel · stack |
-| 28 | `chat` | the in-game chat | red + white · bars · glitch |
-| 29 | `receipt` | a till receipt | green + mint · columns · stack |
-| 30 | `versus` | a head-to-head card | red + ice · columns · bars |
-| 31 | `one-night` | a clock face | blue + warm · rings · scan |
-| 32 | `handheld` | one handset, all film | orange + cyan · tunnel · ring |
-| 33 | `three-taps` | the order, on a phone | cyan + green · hex · bars |
+| 14 | `killfeed` | a wall of slabs; two shatter outward | a slow track across it |
+| 15 | `loading` | ten pylons in a ring, filling with light | an orbit that tightens on yours |
+| 16 | `reveal` | a monolith opening on a rank crystal | a dolly that rises with it |
+| 17 | `lp-wall` | a tower that fills, drains and overflows | rides up the tower with the level |
+| 18 | `splits` | two tracks, one long and broken, one short | a fly-along that swings across |
+| 19 | `minimap` | a terrain with markers piled in one corner | a tilt from low to overhead |
+| 20 | `loadout` | six slots; three fill, three stay hollow | an angled grid squaring up |
+| 21 | `stuck` | a crystal sealed in stone, then shattered | a full orbit |
+| 22 | `tilt` | a column of rings overheating | the shake IS the camera |
+| 23 | `queue` | a ring of seats; two fill and snap empty | spins while searching, settles |
+| 24 | `replay` | a timeline ribbon with two red markers | the camera is the playhead |
+| 25 | `split-night` | a lit wall between a sinking side and a climbing one | a crane across the divide |
+| 26 | `unlocked` | a vault ring that throws open | a straight push in |
+| 27 | `skill-tree` | a constellation with one dark node | a rise from the leaves |
+| 28 | `chat` | a swarm of messages, cleared in one sweep | head-on into the stream |
+| 29 | `receipt` | a tape unrolling to nothing | locked off, the only one |
+| 30 | `versus` | two crystals; one crosses the floor | a side-on two-shot closing |
+| 31 | `one-night` | a ring travelled once per night | tips from edge-on to face-on |
+| 32 | `handheld` | a phone slab turning in space | a continuous product orbit |
+| 33 | `three-taps` | three panels stacking, one per tap | a step closer on each tap |
 
 ⚠ **The close still sells something that is not built.** `streams.py` does not
-exist: nothing opens a Discord channel and nothing tells a booster to share a
-screen. Twenty more ads make that the headline rather than a row in a picker, so
-until the seam exists every order they win is a promise somebody keeps by hand.
+exist. Twenty more ads make that the headline rather than a row in a picker.
 
-⚠ **And none of them claims the screen share is unique to us** — that is the claim
+⚠ **And none of them claims the screen share is unique to us** — the claim
 `D.STREAM_CLAIM_VERIFIED = False` exists to hold back.
 
 ## The figures these films may use

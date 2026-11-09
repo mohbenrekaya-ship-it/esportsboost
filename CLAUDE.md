@@ -3695,129 +3695,88 @@ business's instruction for this batch was that the targeting line is the ONLY th
 Scripts in [marketing/video-scripts-lol-en.md](marketing/video-scripts-lol-en.md), lines
 in `films/scripts.py`.
 
-### Batch 3 is composed, not hand-written — `_batch3/`, the motion kit and the themes
+### Batch 3 — twenty 3D films, `_batch3/` + `stage3d.py`
 
-⚠ **A FILM OWNS ITS WHOLE LOOK, INCLUDING THE FIRST SCREEN AND THE CLOSE.** The
-first cut of this batch gave each film a different PLACE and shared everything
-else — one dark ground, one ember accent, one typeface, one hook screen, one
-close, one set of transitions. It was rejected for looking like one video with
-twenty middles, and it was: the first three seconds of all twenty were
-pixel-identical, which is the part a viewer actually sees. `head.html` is now the
-render contract and nothing else (scripts, a reset, the frame box, `#stage`); the
-ground, palette, type, hook, transitions and close come from the film's own part.
-**A part that does not restyle the hook and the close has not changed its style.**
+⚠ **"STYLE" MEANS THE MEDIUM AND THE MOTION, NEVER THE PALETTE — AND THE BRAND
+COLOURS DO NOT MOVE.** This batch was rebuilt three times before that was clear.
+A version that gave each film a different PLACE in one shared dark-UI look read
+as one video with twenty middles. A version that gave each film its own neon
+palette was worse: it changed the brand's colours, which are not ours to change.
+Every film is now lit by the site's own ember key (`--ember-lit`) and its own
+diamond-blue rim (`--diamond`) on its own ground, and what differs between them
+is **the scene and the camera**.
 
-⚠ **THEMES WORK BY REDEFINING TOKENS, WHICH IS WHY TWENTY LOOKS ARE AFFORDABLE.**
-Every part is written against `--panel` / `--hair` / `--ink` / `--ember`, never
-against literals, so `themes.neon()` re-colours a film's entire component set —
-rows, cards, chips, bars, the handset — without touching its geometry or its
-voice-timed choreography. **Never hard-code a colour a token could carry**, or
-that film stops being re-skinnable. `_batch3/retheme.py` holds the assignment:
-each film gets its own palette, one of seven ground structures (grid · rings ·
-columns · hex · tunnel · bars · mesh) and one of five hook treatments (scan ·
-glitch · ring · bars · stack), and no two neighbours share a treatment.
-Eighteen films on one cyan-and-magenta grid is the same mistake in a new colour.
+⚠ **NO REAL GAME FOOTAGE, AND IT IS A LEGAL LINE RATHER THAN A TOOLING ONE.**
+League and Valorant gameplay is Riot's and Valve's copyrighted audiovisual work;
+in a PAID ad for a service that breaks their terms it is infringement, it asserts
+a partnership that does not exist, and Meta rejects publisher IP with no rights
+grant — which risks the ad ACCOUNT, not just the asset. Licensed stock is the
+legitimate route and needs a free Pexels or Pixabay key in `.env` (Coverr serves
+signed streams that cannot be pulled). Absent a key, the "real footage" here is
+**real 3D** plus `hyperframes capture` of our own site.
 
-⚠ **NO REAL GAME FOOTAGE, AND IT IS A LEGAL LINE RATHER THAN A TOOLING ONE.** The
-brief asked for it. League and Valorant gameplay is Riot's and Valve's copyrighted
-audiovisual work; in a PAID ad for a service that breaks their terms it is
-infringement, it asserts a partnership that does not exist, and Meta rejects
-publisher IP with no rights grant — which risks the ad ACCOUNT, not just the
-asset. Licensed stock is the legitimate route and needs a free Pexels or Pixabay
-key in `.env`; Coverr serves signed streams that cannot be pulled. Until a key
-exists the "real video" in this batch is **real 3D** (below) and
-`hyperframes capture` of our own site.
+**`_batch3/stage3d.py` is the shared stage** — lighting, fog, the sky sphere, the
+floor, the embers, the type layer and the close, identical in all twenty. A film
+supplies `OBJECTS`, a pure-function-of-time `UPDATE` and a `CAMERA`, and gets a
+complete ES module written to `<film>/assets/scene3d.js`.
+**`_batch3/make3d.py` holds the twenty scenes** and writes the parts.
+**`_batch3/build_pages.py`** assembles each `index.html` from the shell plus one
+part (`PLACE`, `STYLE`, `BODY`, `SCORE`, optionally `FONTS`, `HOOK`,
+`HOOK_SCORE`, `CLOSE`, `CLOSE_SCORE`, `OVERLAYS`, `HEAD`, `TAIL`, `MODULE`).
+**Run `build_film.py` first** — a score hangs on `W("word")` and `Ls[i]` out of
+`assets/timing.js`. `_batch3/check.sh` gives one PASS/FAIL line a film;
+`_batch3/errs.py` prints findings with the COVERING element named.
 
-**`reveal` is a cinematic 3D scene** — Three.js (vendored from the Enevie project
-into `_template/assets/vendor`), real geometry, three-point lighting, a camera
-that dollies and orbits the whole take, gradient-mapped volumetric beams, drifting
-embers, a faceted crystal. Its scene lives in `assets/scene3d.js` (a part's
-`MODULE`). Four things to know before touching it:
+**Three rules the renderer forces:**
 
-- **`renderAt(t)` is a PURE function of time.** Every position, rotation, light
-  level and material value is derived from `t` and nothing accumulates between
-  calls, so a seek lands on the same frame as a play-through. It is driven from a
-  GSAP tween's `onUpdate`, which fires on a seek where `.call()` would not, and
+- **Seek-safe.** `renderAt(t)` derives every position, rotation, light level and
+  material value from `t` and accumulates nothing between calls, so a seek lands
+  on the same frame as a play-through. It is driven from a GSAP tween's
+  `onUpdate` — which fires on a seek, where `.call()` would not — and
   `__hf.buildReady.scene3d` holds the renderer until the scene exists.
   `preserveDrawingBuffer` must stay true or the capture reads an empty canvas.
-- ⚠ **`FogExp2` density is distance-squared.** 0.055 was tuned for a camera 9
-  units out; framing the 9:16 shot moved it to 20, which drove the fog factor to
-  ~0.70 and blended the subject into a near-black fog colour — 3.2s of the film
-  rendered as an empty frame. **Reframing a shot means re-tuning its fog.**
+- **Deterministic.** No `Math.random()`, no `Date.now()`; scatter comes from
+  `hash(i, seed)`, a sine hash, so two renders are the same film.
+- **CSS owns the resting state, the tween owns the move** (`immediateRender:
+  false`), because frame 0 is the social thumbnail.
+
+**Traps that cost real time, all fixed once in the stage:**
+
+- ⚠ **`FogExp2` density is distance-squared.** A value tuned for a camera 9 units
+  out blends the subject into the fog colour at 20 — 3.2s of one film rendered as
+  an empty frame. **Reframing a shot means re-tuning its fog.**
 - ⚠ **`PerspectiveCamera`'s fov is VERTICAL.** At 0.5625 aspect the horizontal
-  field is roughly half of it, so a distance that frames a subject in landscape
-  puts the camera inside it in portrait. Visible width ≈ 0.47 × distance at fov 42.
-- ⚠ **`MeshStandardMaterial` at high metalness reflects ONLY the environment**, and
-  no envMap is loaded, so a "metal" crystal renders as one flat tone with no
-  facets. Low metalness lets the lights actually shade it.
-- **The motion pass reads the DOM**, so a continuously moving WebGL shot reports
+  field is about half of it, so portrait needs roughly twice the distance
+  landscape would; visible width ≈ 0.47 × distance at fov 42. Two scenes had the
+  camera inside the subject before this was understood.
+- ⚠ **`MeshStandardMaterial` at high metalness reflects ONLY the environment**,
+  and a high-metal "crystal" with no envMap renders as one flat tone with no
+  facets. Keep metalness low so the lights shade it.
+- ⚠ **The space needs an environment, not a void.** Seven films rendered with
+  black stretches wherever a scene had not started or had cleared. The stage
+  carries a gradient sky SPHERE — a sphere because these cameras orbit and a
+  backdrop plane is edge-on half the time — and the fog colour moves with it.
+- ⚠ **The motion pass reads the DOM**, so a continuously moving WebGL shot reports
   as a multi-second dead stretch. The canvas carries `data-hold`; do not "fix"
   that by adding DOM animation the film does not want.
+- ⚠ **A scene's code is substituted as a VALUE**, never format-processed: a
+  doubled `%%` reaches the browser as a syntax error.
+- ⚠ **The layout pass reads each element's OWN opacity**, not the inherited one, so
+  a hidden container does not exempt its children. `visibility` IS inherited;
+  where two type slots share a band, the fix is geometry.
+- ⚠ **The cut flash peaks over 80% white**, so a caption still fading through it
+  fails AA — it clears first, fast and linear.
+- **A headline that wraps to two lines** pushes its sub-line into the row below:
+  `nowrap` plus `.fit`, which the generator shrinks to one line.
 
-**The generator.** `_batch3/build_pages.py` assembles each `index.html` from the
-shell plus one part. A part supplies `PLACE`, `STYLE`, `BODY`, `SCORE`, and may
-replace `FONTS`, `HOOK`, `HOOK_SCORE`, `CLOSE`, `CLOSE_SCORE`, `OVERLAYS`, `HEAD`,
-`TAIL` or `MODULE`. **Run `build_film.py` first** — a score hangs on `W("word")`
-and `Ls[i]`, which come from `assets/timing.js`. `_batch3/check.sh <films…>` gives
-one PASS/FAIL line each; `_batch3/errs.py` prints the findings with the COVERING
-element named, which is the field that says why a `text_occluded` fired.
+**The motion kit** (`_template/assets/fx.css` + `fx.js`) still carries the DOM-side
+vocabulary — shake, chromatic split, odometers, rings, bursts — and is re-copied
+into every project on each build by `sync_assets()`, because it is shared code.
 
-**Type is system type.** The renderer reaches every macOS face — Impact, DIN
-Condensed, Didot, Bodoni, Rockwell, Copperplate, Courier, Chalkduster,
-SignPainter, Phosphate, Luminari — with nothing to download. All 32 were rendered
-and read before any was relied on.
-
-**Three rules the renderer forces, and every helper obeys them:**
-
-- **Seek-safe.** The renderer SEEKS frame by frame, so a value written by a
-  callback is a value the rendered frame does not have. Nothing uses `.call()` or
-  `textContent`. A word that changes ships BOTH states in the DOM, in one slot,
-  and they REPLACE each other — the outgoing one leaves before the incoming one
-  arrives, or a sampled frame catches both as a double exposure. Counters are
-  `.fx-odo`: digits translated inside a window, so a seek lands on a real reading.
-- **Deterministic.** No `Math.random()`, no `Date.now()`. Every scatter angle,
-  particle vector and jitter step comes from `rnd(i, seed)`, a sine hash of the
-  element's index. A spinner is one long rotation tween, never a CSS animation,
-  which would render at whatever angle the wall clock had reached.
-- **CSS owns the resting state, the tween owns the move.** Every helper passes
-  `immediateRender: false`, so a `fromTo` scheduled at t=12 does not paint its
-  "from" state onto frame 0 — the social thumbnail. Anything invisible until its
-  moment carries `opacity: 0` in the stylesheet.
-
-**Traps found by the checker, fixed once for all twenty:**
-
-- ⚠ **`FX.shake` makes `#stage` a STACKING CONTEXT.** The moment a transform lands
-  on it, its children's z-indices stop competing in the root context and `#stage`
-  drops below the full-frame overlays — and GSAP leaves `translate(0,0)` behind on
-  reset, so the demotion is permanent from the first shake. `#stage` carries an
-  explicit `z-index`, and `.fx-vig` grades the GROUND under the content: a
-  62%-black layer over type is a real legibility fault, not a false positive.
-- ⚠ **The cut flash peaks at 94% white over the whole frame.** Anything still on
-  screen under it fails AA for those frames, so content clears with a 0.14s linear
-  fade just BEFORE the flash, never through it.
-- ⚠ **The layout pass reads an element's OWN opacity, not the inherited one.** A
-  scene hidden by `opacity` on its container still reports its leaf text as
-  overlapping whatever is above it; `visibility` IS inherited, and undoing it with
-  a tween keeps it seek-safe.
-- ⚠ **`letterSpacing` and `top` are LAYOUT properties** — the browser snaps them to
-  whole device pixels, so tweening either stutters. Transforms only.
-- ⚠ **The ground glow belongs to the FRAME, not the scene.** Inside `#stage` it
-  faded with it, and the brand lockup spent the last three seconds of every film on
-  flat black.
-- **`.fx-mosh` tears the GROUND, not the type** (`z-index: 0`): its slices inherit
-  the panel's background and at a high z-index paint over the panel's own text.
-- **`.fx-odo .col span`, not `.col > span`** — the latter matched only the stack
-  and left the digits inline, running a counter ~1900px off the canvas.
-- **`.fx-bar` is `display: block`** — as a `<span>` it has no height at all.
-- **A rotating element must pivot about its own centre**; a clock hand on a base
-  pivot drifts its bounding box 164px across the sweep.
-- **A hook calling the chromatic split must declare `data-fx-rgb`**, or `FX.build`
-  never creates the ghosts and GSAP tweens a selector matching nothing.
-
-**Every film must end at 0 errors AND 0 warnings**, and the warnings are the
-useful half: `dead_stretch` catches a voice line with nothing on screen behind it,
-and `line_unread` catches copy that cannot be read in the time it is given (0.5s +
-0.3s a word). Both found real holes in this batch.
+**Every film must end at 0 errors AND 0 warnings.** The warnings are the useful
+half: `dead_stretch` catches a voice line with nothing happening behind it, and
+`line_unread` catches copy given less time than it takes to read (0.5s + 0.3s a
+word). Both found real holes in this batch.
 
 ## CRO audit constraints
 
