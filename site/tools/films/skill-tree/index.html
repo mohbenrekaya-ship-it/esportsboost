@@ -3,116 +3,360 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=1080, height=1920" />
-    <!-- eSports Boost film "The last node". Timing: assets/timing.js, written by ../build_film.py — never edit it by hand.
-         SAFE ZONE (Reels/Meta): keep anything that must be read between y=180 and y=1550. The bottom of the frame
-         is covered by the platform's own UI, which is why the CTA sits at 1110 and the chevrons point DOWN at it. -->
+    <!-- eSports Boost film "The last node" (batch 3, the HUD batch). Timing: assets/timing.js,
+         written by ../build_film.py — never edit it by hand.
+         THE PLACE: a skill tree. Four nodes along the bottom unlock one by one and their
+         branches draw up into a fifth, which stays locked — that fifth is the rank. The film moves:
+         everything maxed -> the one node that will not open -> a cut, and it opens -> the two ways
+         out -> the screen share. The branches draw by stroke-dashoffset, which is a tween, so a
+         seek lands mid-draw rather than on nothing.
+         THE KIT: assets/fx.css + assets/fx.js hold this batch's whole motion vocabulary and are
+         re-copied from _template on every build. Read fx.js's header before editing: no gsap
+         .call() and no textContent (the renderer SEEKS frame by frame, so a value written by a
+         callback is a value the frame does not have), no Math.random() (a render must be
+         reproducible), and CSS owns every resting state while the tween owns only the move.
+         NO REAL GAME FOOTAGE: publisher gameplay in a paid ad for a service that breaks their
+         terms is infringement and risks the ad account. Every pixel here is drawn.
+         SAFE ZONE (Reels/Meta): anything that must be read lives between y=180 and y=1550.
+         ⚠ AND IT IS A BAND TO FILL, NOT A CEILING TO STAY UNDER. The first cut of this
+         batch composed everything between y=430 and y=800 and left the bottom 60% of a
+         1920-tall frame empty — which on a phone reads as a slide with a caption, not as
+         a game. The hook owns 200-420; the scene owns 380-1500 and should reach both
+         ends of it. The close is the one fixed block: lockup 690, button 1110, chevrons
+         1390, because every film in the campaign has to end on the same geometry. -->
     <script src="assets/vendor/gsap.min.js"></script>
     <script src="assets/timing.js"></script>
+    <script src="assets/fx.js"></script>
     <script>
       window.__hf = window.__hf || {};
       window.__hf.buildReady = window.__hf.buildReady || {};
-      // These films are HTML + CSS + GSAP. The Three.js half of the Enevie template is not
-      // carried over — nothing here draws in 3D, and 2 MB of vendor code in every project is
-      // 2 MB nobody reads. Bring it back from that project if a film ever needs a scene.
       const norm = (s) => s.toLowerCase().replace(/[^\p{L}\p{N}']/gu, "");
-      // Instant (s, temps de la prise, décalage de 0,3 s compris) où le mot `w` est prononcé, à partir de `after`.
-      // `w` s'écrit en minuscules, accents gardés, ponctuation et tirets retirés : W("électricité"), W("soixantedix"), W("l'offre").
       window.W = (w, after = 0, end = false) => {
         for (const x of VO.words) if (x.s >= after - 1e-6 && norm(x.w) === w) return end ? x.e : x.s;
-        throw new Error("mot introuvable : " + w);
+        throw new Error("word not found: " + w);
       };
     </script>
+    <link rel="stylesheet" href="assets/fx.css" />
     <style>
-      /* Inter, self-hosted — the site's own face (site/public/assets/fonts). Montserrat was
-         a stand-in borrowed from the other project; a film that quotes this shop's prices
-         should be set in this shop's type. Inter stops at 700 here, and 700 is what the
-         site's own display weight is. */
       @font-face { font-family: "Inter"; src: url("assets/fonts/inter-400-latin.woff2") format("woff2"); font-weight: 400; font-display: block; }
       @font-face { font-family: "Inter"; src: url("assets/fonts/inter-500-latin.woff2") format("woff2"); font-weight: 500; font-display: block; }
       @font-face { font-family: "Inter"; src: url("assets/fonts/inter-600-latin.woff2") format("woff2"); font-weight: 600; font-display: block; }
       @font-face { font-family: "Inter"; src: url("assets/fonts/inter-700-latin.woff2") format("woff2"); font-weight: 700; font-display: block; }
       :root {
-        /* Ashfall — the site's own tokens (site/public/assets/css/ashfall.css). */
-        --bg: #06060a; --bg-2: #08080d; --panel: #0e0e16; --hair: #262632;
+        --bg: #06060a; --panel: #0e0e16; --panel2: #13131d; --hair: #262632;
         --ink: #f4f1ec; --muted: #a8a5b2; --dim: #8b8b99;
-        --ember: #ff4a1f; --ember-lit: #ff6a3d; --amber: #ffb84c; --green: #34c77b; --red: #e0574f;
-        --grad: linear-gradient(160deg, #ff6a3d 0%, #ff4a1f 100%);
+        --ember: #ff4a1f; --ember-lit: #ff6a3d; --amber: #ffb84c;
+        --green: #34c77b; --red: #e0574f;
         --grad-h: linear-gradient(90deg, #ff6a3d 0%, #ff4a1f 100%);
-        /* Rank colours — the SAME table the site draws marks from (D.tier_color). */
+        /* Rank colours — the SAME table the site draws its marks from (D.tier_color). */
         --iron: #8e8f94; --bronze: #b1764c; --silver: #a3adb8; --gold: #e0ac3e;
         --plat: #4fb0aa; --emerald: #3fa06c; --diamond: #5f93de; --master: #a56fd0;
       }
       * { margin: 0; padding: 0; box-sizing: border-box; }
       html, body { width: 1080px; height: 1920px; overflow: hidden; background: var(--bg); }
-      #root { position: relative; width: 1080px; height: 1920px; overflow: hidden; font-family: "Inter", sans-serif; }
+      #root { position: relative; width: 1080px; height: 1920px; overflow: hidden;
+              font-family: "Inter", sans-serif; color: var(--ink); }
       .layer { position: absolute; inset: 0; }
       .abs { position: absolute; }
-      /* Masked text (rises into a window): <div class="m"><div id="..">text</div></div> */
-      .m { overflow: hidden; padding: 14px 0 6px; margin: -14px 0 -6px; }
+      /* What FX.shake moves — never #root, because the close and the overlays must not
+         move with it.
+         ⚠ THE z-index IS LOAD-BEARING AND THE REASON IS NOT OBVIOUS. The moment
+         FX.shake puts a transform on #stage it becomes a STACKING CONTEXT, so its
+         children's z-indices stop competing in the root context and become local to
+         it — and #stage itself, at z-index auto, drops below .fx-vig. GSAP then leaves
+         `transform: translate(0px,0px)` behind on reset, so the demotion is permanent
+         from the first shake onward: every HUD label rendered through the vignette from
+         that frame on, which is five text_occluded errors that appear only AFTER a
+         shake and look like a vignette bug. An explicit z-index pins the order whether
+         or not a transform is live. */
+      #stage { position: absolute; inset: 0; z-index: 5; }
 
-      /* The close: logo + gradient button + chevrons pointing at the platform button under the video. */
-      #endLogo { left: 0; right: 0; top: 690px; text-align: center; z-index: 8; }
-            /* .hd-brand + .shard, scaled up for a 1080-wide frame (the site draws them at 17px/10x22). */
+      /* The hook. Line 1 is VISIBLE AT FRAME 0 and only settles, because frame 0 is the
+         social thumbnail: a masked rise starting at 0.1 leaves the thumbnail blank. */
+      #title { left: 60px; top: 206px; width: 960px; text-align: center; z-index: 30; }
+      #t1 { font-size: 54px; font-weight: 600; color: var(--ink); }
+      #t2 { font-size: 66px; font-weight: 700; color: var(--ember); margin-top: 4px; letter-spacing: .01em; }
+      #t3 { font-size: 42px; font-weight: 500; color: var(--muted); margin-top: 8px; }
+
+      /* The close, identical across the batch so the twenty read as one campaign. */
+      #endLogo { left: 0; right: 0; top: 690px; text-align: center; z-index: 50; opacity: 0; }
       #lockup { display: inline-flex; align-items: center; gap: 22px; }
       #shard { width: 46px; height: 102px; flex: none; background: linear-gradient(#ffb046, #ff3d0f);
                clip-path: polygon(0 0, 100% 18%, 62% 100%, 18% 62%); }
       #wordmark { font-size: 78px; font-weight: 700; letter-spacing: .02em; text-transform: uppercase; color: #f2efec; }
       #wordmark b { font-weight: 700; color: #ff5a1f; }
-      .logo-sub { display: inline-flex; margin-top: 16px; font-size: 28px; font-weight: 700; letter-spacing: 0.15em; color: var(--muted); }
-      #cta { left: 120px; top: 1110px; width: 840px; height: 140px; z-index: 8; }
-      .btn { position: relative; width: 100%; height: 100%; border-radius: 70px; background: var(--grad-h); overflow: hidden;
-        color: #06060a; font-size: 46px; font-weight: 700; display: flex; align-items: center; justify-content: center;
-        box-shadow: 0 20px 44px rgba(255, 74, 31, 0.38); }
+      .logo-sub { display: inline-flex; margin-top: 16px; font-size: 30px; font-weight: 600;
+                  letter-spacing: .15em; color: var(--muted); }
+      #cta { left: 120px; top: 1110px; width: 840px; height: 140px; z-index: 50; opacity: 0; }
+      .btn { position: relative; width: 100%; height: 100%; border-radius: 70px; background: var(--grad-h);
+        overflow: hidden; color: #06060a; font-size: 46px; font-weight: 700; display: flex;
+        align-items: center; justify-content: center; box-shadow: 0 20px 44px rgba(255,74,31,.38); }
       #ctaShine { position: absolute; top: -30%; left: 0; width: 150px; height: 160%;
-        background: linear-gradient(90deg, rgba(255, 255, 255, 0), rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0)); }
-      #chev { left: 490px; top: 1268px; width: 100px; height: 90px; z-index: 8; }
+        background: linear-gradient(90deg, rgba(255,255,255,0), rgba(255,255,255,.55), rgba(255,255,255,0)); }
+      #endNote { left: 0; right: 0; top: 1286px; text-align: center; z-index: 50; opacity: 0; }
+      #enSub { font-size: 30px; font-weight: 600; color: var(--dim); }
+      #chev { left: 490px; top: 1390px; width: 100px; height: 90px; z-index: 50; opacity: 0; }
+
+
+      #tree { left: 70px; top: 456px; width: 940px; height: 700px; z-index: 11; }
+      #wires { position: absolute; inset: 0; }
+      #wires path { fill: none; stroke: #2b2b3a; stroke-width: 6; stroke-linecap: round; }
+      #wires path.lit { stroke: url(#wg); }
+
+      .node { position: absolute; border-radius: 50%; display: flex; flex-direction: column;
+              align-items: center; justify-content: center; opacity: 0;
+              border: 4px solid var(--hair); background: var(--panel); }
+      .node .ic { font-size: 38px; font-weight: 700; color: var(--dim); }
+      /* The label sits UNDER its circle and is wider than it on purpose — hence the
+         overflow marker in the markup; the node has no overflow:hidden to clip it. */
+      .node .nm { position: absolute; top: 108%; left: 50%; width: 230px; margin-left: -115px;
+                  text-align: center; font-size: 29px; font-weight: 600; color: var(--muted); }
+      .leaf { width: 128px; height: 128px; top: 430px; }
+      #n1 { left: 54px; } #n2 { left: 300px; } #n3 { left: 546px; } #n4 { left: 792px; }
+      .leaf.on { border-color: rgba(52,199,123,.75); background: rgba(10,34,24,.9); }
+      .leaf.on .ic { color: #c8f6dd; }
+
+      /* The one that will not open. Twice the size, because it is the only one that matters. */
+      #top { left: 350px; top: 20px; width: 240px; height: 240px; }
+      /* position + z-index, or the mosh layer paints the panel ground over the mark. */
+      #top .ic { position: relative; z-index: 1; font-size: 70px; }
+      #topName { position: absolute; left: 190px; top: 276px; width: 560px; text-align: center;
+                 font-size: 42px; line-height: 1.1; font-weight: 700; color: var(--dim);
+                 white-space: nowrap; opacity: 0; }
+      #topState { position: absolute; left: 190px; top: 342px; height: 44px; width: 560px; text-align: center;
+                  font-size: 31px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; }
+      #stLocked { color: var(--red); opacity: 0; } #stOpen { color: var(--green); opacity: 0; }
+      #topRing { left: 380px; top: 420px; width: 280px; height: 280px; }
+      #topBurst { left: 540px; top: 576px; }
+      #mosh1 { position: absolute; inset: 0; border-radius: 50%; overflow: hidden; background: var(--panel); }
+
+      #ways { top: 980px; }
+      #speed { z-index: 20; }
+
+      /* The two ways out, as a pair of HUD cards. Duo takes the master purple the
+         site tints a Master rank with; solo takes the ember. */
+      #ways { left: 70px; width: 940px; display: flex; gap: 24px; z-index: 12; }
+      .way { flex: 1; opacity: 0; background: var(--panel); border: 2px solid var(--hair);
+             border-radius: 34px; padding: 34px 30px; }
+      .way b { display: block; font-size: 52px; font-weight: 700; }
+      .way span { display: block; margin-top: 12px; font-size: 32px; font-weight: 500; color: var(--muted); }
+      #wDuo { border-color: rgba(165,111,208,.5); } #wDuo b { color: var(--master); }
+      #wSolo { border-color: rgba(255,74,31,.45); } #wSolo b { color: var(--ember-lit); }
+
+      /* The screen share — the close of every film in this batch. */
+      #phone { left: 258px; top: 448px; width: 564px; z-index: 14; opacity: 0; }
+      #handset { position: relative; border-radius: 58px; background: #0b0b12; border: 6px solid #2b2b38;
+                 padding: 24px 18px; box-shadow: 0 30px 70px rgba(0,0,0,.6); }
+      #notch { width: 140px; height: 12px; border-radius: 999px; background: #22222e; margin: 0 auto 18px; }
+      #screen { border-radius: 34px; border: 2px solid #23232f; padding: 22px 20px 24px;
+                background: linear-gradient(180deg, #141420, #0d0d15); }
+      #view { margin-top: 18px; height: 430px; border-radius: 22px; border: 2px solid #23232f;
+              position: relative; overflow: hidden;
+              background: radial-gradient(300px 190px at 38% 30%, rgba(165,111,208,.28), transparent 70%),
+                          linear-gradient(180deg, #16161f, #101018); }
+      #view .mini { position: absolute; right: 14px; bottom: 14px; width: 86px; height: 86px;
+                    border-radius: 12px; border: 2px solid rgba(255,255,255,.14);
+                    background: rgba(255,255,255,.05); }
+      #view .lpbar { position: absolute; left: 18px; right: 120px; bottom: 22px; }
+      /* ⚠ opacity:0 at rest. Without it the chip is fully painted while the handset
+         is still fading in, which is text at partial opacity over a partial ground —
+         an AA failure for exactly as long as the fade lasts. CSS owns the resting
+         state; F.pop owns the move. */
+      #liveChip { opacity: 0; }
+      #pName { margin-top: 18px; font-size: 36px; font-weight: 700; color: var(--master); }
+      #pLine { margin-top: 7px; font-size: 31px; font-weight: 600; color: var(--dim);
+               font-variant-numeric: tabular-nums; }
+      #pLabel { left: 70px; top: 1234px; width: 940px; text-align: center; z-index: 14; opacity: 0;
+                font-size: 50px; font-weight: 700; }
+      #pLabel i { font-style: normal; color: var(--green); }
     </style>
   </head>
   <body>
     <div id="root" data-composition-id="main" data-start="0" data-duration="34.92" data-film data-width="1080" data-height="1920">
-      <!-- … the film's scenes … -->
+      <div id="stage">
+        <div class="fx-bloom" data-layout-ignore></div>
+        <div id="speed" class="fx-speed" data-fx-speed="24" data-layout-ignore></div>
 
-      <!-- THE REAL BRAND LOCKUP, redrawn from the site's own header (.hd-brand + .shard in
-           site.css): the shard, then "esports" in the text colour and "boost" in the ember,
-           uppercase. The green bird in assets/logo-wide.png is a Google Ads export of an older
-           mark and is NOT what the site shows. -->
+        <div id="tree" class="abs">
+          <svg id="wires" viewBox="0 0 940 700" data-layout-ignore>
+            <defs><linearGradient id="wg" x1="0" y1="1" x2="0" y2="0">
+              <stop offset="0" stop-color="#34c77b" /><stop offset="1" stop-color="#ff6a3d" />
+            </linearGradient></defs>
+            <path id="w1" d="M118 430 C118 330 470 320 470 240" />
+            <path id="w2" d="M364 430 C364 350 470 330 470 240" />
+            <path id="w3" d="M610 430 C610 350 470 330 470 240" />
+            <path id="w4" d="M856 430 C856 330 470 320 470 240" />
+          </svg>
+
+          <div id="n1" class="node leaf"><span class="ic">&#10003;</span><span class="nm" data-layout-allow-overflow>Mechanics</span></div>
+          <div id="n2" class="node leaf"><span class="ic">&#10003;</span><span class="nm" data-layout-allow-overflow>Macro</span></div>
+          <div id="n3" class="node leaf"><span class="ic">&#10003;</span><span class="nm" data-layout-allow-overflow>Reviewing games</span></div>
+          <div id="n4" class="node leaf"><span class="ic">&#10003;</span><span class="nm" data-layout-allow-overflow>Patch notes</span></div>
+
+          <div id="top" class="node">
+            <div id="mosh1" class="fx-mosh" data-fx-mosh="8" data-layout-ignore></div>
+            <span class="ic" id="topIc">&#9733;</span>
+          </div>
+          <div id="topName">The rank you wanted</div>
+          <div id="topState"><span id="stLocked">Locked</span><span id="stOpen">Unlocked &middot; about a day</span></div>
+        </div>
+        <div id="topRing" class="fx-ring ember abs" data-layout-ignore></div>
+        <div id="topBurst" class="fx-burst abs" data-fx-burst="28" data-layout-ignore></div>
+
+        <div id="ways" class="abs">
+          <div id="wDuo" class="way"><b>Duo</b><span>beside you, your hands</span></div>
+          <div id="wSolo" class="way"><b>Solo</b><span>while you sleep</span></div>
+        </div>
+
+        <div id="phone" class="abs">
+          <div id="handset">
+            <div id="notch"></div>
+            <div id="screen">
+              <div class="fx-chip live" id="liveChip"><i id="liveDot"></i>LIVE</div>
+              <div id="view">
+                <div class="mini"></div>
+                <div class="fx-bar lpbar"><div class="fill green" id="vFill"></div><div class="gloss"></div></div>
+              </div>
+              <div id="pName">vantaa &middot; Master</div>
+              <div id="pLine">Game 4 &middot; 26 min &middot; +23 LP</div>
+            </div>
+          </div>
+        </div>
+        <div id="pLabel" class="abs">Every game, <i>live on your phone</i></div>
+        <div id="title" class="abs">
+          <div class="fx-m" data-layout-allow-overflow data-layout-allow-occlusion><div id="t1">Do you play</div></div>
+          <div class="fx-m" data-layout-allow-overflow data-layout-allow-occlusion><div id="t2" class="fx-rgb" data-fx-rgb>LEAGUE &middot; VALORANT</div></div>
+          <div class="fx-m" data-layout-allow-overflow data-layout-allow-occlusion><div id="t3">or any other ranked game?</div></div>
+        </div>
+      </div>
+      <!-- The grade and the hard cuts. Outside #stage on purpose: the stage fades at
+           the close, and the vignette and scan lines belong to the frame, not the scene. -->
+      <div id="flash" class="fx-flash"></div>
+      <!-- The bars rest off-frame (translateY ±100%) and slam in on an impact, which
+           reads to the layout checker as escaping their parent — hence the markers. -->
+      <div id="bars" class="fx-bars"><i data-layout-allow-overflow></i><i data-layout-allow-overflow></i></div>
+      <div class="fx-scan" data-layout-ignore></div>
+      <div class="fx-vig" data-layout-ignore></div>
+      <!-- THE BRAND LOCKUP, redrawn from the site's own header (.hd-brand + .shard in site.css):
+           the ember shard, then "esports" in the text colour and "boost" in the ember, uppercase.
+           The green bird in assets/logo-wide.png is a Google Ads export of an older mark and is
+           NOT what the site shows. -->
       <div id="endLogo" class="abs">
         <div id="lockup"><span id="shard"></span><span id="wordmark">esports<b>boost</b></span></div>
-        <div class="m"><div id="endSub" class="logo-sub">PICK YOUR RANK</div></div>
+        <div class="fx-m"><div id="endSub" class="logo-sub">PICK YOUR RANK</div></div>
       </div>
-      <div id="cta" class="abs"><div class="btn"><span>Start my climb</span><div id="ctaShine" data-layout-allow-overflow></div></div></div>
+      <div id="cta" class="abs"><div class="btn"><span>Get my rank</span><div id="ctaShine" data-layout-allow-overflow></div></div></div>
+      <div id="endNote" class="abs"><div id="enSub">Pick your rank, we climb it</div></div>
       <div id="chev" class="abs"><svg id="chevIn" width="100" height="90" viewBox="0 0 60 54"><path d="M14 10l16 13 16-13M14 27l16 13 16-13" stroke="var(--ember)" stroke-width="6" fill="none" stroke-linecap="round" stroke-linejoin="round" /></svg></div>
 
       <!-- Soundtrack (voice + music + cues), written by ../build_film.py; the duration is copied in. -->
       <audio id="bande-son" class="clip" data-start="0" data-duration="34.92" data-track-index="9" data-volume="1" src="assets/bande-son.wav"></audio>
     </div>
-
     <script>
       window.__timelines = window.__timelines || {};
-      Promise.all(["900 100px Inter", "800 40px Inter", "700 40px Inter"].map((f) => document.fonts.load(f))).then(() => {
-        // Titres trop longs : la police rétrécit jusqu'à tenir sur une ligne (classe .fit)
+      /* Expand the kit's [data-fx-*] markers into real DOM, synchronously, before
+         anything measures or renders: a burst assembled later is a burst the first
+         frame does not have, and the layout checker would see an empty box. */
+      FX.build(document);
+      Promise.all(["700 100px Inter", "600 60px Inter", "400 40px Inter"].map((f) => document.fonts.load(f))).then(() => {
+        /* Long headings shrink until they fit on one line (class .fit). */
         for (const el of document.querySelectorAll(".fit")) {
           let fs = parseFloat(getComputedStyle(el).fontSize);
-          while (el.scrollWidth > el.clientWidth + 1 && fs > 30) { fs -= 2; el.style.fontSize = fs + "px"; }
+          while (el.scrollWidth > el.clientWidth + 1 && fs > 28) { fs -= 2; el.style.fontSize = fs + "px"; }
         }
         const tl = gsap.timeline({ paused: true });
+        const F = FX.bind(tl);
         const Ls = VO.lines.map((l) => l.start), Le = VO.lines.map((l) => l.end), T = VO.total;
-        const IN = (sel, t, d = 0.42) => tl.fromTo(sel, { yPercent: 165 }, { yPercent: 0, duration: d, ease: "power3.out" }, t);
-        const OUT = (sels, t) => tl.fromTo(sels, { yPercent: 0, opacity: 1 }, { yPercent: -165, opacity: 0, duration: 0.26, ease: "power2.in", stagger: 0.03, immediateRender: false }, t);
-        const POP = (sel, t, d = 0.5) => tl.fromTo(sel, { scale: 0.55, opacity: 0 }, { scale: 1, opacity: 1, duration: d, ease: "back.out(2)" }, t);
 
-        // … animations calées sur les mots : W("mot"), Ls[i] (début de la phrase i), Le[i] (fin) …
+        /* ── the hook, shared by the whole campaign ───────────────────────── */
+        tl.fromTo("#t1", { scale: 1.075 }, { scale: 1, duration: 0.8, ease: "power3.out", immediateRender: true }, 0);
+        F.rise("#t2", W("league") - 0.14, 0.52);
+        F.rgb("#t2", W("valorant") - 0.05, { amp: 22, n: 4, d: 0.52 });
+        F.rise("#t3", W("valorant") + 0.42, 0.5);
+        F.out("#title", Ls[1] - 0.34, { d: 0.42, y: -52 });
 
-        // Fin : logo + bouton (ici, juste après la dernière phrase)
-        const tEnd = Ls[Ls.length - 1];
-        tl.fromTo("#lockup", { opacity: 0, scale: 0.85 }, { opacity: 1, scale: 1, duration: 0.5, ease: "back.out(1.8)" }, tEnd);
-        IN("#endSub", tEnd + 0.15);
-        tl.fromTo("#cta", { opacity: 0, y: 40, scale: 0.9 }, { opacity: 1, y: 0, scale: 1, duration: 0.5, ease: "back.out(1.8)" }, tEnd + 0.3);
-        tl.fromTo("#ctaShine", { x: -220 }, { x: 1000, duration: 0.8, ease: "power2.inOut" }, tEnd + 0.9);
-        tl.fromTo("#chev", { opacity: 0 }, { opacity: 1, duration: 0.3 }, tEnd + 0.5);
-        tl.fromTo("#chevIn", { y: -6 }, { y: 10, duration: 0.32, ease: "sine.inOut", yoyo: true, repeat: Math.max(1, 2 * Math.floor((T - tEnd - 0.8) / 0.64) - 1) }, tEnd + 0.8);
+        /* The branches are drawn by stroke-dashoffset — a tween, so a seek lands
+           mid-draw rather than on an empty frame, which a CSS animation would not. */
+        const WIRE = 640;
+        gsap.set("#wires path", { strokeDasharray: WIRE, strokeDashoffset: WIRE });
+        gsap.set("#topState span", { position: "absolute", left: 0, right: 0 });
 
-        // Tout est construit en temps de la prise ; le film le joue à VO.speed (1 ici)
+        /* ── maxed everything ────────────────────────────────────────────── */
+        F.pop("#top", W("maxed") - 0.16, { from: 0.6, back: 2, d: 0.44 });
+        F.up("#topName", W("everything") - 0.12, { d: 0.42, y: 22 });
+
+        /* ── four nodes, one line each ───────────────────────────────────── */
+        const leaf = (n, w, t) => {
+          F.pop(n, t, { from: 0.4, back: 2.4, d: 0.36 });
+          tl.to(n, { borderColor: "rgba(52,199,123,.75)", backgroundColor: "rgba(10,34,24,.9)",
+            duration: 0.3, immediateRender: false }, t + 0.1);
+          tl.to(n + " .ic", { color: "#c8f6dd", duration: 0.3, immediateRender: false }, t + 0.1);
+          tl.to(w, { strokeDashoffset: 0, stroke: "#34c77b", duration: 0.6, ease: "power2.out",
+            immediateRender: false }, t + 0.14);
+        };
+        leaf("#n1", "#w1", W("mechanics") - 0.14);
+        leaf("#n2", "#w2", W("macro") - 0.14);
+        leaf("#n3", "#w3", W("reviewing") - 0.14);
+        leaf("#n4", "#w4", W("patch") - 0.14);
+
+        /* ── and the one that will not open ──────────────────────────────── */
+        F.up("#stLocked", W("node") - 0.14, { d: 0.4, y: 20 });
+        F.shake("#top", W("unlock") - 0.1, 16, 0.5, 3);
+        F.mosh("#mosh1", W("unlock") - 0.06, { d: 0.46, amp: 72, seed: 31 });
+        F.punch("#top", W("wanted") - 0.08, { to: 1.06, d: 0.4 });
+
+        /* ── the cut: that one is unlocked for you ───────────────────────── */
+        F.flash("#flash", W("one", 17.5) - 0.14, { peak: 0.9, d: 0.26 });
+        F.bars("#bars", W("one", 17.5) - 0.18, { hold: 0.22 });
+        F.speed("#speed", W("one", 17.5) - 0.08, { d: 0.6, peak: 0.7 });
+        tl.to("#stLocked", { opacity: 0, duration: 0.14, ease: "none", immediateRender: false },
+          W("one", 17.5) - 0.2);
+        F.punch("#stage", W("one", 17.5) - 0.08, { to: 1.08, d: 0.5 });
+
+        tl.to("#top", { borderColor: "rgba(255,106,61,.85)", backgroundColor: "rgba(36,18,12,.95)",
+          duration: 0.4, immediateRender: false }, W("unlocked") - 0.12);
+        tl.to("#topIc", { color: "#ff8a3d", duration: 0.4, immediateRender: false }, W("unlocked") - 0.12);
+        tl.to("#wires path", { stroke: "url(#wg)", duration: 0.4, immediateRender: false },
+          W("unlocked") - 0.1);
+        F.ring("#topRing", W("unlocked") - 0.06, { to: 3, d: 0.8 });
+        F.burst("#topBurst", W("unlocked") - 0.02, { dist: 360, d: 1.0, grav: 100, seed: 6 });
+        F.shake("#stage", W("unlocked") - 0.06, 20, 0.48, 9);
+        tl.fromTo("#stOpen", { opacity: 0, y: 18 }, { opacity: 1, y: 0, duration: 0.36,
+          ease: "power3.out", immediateRender: false }, W("unlocked") + 0.06);
+
+        /* ── the two ways out ────────────────────────────────────────────── */
+        tl.to(["#n1", "#n2", "#n3", "#n4", "#wires"], { opacity: 0, duration: 0.4,
+          ease: "power2.in", immediateRender: false }, W("master") - 0.4);
+        tl.to(["#top", "#topName", "#topState"], { y: -250, duration: 0.6, ease: "power2.inOut",
+          immediateRender: false }, W("master") - 0.3);
+        F.pop("#ways .way", W("takes") - 0.1, { from: 0.72, back: 2.4, stagger: 0.18, d: 0.46 });
+        F.punch("#wDuo", W("duos") - 0.08, { to: 1.05, d: 0.38 });
+
+        /* ── the screen share ────────────────────────────────────────────── */
+        tl.to(["#tree", "#ways"], { opacity: 0, y: -190, duration: 0.5, ease: "power2.inOut",
+          immediateRender: false }, W("live") - 0.4);
+        F.up("#phone", W("live") - 0.14, { d: 0.56, y: 72, scale: 0.94 });
+        F.pop("#liveChip", W("live") + 0.1, { from: 0.55, back: 2.6 });
+        F.pulse("#liveDot", W("live") + 0.1 + 0.1, { reps: 4, d: 0.42 });
+        F.fill("#vFill", W("live") + 0.1 - 0.1, 0.72, { d: 1.6, ease: "power1.inOut" });
+        F.up("#pLabel", W("every", 23.9) + 0.06, { d: 0.45, y: 24 });
+
+        /* ── the close, shared by the whole campaign ──────────────────────── */
+        const tEnd = Ls[Ls.length - 2], tCta = Ls[Ls.length - 1];
+        tl.to("#stage", { opacity: 0, duration: 0.46, ease: "power2.in", immediateRender: false }, tEnd - 0.26);
+        tl.fromTo("#endLogo", { opacity: 0, scale: 0.88 },
+          { opacity: 1, scale: 1, duration: 0.5, ease: "back.out(1.8)", immediateRender: false }, tEnd);
+        F.rise("#endSub", tEnd + 0.16, 0.44);
+        tl.fromTo("#endNote", { opacity: 0 }, { opacity: 1, duration: 0.45, immediateRender: false }, tEnd + 1.1);
+        tl.fromTo("#cta", { opacity: 0, y: 44, scale: 0.9 },
+          { opacity: 1, y: 0, scale: 1, duration: 0.5, ease: "back.out(1.8)", immediateRender: false }, tCta - 0.28);
+        F.shine("#ctaShine", tCta + 0.55);
+        tl.fromTo("#chev", { opacity: 0 }, { opacity: 1, duration: 0.3, immediateRender: false }, tCta + 0.46);
+        /* The chevrons nod a WHOLE number of times, so the loop ends on the resting
+           state rather than wherever the last frame happens to fall. */
+        tl.fromTo("#chevIn", { y: -6 }, { y: 10, duration: 0.32, ease: "sine.inOut", yoyo: true,
+          repeat: Math.max(1, 2 * Math.floor((T - tCta - 1.0) / 0.64) - 1), immediateRender: false }, tCta + 0.76);
+
         const film = gsap.timeline({ paused: true });
         film.add(tl.paused(false).timeScale(VO.speed || 1), 0);
         window.__timelines["main"] = film;

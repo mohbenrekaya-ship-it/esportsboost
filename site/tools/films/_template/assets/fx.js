@@ -344,6 +344,13 @@ window.FX = (function () {
         return tl.fromTo(sel, { scaleX: o.from == null ? 0 : o.from },
           Object.assign({ scaleX: to, duration: o.d || 0.9, ease: o.ease || "power2.inOut" }, IR), t);
       },
+      /* The same, vertically — a gauge filling from its bottom edge. Separate from
+         fill() rather than an axis flag, because every caller of fill() is a bar and
+         reads better for saying so. */
+      fill2(sel, t, to, from, d) {
+        return tl.fromTo(sel, { scaleY: from == null ? 0 : from },
+          Object.assign({ scaleY: to, duration: d || 0.36, ease: "power3.out" }, IR), t);
+      },
       /* The odometer rolls to the number written in data-fx-odo. Geometry, not
          a callback — a seek anywhere in the roll lands on a real reading. */
       odo(sel, t, o) {

@@ -146,6 +146,11 @@
                     border-radius: 12px; border: 2px solid rgba(255,255,255,.14);
                     background: rgba(255,255,255,.05); }
       #view .lpbar { position: absolute; left: 18px; right: 120px; bottom: 22px; }
+      /* ⚠ opacity:0 at rest. Without it the chip is fully painted while the handset
+         is still fading in, which is text at partial opacity over a partial ground —
+         an AA failure for exactly as long as the fade lasts. CSS owns the resting
+         state; F.pop owns the move. */
+      #liveChip { opacity: 0; }
       #pName { margin-top: 18px; font-size: 36px; font-weight: 700; color: var(--master); }
       #pLine { margin-top: 7px; font-size: 31px; font-weight: 600; color: var(--dim);
                font-variant-numeric: tabular-nums; }

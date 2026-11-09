@@ -3684,8 +3684,94 @@ the grind), `order-screen` (the product's own screen), `one-month` (a calendar),
 `asleep` (one phone on a nightstand, through one night), `series` (a streaming app and a
 second screen), `hours` (a season's ledger), `two-ways` (two lanes, duo and solo).
 
+**The HUD batch (14–33), twenty films**: `killfeed` · `loading` · `reveal` (a crate) ·
+`lp-wall` · `splits` (speedrun splits) · `minimap` · `loadout` · `stuck` (a badge that
+refuses to move) · `tilt` (a meter) · `queue` (searching/found/dodged) · `replay` (a
+scrubber) · `split-night` · `unlocked` (achievement toasts) · `skill-tree` · `chat` ·
+`receipt` · `versus` · `one-night` (a clock) · `handheld` · `three-taps`. They open on the
+catalogue hook, quote no price, and close on the spoken CTA, exactly as 9–13 do — the
+business's instruction for this batch was that the targeting line is the ONLY thing kept.
+
 Scripts in [marketing/video-scripts-lol-en.md](marketing/video-scripts-lol-en.md), lines
 in `films/scripts.py`.
+
+### Batch 3 is composed, not hand-written — `_batch3/` + the motion kit
+
+⚠ **THE MOTION IS THE POINT OF THIS BATCH.** Batch 2 already gave each film its own
+PLACE and was still read as polite: a slide and a fade, over and over, in an ad aimed at
+people who play twitch games four hours a night. `_template/assets/fx.css` + `fx.js` are
+the vocabulary that answers it — screen shake, chromatic split, datamosh, killfeed slams,
+hit markers, damage numbers, speed lines, rings, particle bursts, crate flares, odometers.
+
+⚠ **NO REAL GAME FOOTAGE, AND THAT IS A LEGAL LINE RATHER THAN A TOOLING ONE.** The brief
+for this batch offered footage. League and Valorant gameplay is Riot's and Valve's
+copyrighted audiovisual work; in a PAID ad for a service that breaks their terms it is
+infringement, it asserts a partnership that does not exist, and Meta rejects publisher IP
+with no rights grant — which puts the ad ACCOUNT at risk, not just the asset. It is also
+the rule the rest of the build follows (no champion art, no tier emblems, a generic
+Discord mark). So the game feel is DRAWN, where it can be pushed harder than footage.
+
+- **`_batch3/build_pages.py` assembles each `index.html`** from one `head.html`, one
+  `close.html` and one part per film in `_batch3/parts/`. A part owns only its place
+  (STYLE + BODY) and its score; the hook, the hook's exit, the stage fade, the lockup, the
+  button and the chevrons are written ONCE. Thirteen hand-written films had already
+  drifted — the chevron sat at three different heights — and twenty more copies of a
+  `<head>` is a guarantee, not a risk. **Run `build_film.py` first**: a part's score hangs
+  on `W("word")` and `Ls[i]`, which come out of `assets/timing.js`.
+- **`_batch3/blocks.py`** holds what several films share — the handset (the screen share
+  closes nearly every film in the batch) and the two-ways cards.
+- **`fx.css` / `fx.js` are SHARED CODE**: `build_film.py`'s `sync_assets()` re-copies them
+  on every build, where everything else in `assets/` is copy-if-missing. Twenty private
+  copies of one helper is what copy-if-missing would buy.
+- **`_batch3/check.sh <films…>`** prints one PASS/FAIL line a film; **`_batch3/errs.py`**
+  prints the findings from the latest report with the COVERING element named, which is the
+  field that actually says why a `text_occluded` fired.
+
+**Three rules the renderer forces, and every helper obeys them:**
+
+- **Seek-safe.** The renderer SEEKS frame by frame, so a value written by a callback is a
+  value the rendered frame does not have. Nothing uses `.call()`, `onUpdate` or
+  `textContent`. A word that changes ships BOTH states in the DOM, in one slot, and they
+  REPLACE each other — the outgoing one leaves before the incoming one arrives, or a
+  sampled frame catches both as a double exposure. Counters are `.fx-odo`: a column of
+  digits translated inside a window, so a seek lands on a real reading by geometry.
+- **Deterministic.** No `Math.random()`, no `Date.now()`. Every scatter angle, particle
+  vector and jitter step comes from `rnd(i, seed)`, a sine hash of the element's index, so
+  two renders of a film are the same film. A spinner is one long rotation tween, never a
+  CSS animation, which would render at whatever angle the wall clock had reached.
+- **CSS owns the resting state, the tween owns the move.** Every helper passes
+  `immediateRender: false`, so a `fromTo` scheduled at t=12 does not reach back and paint
+  its "from" state onto frame 0 — which is the social thumbnail. Anything invisible until
+  its moment carries `opacity: 0` in the stylesheet.
+
+**Traps the checker found, all fixed in the kit rather than per film — worth knowing
+before adding a helper:**
+
+- ⚠ **`FX.shake` makes `#stage` a STACKING CONTEXT.** The moment a transform lands on it,
+  its children's z-indices stop competing in the root context, and `#stage` itself drops
+  below the full-frame overlays. GSAP leaves `transform: translate(0px,0px)` behind on
+  reset, so the demotion is permanent from the first shake on: every HUD label rendered
+  through the vignette, which looks like a vignette bug and is a stacking one. `#stage`
+  carries an explicit `z-index`, and `.fx-vig` grades the GROUND at `z-index: 1`, under the
+  content — a 62%-black layer over type is a real legibility fault, not a false positive.
+- ⚠ **The cut flash peaks at 94% white over the WHOLE frame.** Anything still on screen
+  under it fails AA for those frames and the contrast pass samples there, so every film
+  clears its content with a 0.14s linear fade just BEFORE the flash, never through it.
+- ⚠ **`.fx-mosh` tears the GROUND, not the type** (`z-index: 0`). Its slices inherit the
+  panel's background, so at a high z-index they paint over the panel's own text and the
+  card renders empty. The chromatic split is what tears the type.
+- **`.fx-odo .col span`, not `.col > span`** — the latter matched only the stack and left
+  the digits inline, running a three-digit counter ~1900px off the canvas.
+- **`.fx-bar` is `display: block`** — as a `<span>` in a flex column it has no height and
+  renders as nothing.
+- **A rotating element must pivot about its own centre.** A clock hand built as a bar on a
+  base pivot drifts its bounding box 164px across the sweep; it is a full-dial rotor with
+  the needle drawn inside it instead.
+
+**Every film must end at 0 errors AND 0 warnings**, and the warnings are the useful half:
+`dead_stretch` is the one that catches a voice line with nothing on screen behind it, and
+`line_unread` catches copy that cannot be read in the time it is given (0.5s + 0.3s a
+word). Both found real holes in this batch.
 
 ⚠ **THE TWO BATCHES OPEN DIFFERENTLY AND MUST KEEP DOING SO.** 1–8 open "Do you play
 League of Legends?" and nothing else — they sell one ladder, against a League keyword.
