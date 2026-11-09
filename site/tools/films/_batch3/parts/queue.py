@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 """23 · "Searching, found, dodged" — the queue."""
 import blocks as B
+import themes as TH
 
 PLACE = """THE PLACE: the queue dialog. The film moves: searching, found, dodged — twice, and the
          second time faster -> six minutes on the clock and no game -> one finally starts and dies at
@@ -9,7 +10,7 @@ PLACE = """THE PLACE: the queue dialog. The film moves: searching, found, dodged
 SUB = "PICK YOUR RANK"
 NOTE = "Pick your rank, we climb it"
 
-STYLE = """
+STYLE = TH.neon("#00e5ff", "#7c4dff", ground="rings") + """
       #qcard { left: 190px; top: 452px; width: 700px; z-index: 12; opacity: 0;
                border-radius: 40px; border: 3px solid var(--hair); background: var(--panel);
                padding: 40px 36px 36px; text-align: center; }
@@ -65,7 +66,12 @@ STYLE = """
       #toast .tx { text-align: left; font-size: 34px; font-weight: 700; color: #c8f6dd; }
       #toast .tx span { display: block; font-size: 28px; font-weight: 500; color: rgba(200,246,221,.75); margin-top: 5px; }
       #speed { z-index: 20; }
-""" + B.PHONE_STYLE
+""" + TH.NEON_CLOSE + TH.hook("scan")["css"] + B.PHONE_STYLE
+
+HOOK = TH.hook("scan")["markup"]
+HOOK_SCORE = TH.hook("scan")["score"]
+OVERLAYS = TH.NEON_OVERLAYS + '''
+      <div id="speed" class="fx-speed" data-fx-speed="26" data-layout-ignore></div>'''
 
 BODY = """        <div id="speed" class="fx-speed" data-fx-speed="26" data-layout-ignore></div>
 
@@ -110,7 +116,7 @@ BODY = """        <div id="speed" class="fx-speed" data-fx-speed="26" data-layou
                    label="Watch every game, <i>live</i>")
 
 SCORE = """        /* Frame 0: the card is already there behind the hook, ghosted. */
-        gsap.set("#qcard", { opacity: 0.22 });
+        gsap.set("#qcard", { opacity: 0 });
         /* One long rotation: a CSS animation would render at whatever angle the
            renderer's wall clock happened to be on, which is not the same film twice. */
         tl.fromTo("#spin", { rotate: 0 }, { rotate: 360 * 9, duration: 14, ease: "none",

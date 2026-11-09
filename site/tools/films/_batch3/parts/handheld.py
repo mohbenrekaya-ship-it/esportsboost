@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
 """32 · "This is their screen" — the screen share, as the whole film."""
+import themes as TH
 
 PLACE = """THE PLACE: one handset, centre frame, for the whole film — this is the only film in the
          batch where the screen share is not the close but the subject, so the phone is built large
@@ -9,7 +10,7 @@ PLACE = """THE PLACE: one handset, centre frame, for the whole film — this is 
 SUB = "PICK YOUR RANK"
 NOTE = "Money back until a booster takes it"
 
-STYLE = """
+STYLE = TH.neon("#ff9e00", "#00d4ff", ground="tunnel") + """
       #phone { left: 220px; top: 428px; width: 640px; z-index: 12; opacity: 0; }
       #handset { position: relative; border-radius: 66px; background: #0b0b12; border: 7px solid #2b2b38;
                  padding: 26px 20px; box-shadow: 0 34px 80px rgba(0,0,0,.66); }
@@ -67,7 +68,12 @@ STYLE = """
       #duo b { display: block; font-size: 62px; font-weight: 700; color: var(--master); }
       #duo span { display: block; margin-top: 14px; font-size: 36px; font-weight: 500; color: var(--muted); }
       #speed { z-index: 20; }
-"""
+""" + TH.NEON_CLOSE + TH.hook("ring")["css"]
+
+HOOK = TH.hook("ring")["markup"]
+HOOK_SCORE = TH.hook("ring")["score"]
+OVERLAYS = TH.NEON_OVERLAYS + '''
+      <div id="speed" class="fx-speed" data-fx-speed="26" data-layout-ignore></div>'''
 
 BODY = """        <div id="speed" class="fx-speed" data-fx-speed="24" data-layout-ignore></div>
 

@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 """19 · "Look where your team is" — the minimap."""
 import blocks as B
+import themes as TH
 
 PLACE = """THE PLACE: a minimap. The film moves: the map draws -> three of your team pile into one
          lane while the objective sits unanswered -> question pings flood it -> you play it perfectly
@@ -9,7 +10,7 @@ PLACE = """THE PLACE: a minimap. The film moves: the map draws -> three of your 
 SUB = "PICK YOUR RANK"
 NOTE = "Stop carrying people who never carry you"
 
-STYLE = """
+STYLE = TH.neon("#39ff88", "#00c2ff", ground="grid") + """
       #map { left: 240px; top: 452px; width: 600px; height: 600px; z-index: 11; opacity: 0;
              border-radius: 28px; border: 3px solid var(--hair); overflow: hidden;
              background: linear-gradient(145deg, #0f1118, #0a0b10); }
@@ -55,7 +56,12 @@ STYLE = """
       #perfect b { color: var(--ink); }
       #ways { top: 560px; }
       #speed { z-index: 20; }
-""" + B.WAYS_STYLE + B.PHONE_STYLE
+""" + TH.NEON_CLOSE + TH.hook("stack")["css"] + B.WAYS_STYLE + B.PHONE_STYLE
+
+HOOK = TH.hook("stack")["markup"]
+HOOK_SCORE = TH.hook("stack")["score"]
+OVERLAYS = TH.NEON_OVERLAYS + '''
+      <div id="speed" class="fx-speed" data-fx-speed="26" data-layout-ignore></div>'''
 
 BODY = """        <div id="speed" class="fx-speed" data-fx-speed="24" data-layout-ignore></div>
 

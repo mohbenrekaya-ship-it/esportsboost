@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 """22 · "Tilt" — the meter."""
 import blocks as B
+import themes as TH
 
 PLACE = """THE PLACE: a tilt meter beside the chat that is filling it. The film moves: the chat
          lands line by line and the meter climbs with it -> it maxes and the frame floods red ->
@@ -9,7 +10,7 @@ PLACE = """THE PLACE: a tilt meter beside the chat that is filling it. The film 
 SUB = "PICK YOUR RANK"
 NOTE = "Your account either way"
 
-STYLE = """
+STYLE = TH.neon("#ff2a2a", "#ff8a00", ground="mesh") + """
       #chat { left: 70px; top: 456px; width: 616px; z-index: 11; }
       .cr { opacity: 0; background: var(--panel); border: 2px solid var(--hair);
             border-left: 6px solid var(--hair); border-radius: 18px;
@@ -48,7 +49,12 @@ STYLE = """
       #backLab { margin-top: 8px; font-size: 36px; font-weight: 600; color: var(--muted); }
       #ways { top: 1104px; }
       #speed { z-index: 20; }
-""" + B.WAYS_STYLE + B.PHONE_STYLE
+""" + TH.NEON_CLOSE + TH.hook("glitch")["css"] + B.WAYS_STYLE + B.PHONE_STYLE
+
+HOOK = TH.hook("glitch")["markup"]
+HOOK_SCORE = TH.hook("glitch")["score"]
+OVERLAYS = TH.NEON_OVERLAYS + '''
+      <div id="speed" class="fx-speed" data-fx-speed="26" data-layout-ignore></div>'''
 
 BODY = """        <div id="speed" class="fx-speed" data-fx-speed="24" data-layout-ignore></div>
 
@@ -82,7 +88,7 @@ BODY = """        <div id="speed" class="fx-speed" data-fx-speed="24" data-layou
                  label="Watch it, <i>instead of living it</i>")
 
 SCORE = """        /* Frame 0: the meter is already there behind the hook, ghosted and empty. */
-        gsap.set("#meter", { opacity: 0.22 });
+        gsap.set("#meter", { opacity: 0 });
 
         /* ── the feeling ─────────────────────────────────────────────────── */
         tl.to("#meter", { opacity: 1, duration: 0.5, ease: "power3.out", immediateRender: false },

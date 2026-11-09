@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 """20 · "Your build this season" — the loadout grid."""
 import blocks as B
+import themes as TH
 
 PLACE = """THE PLACE: a build/loadout grid, six slots. The film moves: three slots fill with what
          the season actually cost -> a price tag that says what it bought -> a cut -> the SAME six
@@ -9,7 +10,7 @@ PLACE = """THE PLACE: a build/loadout grid, six slots. The film moves: three slo
 SUB = "PICK YOUR RANK"
 NOTE = "Your name never shows"
 
-STYLE = """
+STYLE = TH.neon("#ffcf4d", "#b14dff", ground="hex") + """
       #slots { left: 70px; top: 452px; width: 940px; height: 616px; z-index: 11; }
       .grid { position: absolute; inset: 0; display: grid; gap: 28px;
               grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(2, 1fr); }
@@ -41,7 +42,12 @@ STYLE = """
                 letter-spacing: -.02em; }
       #tagVal .ln { height: 7px; }
       #speed { z-index: 20; }
-""" + B.PHONE_STYLE
+""" + TH.NEON_CLOSE + TH.hook("ring")["css"] + B.PHONE_STYLE
+
+HOOK = TH.hook("ring")["markup"]
+HOOK_SCORE = TH.hook("ring")["score"]
+OVERLAYS = TH.NEON_OVERLAYS + '''
+      <div id="speed" class="fx-speed" data-fx-speed="26" data-layout-ignore></div>'''
 
 BODY = """        <div id="speed" class="fx-speed" data-fx-speed="24" data-layout-ignore></div>
 

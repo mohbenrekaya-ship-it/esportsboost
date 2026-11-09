@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 """30 · "Same lobby, different player" — the stat bars."""
 import blocks as B
+import themes as TH
 
 PLACE = """THE PLACE: a head-to-head card, you against the player who would do it for you. The film
          moves: two columns arrive -> three "same" rows tick identical -> the one row that is not
@@ -9,8 +10,10 @@ PLACE = """THE PLACE: a head-to-head card, you against the player who would do i
 SUB = "PICK YOUR RANK"
 NOTE = "Your hands, or theirs"
 
-STYLE = """
-      #vs { left: 70px; top: 452px; width: 940px; z-index: 11; }
+STYLE = TH.neon("#ff4d4d", "#4dd2ff", ground="columns") + """
+      /* visibility, not opacity: the scene sits under the hook until the hook leaves,
+         and only visibility is inherited by the children the layout pass inspects. */
+      #vs { left: 70px; top: 452px; width: 940px; z-index: 11; visibility: hidden; }
       #vsHd { display: flex; align-items: center; gap: 20px; opacity: 0; }
       .vcol { flex: 1; text-align: center; border-radius: 28px; border: 3px solid var(--hair);
               background: var(--panel); padding: 24px 16px; }
@@ -54,7 +57,12 @@ STYLE = """
              font-size: 56px; font-weight: 700; }
       #one i { font-style: normal; color: var(--ember); }
       #speed { z-index: 20; }
-""" + B.PHONE_STYLE
+""" + TH.NEON_CLOSE + TH.hook("bars")["css"] + B.PHONE_STYLE
+
+HOOK = TH.hook("bars")["markup"]
+HOOK_SCORE = TH.hook("bars")["score"]
+OVERLAYS = TH.NEON_OVERLAYS + '''
+      <div id="speed" class="fx-speed" data-fx-speed="26" data-layout-ignore></div>'''
 
 BODY = """        <div id="speed" class="fx-speed" data-fx-speed="22" data-layout-ignore></div>
 
@@ -87,7 +95,9 @@ BODY = """        <div id="speed" class="fx-speed" data-fx-speed="22" data-layou
 """ + B.phone_body(line="Game 3 &middot; 24 min &middot; +23 LP",
                    label="Every game, <i>live on your phone</i>")
 
-SCORE = """        /* ── you, against the player who would do it for you ─────────────── */
+SCORE = """        tl.to("#vs", { visibility: "visible", duration: 0.01,
+          immediateRender: false }, Ls[1] - 0.3);
+        /* ── you, against the player who would do it for you ─────────────── */
         F.pop("#vsHd", W("you") - 0.14, { from: 0.8, back: 1.8, d: 0.46 });
         F.pop("#vsMark", W("against") - 0.08, { from: 0.4, back: 2.6, d: 0.36 });
 

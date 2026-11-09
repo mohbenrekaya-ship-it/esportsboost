@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 """21 · "The number that will not move" — the badge that refuses."""
 import blocks as B
+import themes as TH
 
 PLACE = """THE PLACE: one rank badge, centre frame, for the whole film. The film moves: eight
          months light up under it and the badge does not change -> four strangers and a coin decide
@@ -9,7 +10,7 @@ PLACE = """THE PLACE: one rank badge, centre frame, for the whole film. The film
 SUB = "PICK YOUR RANK"
 NOTE = "Money back until a booster takes it"
 
-STYLE = """
+STYLE = TH.neon("#b14dff", "#00e5ff", ground="mesh") + """
       #badge { left: 282px; top: 452px; width: 516px; z-index: 12; opacity: 0;
                border-radius: 40px; border: 3px solid var(--hair); background: var(--panel);
                padding: 32px 24px 28px; text-align: center; }
@@ -66,7 +67,12 @@ STYLE = """
       #bRing { left: 400px; top: 486px; width: 280px; height: 280px; }
       #bBurst { left: 540px; top: 616px; }
       #speed { z-index: 20; }
-""" + B.PHONE_STYLE
+""" + TH.NEON_CLOSE + TH.hook("glitch")["css"] + B.PHONE_STYLE
+
+HOOK = TH.hook("glitch")["markup"]
+HOOK_SCORE = TH.hook("glitch")["score"]
+OVERLAYS = TH.NEON_OVERLAYS + '''
+      <div id="speed" class="fx-speed" data-fx-speed="26" data-layout-ignore></div>'''
 
 BODY = """        <div id="speed" class="fx-speed" data-fx-speed="26" data-layout-ignore></div>
 
@@ -111,7 +117,7 @@ BODY = """        <div id="speed" class="fx-speed" data-fx-speed="26" data-layou
                    label="Watch it move, <i>live on your phone</i>")
 
 SCORE = """        /* Frame 0: the badge is already there behind the hook, ghosted. */
-        gsap.set("#badge", { opacity: 0.22 });
+        gsap.set("#badge", { opacity: 0 });
 
         /* ── the number ──────────────────────────────────────────────────── */
         tl.to("#badge", { opacity: 1, duration: 0.5, ease: "power3.out", immediateRender: false },

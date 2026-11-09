@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 """26 · "What you unlocked" — achievement toasts."""
 import blocks as B
+import themes as TH
 
 PLACE = """THE PLACE: achievement toasts, the shape every game uses to tell you something was
          worth doing. The film moves: three of them slam in for the season's numbers -> a fourth is
@@ -9,15 +10,18 @@ PLACE = """THE PLACE: achievement toasts, the shape every game uses to tell you 
 SUB = "PICK YOUR RANK"
 NOTE = "Pause it whenever you like"
 
-STYLE = """
-      #toasts { left: 70px; top: 456px; width: 940px; z-index: 11; }
+STYLE = TH.neon("#ffd166", "#ff6ad5", ground="rings") + """
+      /* visibility, not opacity — see the note in versus.py. */
+      #toasts { left: 70px; top: 456px; width: 940px; z-index: 11; visibility: hidden; }
       .tst { position: relative; overflow: hidden; opacity: 0; display: flex; align-items: center;
              gap: 22px; border-radius: 26px; border: 3px solid var(--hair); background: var(--panel);
              padding: 24px 28px; margin-bottom: 18px; }
-      .tst .ic { width: 78px; height: 78px; border-radius: 20px; flex: none;
+      /* Wide enough for a three-digit figure: "400" at 34px measured past a 78px box
+         once the neon skin's tracking landed on it. */
+      .tst .ic { width: 104px; height: 82px; border-radius: 6px; flex: none;
                  background: rgba(255,255,255,.07); border: 2px solid rgba(255,255,255,.12);
                  display: flex; align-items: center; justify-content: center;
-                 font-size: 34px; font-weight: 700; color: var(--dim); }
+                 font-size: 32px; font-weight: 700; letter-spacing: 0; color: var(--dim); }
       .tst .tx { flex: 1; min-width: 0; }
       .tst .tt { font-size: 40px; font-weight: 700; color: var(--ink); }
       .tst .sb { margin-top: 6px; font-size: 29px; font-weight: 600; color: var(--dim); }
@@ -44,7 +48,12 @@ STYLE = """
                font-size: 34px; font-weight: 600; color: var(--muted); }
       #terms i { font-style: normal; color: var(--ember); padding: 0 .4em; }
       #speed { z-index: 20; }
-""" + B.PHONE_STYLE
+""" + TH.NEON_CLOSE + TH.hook("ring")["css"] + B.PHONE_STYLE
+
+HOOK = TH.hook("ring")["markup"]
+HOOK_SCORE = TH.hook("ring")["score"]
+OVERLAYS = TH.NEON_OVERLAYS + '''
+      <div id="speed" class="fx-speed" data-fx-speed="26" data-layout-ignore></div>'''
 
 BODY = """        <div id="speed" class="fx-speed" data-fx-speed="24" data-layout-ignore></div>
 
@@ -65,7 +74,9 @@ BODY = """        <div id="speed" class="fx-speed" data-fx-speed="24" data-layou
 """ + B.phone_body(line="Game 8 &middot; 30 min &middot; +24 LP",
                    label="The whole climb, <i>live on your phone</i>")
 
-SCORE = """        /* ── what you unlocked ───────────────────────────────────────────── */
+SCORE = """        tl.to("#toasts", { visibility: "visible", duration: 0.01,
+          immediateRender: false }, Ls[1] - 0.3);
+        /* ── what you unlocked ───────────────────────────────────────────── */
         F.kill("#t1", W("four") - 0.14, { stagger: 0, dist: 620 });
         F.shine("#t1 .shine", W("four") + 0.1, { d: 0.7, to: 1100 });
         F.kill("#t2", W("three") - 0.14, { stagger: 0, dist: 620 });

@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 """31 · "One night" — the clock."""
 import blocks as B
+import themes as TH
 
 PLACE = """THE PLACE: a clock face, and one night across it twice. The film moves: the hand sweeps
          eleven, midnight, one, and four games land under it, three of them lost -> a cut, and the
@@ -9,7 +10,7 @@ PLACE = """THE PLACE: a clock face, and one night across it twice. The film move
 SUB = "PICK YOUR RANK"
 NOTE = "A VPN in your own region"
 
-STYLE = """
+STYLE = TH.neon("#5f7cff", "#ffd9a0", ground="rings") + """
       #clock { left: 280px; top: 452px; width: 520px; height: 520px; z-index: 11; opacity: 0;
                border-radius: 50%; border: 5px solid var(--hair);
                background: radial-gradient(circle at 50% 36%, #15151f, #0b0b12); }
@@ -59,10 +60,15 @@ STYLE = """
       #fCap { margin-top: 10px; font-size: 38px; font-weight: 600; color: var(--muted); }
       #fRing { left: 400px; top: 548px; width: 280px; height: 280px; }
       #speed { z-index: 20; }
-""" + B.PHONE_STYLE
+""" + TH.NEON_CLOSE + TH.hook("scan")["css"] + B.PHONE_STYLE
 
 _TICKS = "".join('            <i class="tk" style="transform:rotate(%ddeg)"></i>\n' % (i * 30)
                  for i in range(12))
+
+HOOK = TH.hook("scan")["markup"]
+HOOK_SCORE = TH.hook("scan")["score"]
+OVERLAYS = TH.NEON_OVERLAYS + '''
+      <div id="speed" class="fx-speed" data-fx-speed="26" data-layout-ignore></div>'''
 
 BODY = """        <div id="speed" class="fx-speed" data-fx-speed="22" data-layout-ignore></div>
 
@@ -93,7 +99,7 @@ BODY = """        <div id="speed" class="fx-speed" data-fx-speed="22" data-layou
                    label="Open it at any point. <i>It is live.</i>")
 
 SCORE = """        /* The hand starts at eleven (-30deg) and the dial is already there at frame 0. */
-        gsap.set("#clock", { opacity: 0.22 });
+        gsap.set("#clock", { opacity: 0 });
         gsap.set("#hand", { rotate: -30 });
 
         /* ── one night ──────────────────────────────────────────────────── */

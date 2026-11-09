@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 """15 · "Nine other people" — the loading screen."""
 import blocks as B
+import themes as TH
 
 PLACE = """THE PLACE: a ranked loading screen, ten slots deep. The film moves: the lobby loads
          -> one of them is already typing -> the season's ledger, the division refusing to move
@@ -8,7 +9,7 @@ PLACE = """THE PLACE: a ranked loading screen, ten slots deep. The film moves: t
 SUB = "PICK YOUR RANK"
 NOTE = "Your account, your region, your hours"
 
-STYLE = """
+STYLE = TH.neon("#8f7bff", "#00d4ff", ground="hex") + """
       #lobby { left: 70px; top: 440px; width: 940px; z-index: 10;
                display: grid; grid-template-columns: 1fr 1fr; gap: 14px 22px; }
       .slot { position: relative; display: flex; align-items: center; gap: 16px; opacity: 0;
@@ -64,7 +65,7 @@ STYLE = """
                 align-items: center; justify-content: center; font-size: 25px; font-weight: 700;
                 color: #06060a; background: var(--green); }
       #speed { z-index: 20; }
-""" + B.PHONE_STYLE
+""" + TH.NEON_CLOSE + TH.hook("scan")["css"] + B.PHONE_STYLE
 
 _SLOTS = "".join(
     '          <div id="s%d" class="slot"><span class="av"></span><span class="col">'
@@ -82,6 +83,11 @@ _SLOTS = _SLOTS.replace(
     '<span class="fill" id="b5"></span></span></span>'
     '<span id="sTypeState"><span class="av"></span><span class="col">'
     '<span class="nm">dravenkin</span></span><span class="dots">typing&hellip;</span></span></div>')
+
+HOOK = TH.hook("scan")["markup"]
+HOOK_SCORE = TH.hook("scan")["score"]
+OVERLAYS = TH.NEON_OVERLAYS + '''
+      <div id="speed" class="fx-speed" data-fx-speed="26" data-layout-ignore></div>'''
 
 BODY = """        <div id="speed" class="fx-speed" data-fx-speed="26" data-layout-ignore></div>
 
@@ -115,7 +121,7 @@ BODY = """        <div id="speed" class="fx-speed" data-fx-speed="26" data-layou
 """ + B.phone_body(label="Watch it, <i>live on your phone</i>")
 
 SCORE = """        /* Frame 0: the lobby is already there behind the hook, ghosted. */
-        gsap.set("#lobby .slot", { opacity: 0.2 });
+        gsap.set("#lobby .slot", { opacity: 0 });
 
         /* ── the lobby loads ──────────────────────────────────────────────── */
         F.flip("#lobby .slot", W("screen") - 0.2, { d: 0.5, stagger: 0.045, from: -70 });

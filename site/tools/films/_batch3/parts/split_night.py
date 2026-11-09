@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 """25 · "Two versions of tonight" — the split."""
 import blocks as B
+import themes as TH
 
 PLACE = """THE PLACE: one night, twice, split down the middle of the frame. The film moves: the
          left side plays it, four games and three losses to two in the morning -> the right side
@@ -9,7 +10,7 @@ PLACE = """THE PLACE: one night, twice, split down the middle of the frame. The 
 SUB = "PICK YOUR RANK"
 NOTE = "A VPN in your own region"
 
-STYLE = """
+STYLE = TH.neon("#6f8cff", "#ffb86b", ground="grid") + """
       #split { left: 70px; top: 452px; width: 940px; height: 690px; z-index: 11; }
       #rule { position: absolute; left: 50%; top: 0; bottom: 0; width: 2px; margin-left: -1px;
               background: linear-gradient(180deg, transparent, var(--hair) 18%, var(--hair) 82%, transparent);
@@ -45,7 +46,12 @@ STYLE = """
       #fCap { margin-top: 10px; font-size: 38px; font-weight: 600; color: var(--muted); }
       #fRing { left: 400px; top: 500px; width: 280px; height: 280px; }
       #speed { z-index: 20; }
-""" + B.PHONE_STYLE
+""" + TH.NEON_CLOSE + TH.hook("bars")["css"] + B.PHONE_STYLE
+
+HOOK = TH.hook("bars")["markup"]
+HOOK_SCORE = TH.hook("bars")["score"]
+OVERLAYS = TH.NEON_OVERLAYS + '''
+      <div id="speed" class="fx-speed" data-fx-speed="26" data-layout-ignore></div>'''
 
 BODY = """        <div id="speed" class="fx-speed" data-fx-speed="22" data-layout-ignore></div>
 

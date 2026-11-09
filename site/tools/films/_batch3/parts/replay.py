@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 """24 · "Scrub it back" — the replay."""
 import blocks as B
+import themes as TH
 
 PLACE = """THE PLACE: a replay scrubber. The film moves: the timeline draws -> the playhead finds
          minute four, where he left, and minute twenty, the surrender -> it scrubs back and forth and
@@ -9,7 +10,7 @@ PLACE = """THE PLACE: a replay scrubber. The film moves: the timeline draws -> t
 SUB = "PICK YOUR RANK"
 NOTE = "Same account, your hands on the keyboard"
 
-STYLE = """
+STYLE = TH.neon("#ff6ad5", "#00e5ff", ground="mesh") + """
       #player { left: 70px; top: 452px; width: 940px; z-index: 11; opacity: 0;
                 border-radius: 34px; border: 3px solid var(--hair); background: var(--panel);
                 padding: 26px; }
@@ -44,7 +45,12 @@ STYLE = """
       #again b { color: var(--ink); }
       #ways { top: 980px; }
       #speed { z-index: 20; }
-""" + B.WAYS_STYLE + B.PHONE_STYLE
+""" + TH.NEON_CLOSE + TH.hook("scan")["css"] + B.WAYS_STYLE + B.PHONE_STYLE
+
+HOOK = TH.hook("scan")["markup"]
+HOOK_SCORE = TH.hook("scan")["score"]
+OVERLAYS = TH.NEON_OVERLAYS + '''
+      <div id="speed" class="fx-speed" data-fx-speed="26" data-layout-ignore></div>'''
 
 BODY = """        <div id="speed" class="fx-speed" data-fx-speed="22" data-layout-ignore></div>
 

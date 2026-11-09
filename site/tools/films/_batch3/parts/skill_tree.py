@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 """27 · "The last node" — the skill tree."""
 import blocks as B
+import themes as TH
 
 PLACE = """THE PLACE: a skill tree. Four nodes along the bottom unlock one by one and their
          branches draw up into a fifth, which stays locked — that fifth is the rank. The film moves:
@@ -10,7 +11,7 @@ PLACE = """THE PLACE: a skill tree. Four nodes along the bottom unlock one by on
 SUB = "PICK YOUR RANK"
 NOTE = "Pick your rank, we climb it"
 
-STYLE = """
+STYLE = TH.neon("#7cffb2", "#ffd166", ground="tunnel") + """
       #tree { left: 70px; top: 456px; width: 940px; height: 700px; z-index: 11; }
       #wires { position: absolute; inset: 0; }
       #wires path { fill: none; stroke: #2b2b3a; stroke-width: 6; stroke-linecap: round; }
@@ -45,7 +46,12 @@ STYLE = """
 
       #ways { top: 980px; }
       #speed { z-index: 20; }
-""" + B.WAYS_STYLE + B.PHONE_STYLE
+""" + TH.NEON_CLOSE + TH.hook("stack")["css"] + B.WAYS_STYLE + B.PHONE_STYLE
+
+HOOK = TH.hook("stack")["markup"]
+HOOK_SCORE = TH.hook("stack")["score"]
+OVERLAYS = TH.NEON_OVERLAYS + '''
+      <div id="speed" class="fx-speed" data-fx-speed="26" data-layout-ignore></div>'''
 
 BODY = """        <div id="speed" class="fx-speed" data-fx-speed="24" data-layout-ignore></div>
 

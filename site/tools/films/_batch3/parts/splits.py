@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 """18 · "Two runs" — speedrun splits."""
 import blocks as B
+import themes as TH
 
 PLACE = """THE PLACE: a speedrun splits board. Two runs at the same rank, side by side: yours
          in hours, ours in a day. The film moves: your column fills row by row in red -> ours lands
@@ -8,7 +9,7 @@ PLACE = """THE PLACE: a speedrun splits board. Two runs at the same rank, side b
 SUB = "PICK YOUR RANK"
 NOTE = "Your evenings back, and the rank with them"
 
-STYLE = """
+STYLE = TH.neon("#00ffc8", "#ff00a8", ground="tunnel") + """
       #board { left: 70px; top: 448px; width: 940px; z-index: 11;
                display: flex; gap: 24px; align-items: stretch; }
       .col { flex: 1; opacity: 0; background: var(--panel); border: 2px solid var(--hair);
@@ -45,7 +46,12 @@ STYLE = """
                 color: #06060a; background: var(--green); }
       #ways { top: 640px; }
       #speed { z-index: 20; }
-""" + B.WAYS_STYLE + B.PHONE_STYLE
+""" + TH.NEON_CLOSE + TH.hook("ring")["css"] + B.WAYS_STYLE + B.PHONE_STYLE
+
+HOOK = TH.hook("ring")["markup"]
+HOOK_SCORE = TH.hook("ring")["score"]
+OVERLAYS = TH.NEON_OVERLAYS + '''
+      <div id="speed" class="fx-speed" data-fx-speed="26" data-layout-ignore></div>'''
 
 BODY = """        <div id="speed" class="fx-speed" data-fx-speed="24" data-layout-ignore></div>
 

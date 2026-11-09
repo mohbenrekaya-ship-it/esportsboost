@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 """29 · "The bill for last season" — the receipt."""
 import blocks as B
+import themes as TH
 
 PLACE = """THE PLACE: a till receipt, printing. The film moves: the paper feeds out and the line
          items print — hours, games, nights -> the total is nothing -> a cut, and a second receipt
@@ -9,7 +10,7 @@ PLACE = """THE PLACE: a till receipt, printing. The film moves: the paper feeds 
 SUB = "PICK YOUR RANK"
 NOTE = "Money back until a booster takes it"
 
-STYLE = """
+STYLE = TH.neon("#00ff9d", "#c9ffe8", ground="columns") + """
       /* The paper. It is light on a dark frame on purpose — the one inverted surface
          in the batch, so the receipt reads as an object rather than a panel. */
       #slip { left: 240px; top: 452px; width: 600px; z-index: 12;
@@ -47,7 +48,12 @@ STYLE = """
                font-size: 34px; font-weight: 600; color: var(--muted); }
       #terms i { font-style: normal; color: var(--ember); padding: 0 .4em; }
       #speed { z-index: 20; }
-""" + B.PHONE_STYLE
+""" + TH.NEON_CLOSE + TH.hook("stack")["css"] + B.PHONE_STYLE
+
+HOOK = TH.hook("stack")["markup"]
+HOOK_SCORE = TH.hook("stack")["score"]
+OVERLAYS = TH.NEON_OVERLAYS + '''
+      <div id="speed" class="fx-speed" data-fx-speed="26" data-layout-ignore></div>'''
 
 BODY = """        <div id="speed" class="fx-speed" data-fx-speed="22" data-layout-ignore></div>
 

@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
 """14 · "The feed nobody posts" — the killfeed."""
+import themes as TH
 
 PLACE = """THE PLACE: a game HUD's killfeed, five rows deep. The film moves: the feed runs
          -> your two deaths slam in red, with hit markers and LP coming off -> the season's ledger,
@@ -8,7 +9,7 @@ PLACE = """THE PLACE: a game HUD's killfeed, five rows deep. The film moves: the
 SUB = "PICK YOUR RANK"
 NOTE = "Money back until a booster takes it"
 
-STYLE = """
+STYLE = TH.neon("#ff2d55", "#ffd166", ground="bars") + """
       /* ── the HUD ─────────────────────────────────────────────────────────── */
       #hud { left: 70px; top: 452px; width: 940px; display: flex; align-items: center;
              justify-content: space-between; z-index: 10; opacity: 0; }
@@ -108,7 +109,12 @@ STYLE = """
       #pLabel i { font-style: normal; color: var(--green); }
 
       #speed { z-index: 20; }
-"""
+""" + TH.NEON_CLOSE + TH.hook("glitch")["css"]
+
+HOOK = TH.hook("glitch")["markup"]
+HOOK_SCORE = TH.hook("glitch")["score"]
+OVERLAYS = TH.NEON_OVERLAYS + '''
+      <div id="speed" class="fx-speed" data-fx-speed="26" data-layout-ignore></div>'''
 
 BODY = """        <div id="speed" class="fx-speed" data-fx-speed="26" data-layout-ignore></div>
 
@@ -185,7 +191,7 @@ BODY = """        <div id="speed" class="fx-speed" data-fx-speed="26" data-layou
 
 SCORE = """        /* Frame 0 is the social thumbnail, so the HUD is already there behind the hook,
            ghosted — an empty lower two thirds under three lines of type is a slide. */
-        gsap.set(["#hud", "#feed"], { opacity: 0.22 });
+        gsap.set(["#hud", "#feed"], { opacity: 0 });
         gsap.set("#feed .fx-kill", { opacity: 0.5 });
 
         /* ── the HUD, then the feed nobody posts ──────────────────────────── */

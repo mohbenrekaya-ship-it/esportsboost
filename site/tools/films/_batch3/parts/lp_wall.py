@@ -1,263 +1,182 @@
 # -*- coding: utf-8 -*-
-"""17 · "Eighty LP" — BRUTALIST POSTER.
+"""17 · "Eighty LP" — one bar, all film."""
+import blocks as B
+import themes as TH
 
-STYLE: flat colour fields and enormous Impact type. No panels, no rounded corners,
-no shadows, no glows, no gradients — the opposite of the site's chrome. The ground
-is a colour that CHANGES, and the change IS the transition: a loss inverts the
-frame to black, a win throws it back to orange. Nothing fades; everything cuts or
-slams. Type is the whole image.
-"""
-
-PLACE = """THE PLACE: a poster that re-prints itself. One idea per screen at 200px, and the
-         screen's own colour is the edit — orange for a win, black for a loss, white for the
-         promotion. The LP bar is a slab across the frame, not a UI control."""
+PLACE = """THE PLACE: one LP bar, the width of the frame. The film moves: it fills to eighty
+         -> win two, lose two, win one, lose three, each one driving the bar and throwing a number
+         -> it fills again and somebody empties it -> a cut -> it only goes one way, past the top,
+         and PROMOTED -> the screen share. The bar never leaves: everything happens TO it."""
 SUB = "PICK YOUR RANK"
-NOTE = "MONEY BACK UNTIL A BOOSTER TAKES IT"
-FONTS = ["400 180px Impact", "400 60px 'DIN Condensed'"]
+NOTE = "Money back until a booster takes it"
 
-STYLE = """
-      /* ── BRUTALIST. Flat fields, one idea per screen, type at poster scale. ──
-         Deliberately none of the site's chrome: no radius, no shadow, no gradient,
-         no glow. The ground colour is the edit. */
-      :root { --o: #ff4a1f; --k: #0a0a0a; --w: #f4f1ec; }
-      #ground { position: absolute; inset: 0; z-index: 0; background: var(--o); }
-      #root { background: var(--k); font-family: Impact, "Haettenschweiler", sans-serif; color: var(--k); }
-      .slab { position: absolute; left: 0; right: 0; background: var(--k); }
+STYLE = TH.neon("#ffb020", "#ff3d6e", ground="columns") + """
+      #lpHead { left: 70px; top: 470px; width: 940px; z-index: 11; opacity: 0;
+                display: flex; align-items: baseline; justify-content: space-between; }
+      #lpRank { font-size: 46px; font-weight: 700; color: var(--gold); }
+      #lpTag { font-size: 30px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase;
+               color: var(--dim); }
+      #lpFig { left: 70px; top: 548px; width: 940px; text-align: center; z-index: 11; opacity: 0;
+               font-size: 188px; font-weight: 700; line-height: .9; letter-spacing: -.055em;
+               color: var(--ink); }
+      #lpFig .fx-odo { justify-content: center; }
+      #lpUnit { margin-top: -6px; font-size: 40px; font-weight: 700; letter-spacing: .2em;
+                color: var(--muted); }
 
-      /* ── the hook: a poster cover that FILLS the frame ──────────────────
-         Six lines of type from y=352 to y=1300, one word per line, nothing else on
-         screen. The lines not yet spoken are OUTLINED and fill in solid on their own
-         word — so frame 0 (the social thumbnail) carries the whole block rather than
-         one line over an empty field, and the hook still animates. */
-      #title { left: 52px; right: 52px; top: 300px; z-index: 30; }
-      /* Poster furniture: a solid rule across the foot so the frame is composed to its
-         bottom edge rather than trailing off into flat colour. */
-      #rule { left: 52px; right: 52px; top: 1324px; height: 116px; z-index: 30;
-              background: var(--k); display: flex; align-items: center;
-              justify-content: space-between; padding: 0 30px; }
-      #rule span { font-family: "DIN Condensed", Impact, sans-serif; font-size: 58px;
-                   letter-spacing: .02em; text-transform: uppercase; color: var(--o); }
-      #title .fx-m { padding: 22px 0 12px; margin: -22px 0 -12px; }
-      .hl { text-transform: uppercase; line-height: .84; letter-spacing: -.045em; }
-      #t1, #t1b { font-size: 170px; color: var(--k); }
-      #t2, #t2b { font-size: 246px; }
-      #t3, #t3b { font-size: 98px; letter-spacing: -.02em; color: var(--k);
-                  font-family: "DIN Condensed", Impact, sans-serif; }
-      #t2, #t2b { color: var(--w); }
-      /* The un-spoken state: cut out of the field, not printed on it.
-         ⚠ Scoped `#title .ghost` (1,1,0), not `.ghost` (0,1,0) — the line ids above are
-         (1,0,0) and would win at any source order, which is why the first cut of this
-         hook rendered every line solid and animated nothing. */
-      #title .ghost { color: transparent; -webkit-text-stroke: 4px var(--k); }
-      #title #t2.ghost, #title #t2b.ghost { -webkit-text-stroke: 6px #f4f1ec; }
+      /* The bar. 78px tall because it is the subject of the film, not a detail of it. */
+      #bar { left: 70px; top: 840px; width: 940px; height: 78px; z-index: 11; opacity: 0; }
+      #bar.fx-bar { border-width: 3px; }
+      #bar .tick { top: 0; bottom: 0; }
+      #barFill.fill { background: linear-gradient(90deg, #e0ac3e, #ff8a3d); }
+      /* After the cut the same bar is ours, so it takes the ember. */
+      #barGood { position: absolute; left: 0; top: 0; bottom: 0; width: 100%; transform: scaleX(0);
+                 transform-origin: 0 50%; background: linear-gradient(90deg, #ff6a3d, #ff4a1f); }
 
-      /* ── the figure, the bar, the verdict ──────────────────────────────── */
-      #fig { left: 56px; right: 56px; top: 360px; z-index: 12; opacity: 0;
-             font-size: 300px; line-height: .78; letter-spacing: -.055em; color: var(--w); }
-      #figUnit { font-size: 92px; letter-spacing: 0; display: block; margin-top: 6px;
-                 font-family: "DIN Condensed", Impact, sans-serif; color: var(--k); }
+      /* Every win and loss throws a number. They are spread across the width so eight of
+         them in four seconds read as a sequence rather than as one flashing spot. */
+      .hit { position: absolute; z-index: 13; }
+      #h1 { left: 150px; top: 760px; } #h2 { left: 270px; top: 724px; }
+      #h3 { left: 400px; top: 762px; } #h4 { left: 520px; top: 726px; }
+      #h5 { left: 648px; top: 760px; } #h6 { left: 762px; top: 722px; }
+      #h7 { left: 850px; top: 764px; } #h8 { left: 330px; top: 700px; }
 
-      /* The bar is a slab, 108px of solid ink across the frame. */
-      #bar { left: 56px; top: 880px; width: 968px; height: 108px; z-index: 12; opacity: 0;
-             border: 8px solid var(--k); }
-      #barIn { position: absolute; inset: 0; background: var(--k); transform: scaleX(0);
-               transform-origin: 0 50%; }
+      #season { left: 70px; top: 962px; width: 940px; z-index: 11; opacity: 0;
+                display: flex; gap: 9px; justify-content: center; }
+      #season i { width: 36px; height: 36px; border-radius: 9px; display: block; opacity: 0;
+                  background: rgba(224,87,79,.75); }
+      #season i.w { background: rgba(52,199,123,.8); }
+      #seasonLab { left: 70px; top: 1020px; width: 940px; text-align: center; z-index: 11;
+                   opacity: 0; font-size: 32px; font-weight: 600; color: var(--dim); }
 
-      /* Every win and loss is a number the size of a headline. */
-      #hit { left: 56px; right: 56px; top: 1040px; z-index: 13; height: 230px; }
-      #hit div { position: absolute; left: 0; right: 0; font-size: 230px; line-height: .8;
-                 letter-spacing: -.05em; opacity: 0; }
-      .gain { color: var(--k); } .drop { color: var(--w); }
+      #promo { left: 70px; top: 1026px; width: 940px; text-align: center; z-index: 14; opacity: 0; }
+      #promoWord { font-size: 104px; font-weight: 700; letter-spacing: -.02em;
+                   background: linear-gradient(90deg, #ff6a3d, #ffb046); -webkit-background-clip: text;
+                   background-clip: text; color: transparent; }
+      #promoSub { margin-top: 6px; font-size: 38px; font-weight: 700; color: var(--green); }
+      #promoRing { left: 400px; top: 820px; width: 280px; height: 280px; }
+      #promoBurst { left: 540px; top: 880px; }
+      #speed { z-index: 20; }
+""" + TH.NEON_CLOSE + TH.hook("bars")["css"] + B.PHONE_STYLE
 
-      /* All season: a grid of solid squares, win or loss, nothing else. */
-      #grid { left: 56px; right: 56px; top: 1040px; z-index: 12;
-              display: grid; grid-template-columns: repeat(8, 1fr); gap: 14px; }
-      #grid i { aspect-ratio: 1; display: block; opacity: 0; background: var(--k); }
-      #grid i.w { background: var(--w); }
+HOOK = TH.hook("bars")["markup"]
+HOOK_SCORE = TH.hook("bars")["score"]
+OVERLAYS = TH.NEON_OVERLAYS + '''
+      <div id="speed" class="fx-speed" data-fx-speed="26" data-layout-ignore></div>'''
 
-      #word { left: 56px; right: 56px; top: 520px; z-index: 14; opacity: 0;
-              font-size: 230px; line-height: .78; letter-spacing: -.05em; text-transform: uppercase; }
-      #word small { display: block; font-size: 70px; letter-spacing: -.01em; margin-top: 24px;
-                    font-family: "DIN Condensed", Impact, sans-serif; }
+BODY = """        <div id="speed" class="fx-speed" data-fx-speed="28" data-layout-ignore></div>
 
-      /* ── the close, in the same register ───────────────────────────────── */
-      #endLogo { left: 56px; right: 56px; top: 560px; z-index: 50; opacity: 0; }
-      #lockup { display: flex; align-items: center; gap: 22px; }
-      #shard { width: 56px; height: 124px; flex: none; background: var(--k);
-               clip-path: polygon(0 0, 100% 18%, 62% 100%, 18% 62%); }
-      #wordmark { font-size: 128px; letter-spacing: -.03em; text-transform: uppercase; color: var(--k); }
-      #wordmark b { font-weight: inherit; color: var(--w); }
-      #endSub { font-size: 64px; letter-spacing: -.01em; text-transform: uppercase; margin-top: 10px;
-                font-family: "DIN Condensed", Impact, sans-serif; color: var(--k); }
-      #cta { left: 56px; right: 56px; top: 1060px; z-index: 50; opacity: 0; }
-      .btn { position: relative; height: 168px; background: var(--k); color: var(--o);
-             font-size: 84px; letter-spacing: -.02em; text-transform: uppercase;
-             display: flex; align-items: center; justify-content: center; overflow: hidden; }
-      #ctaShine { position: absolute; top: 0; bottom: 0; left: 0; width: 180px;
-                  background: rgba(255,255,255,.22); }
-      #endNote { left: 56px; right: 56px; top: 1256px; z-index: 50; opacity: 0;
-                 font-size: 44px; letter-spacing: 0; text-transform: uppercase; color: var(--k);
-                 font-family: "DIN Condensed", Impact, sans-serif; }
-      #chev { left: 490px; top: 1372px; width: 100px; height: 90px; z-index: 50; opacity: 0; color: var(--k); }
-"""
-
-# ⚠ The ground is OUTSIDE #stage: the stage fades at the close, and this film's
-# ground colour is the edit — it has to survive it.
-OVERLAYS = '''      <div id="ground"></div>
-      <div id="flash" class="fx-flash"></div>
-      <div id="bars" class="fx-bars"><i data-layout-allow-overflow></i><i data-layout-allow-overflow></i></div>'''
-
-HOOK = '''        <div id="title" class="abs">
-          <div class="fx-m"><div id="t1" class="hl">Do you</div></div>
-          <div class="fx-m"><div id="t1b" class="hl ghost">play</div></div>
-          <div class="fx-m"><div id="t2" class="hl ghost">League</div></div>
-          <div class="fx-m"><div id="t2b" class="hl ghost">Valorant</div></div>
-          <div class="fx-m"><div id="t3" class="hl ghost">or any other</div></div>
-          <div class="fx-m"><div id="t3b" class="hl ghost">ranked game?</div></div>
-        </div>
-        <div id="rule" class="abs"><span>Season 2026</span><span>&rarr;</span></div>'''
-
-# The hook SLAMS a word at a time and the ground flips under it — no mask rise,
-# no fade. The thumbnail is black type at 196px on a flat orange field.
-# Each line is CUT OUT of the orange until the voice reaches it, then printed solid
-# with a one-frame overshoot. No mask rise, no fade — this film does not own a fade.
-HOOK_SCORE = '''        const ink = (sel, t, col) => {
-          tl.to(sel, { webkitTextStrokeWidth: 0, color: col, duration: 0.05, ease: "none",
-            immediateRender: false }, t);
-          tl.fromTo(sel, { scaleX: 1.08, transformOrigin: "0% 50%" },
-            { scaleX: 1, duration: 0.3, ease: "power4.out", immediateRender: false }, t);
-        };
-        tl.fromTo("#t1", { scaleX: 1.1, transformOrigin: "0% 50%" }, { scaleX: 1, duration: 0.7,
-          ease: "power3.out", immediateRender: true }, 0);
-        ink("#t1b", W("play") - 0.08, "#0a0a0a");
-        ink("#t2", W("league") - 0.1, "#f4f1ec");
-        ink("#t2b", W("valorant") - 0.1, "#f4f1ec");
-        ink("#t3", W("other") - 0.08, "#0a0a0a");
-        ink("#t3b", W("ranked") - 0.08, "#0a0a0a");
-        F.shake("#stage", W("ranked") - 0.06, 10, 0.26, 4);
-        /* Furniture, not content: it is on the thumbnail, so it draws from t=0. */
-        tl.fromTo("#rule", { scaleX: 0, transformOrigin: "0% 50%" },
-          { scaleX: 1, duration: 0.5, ease: "power4.out", immediateRender: true }, 0);
-        /* It does not fade out — the next screen cuts over it. */
-        tl.to(["#title", "#rule"], { opacity: 0, duration: 0.06, ease: "none",
-          immediateRender: false }, Ls[1] - 0.2);'''
-
-BODY = """        <div id="fig" class="abs"><span class="fx-odo" data-fx-odo="80" data-fx-wraps="2"></span><span id="figUnit">LP</span></div>
-
-        <div id="bar" class="abs"><div id="barIn"></div></div>
-
-        <div id="hit" class="abs">
-          <div id="h1" class="gain">+22</div><div id="h2" class="gain">+19</div>
-          <div id="h3" class="drop">&minus;21</div><div id="h4" class="drop">&minus;24</div>
-          <div id="h5" class="gain">+18</div><div id="h6" class="drop">&minus;23</div>
-          <div id="h7" class="drop">&minus;25</div><div id="h8" class="drop">&minus;26</div>
+        <div id="lpHead" class="abs"><span id="lpRank">Gold IV</span><span id="lpTag">Ranked solo</span></div>
+        <div id="lpFig" class="abs">
+          <span class="fx-odo" data-fx-odo="80" data-fx-wraps="2"></span>
+          <div id="lpUnit">LP</div>
         </div>
 
-        <div id="grid" class="abs">
+        <div id="bar" class="fx-bar abs">
+          <div class="fill" id="barFill"></div>
+          <div id="barGood"></div>
+          <div class="gloss"></div>
+          <div class="tick" style="left:25%"></div><div class="tick" style="left:50%"></div>
+          <div class="tick" style="left:75%"></div>
+        </div>
+
+        <div id="h1" class="hit"><span class="fx-dmg green" data-layout-ignore>+22</span></div>
+        <div id="h2" class="hit"><span class="fx-dmg green" data-layout-ignore>+19</span></div>
+        <div id="h3" class="hit"><span class="fx-dmg red" data-layout-ignore>&minus;21</span></div>
+        <div id="h4" class="hit"><span class="fx-dmg red" data-layout-ignore>&minus;24</span></div>
+        <div id="h5" class="hit"><span class="fx-dmg green" data-layout-ignore>+18</span></div>
+        <div id="h6" class="hit"><span class="fx-dmg red" data-layout-ignore>&minus;23</span></div>
+        <div id="h7" class="hit"><span class="fx-dmg red" data-layout-ignore>&minus;25</span></div>
+        <div id="h8" class="hit"><span class="fx-dmg red crit" data-layout-ignore>&minus;26</span></div>
+
+        <div id="season" class="abs">
           <i class="w"></i><i class="w"></i><i></i><i></i><i class="w"></i><i></i><i></i><i></i>
           <i class="w"></i><i></i><i></i><i class="w"></i><i></i><i></i><i class="w"></i><i></i>
-          <i></i><i class="w"></i><i></i><i></i><i></i><i class="w"></i><i></i><i></i>
+        </div>
+        <div id="seasonLab" class="abs">All season</div>
+
+        <div id="promoRing" class="fx-ring ember abs" data-layout-ignore></div>
+        <div id="promoBurst" class="fx-burst abs" data-fx-burst="30" data-layout-ignore></div>
+        <div id="promo" class="abs">
+          <div id="promoWord">PROMOTED</div>
+          <div id="promoSub">and it stops there</div>
         </div>
 
-        <div id="word" class="abs">ONE WAY<small>a Master plays it until it promotes, then stops</small></div>
-"""
+""" + B.phone_body(line="Game 4 &middot; 28 min &middot; promoted",
+                   label="The whole climb, <i>live on your phone</i>")
 
-SCORE = """        /* Every scene change in this film is a COLOUR CUT: the ground flips in two
-           frames and the type inverts with it. Nothing cross-fades. */
-        const flip = (bg, ink, t) => {
-          tl.to("#ground", { backgroundColor: bg, duration: 0.06, ease: "none",
-            immediateRender: false }, t);
-          tl.to("#root", { color: ink, duration: 0.06, ease: "none", immediateRender: false }, t);
-        };
+SCORE = """        /* Frame 0: the bar is already there under the hook, ghosted. */
+        gsap.set(["#lpHead", "#lpFig", "#bar"], { opacity: 0 });
 
-        /* ── EIGHTY LP ───────────────────────────────────────────────────── */
-        flip("#0a0a0a", "#f4f1ec", Ls[1] - 0.2);
-        tl.to("#fig", { opacity: 1, duration: 0.01, immediateRender: false }, W("eighty") - 0.3);
-        F.slam("#fig", W("eighty") - 0.26, { from: 1.35, d: 0.3 });
-        F.odo("#fig .fx-odo", W("eighty") - 0.18, { d: 0.7, stagger: 0.06 });
-        tl.to("#figUnit", { color: "#ff4a1f", duration: 0.01, immediateRender: false }, 0);
-        tl.to("#bar", { opacity: 1, borderColor: "#f4f1ec", duration: 0.01,
-          immediateRender: false }, W("eighty") - 0.1);
-        tl.to("#barIn", { backgroundColor: "#ff4a1f", duration: 0.01, immediateRender: false }, 0);
-        F.fill("#barIn", W("eighty") - 0.05, 0.8, { d: 0.5, ease: "power3.out" });
+        /* ── eighty LP ────────────────────────────────────────────────────── */
+        tl.to(["#lpHead", "#bar"], { opacity: 1, duration: 0.45, ease: "power3.out",
+          immediateRender: false }, Ls[1] - 0.1);
+        tl.to("#lpFig", { opacity: 1, duration: 0.3, immediateRender: false }, W("eighty") - 0.26);
+        F.odo("#lpFig", W("eighty") - 0.2, { d: 0.8, stagger: 0.07 });
+        F.fill("#barFill", W("eighty") - 0.1, 0.8, { d: 0.9 });
 
-        /* ── win two, lose two, win one, lose three ──────────────────────── */
-        /* A win throws the frame to ORANGE, a loss cuts it to BLACK. The edit is
-           the scoreline; the numbers are just what is printed on it. */
-        const beat = (sel, to, t, win) => {
-          flip(win ? "#ff4a1f" : "#0a0a0a", win ? "#0a0a0a" : "#f4f1ec", t);
-          tl.to("#bar", { borderColor: win ? "#0a0a0a" : "#f4f1ec", duration: 0.06,
-            ease: "none", immediateRender: false }, t);
-          tl.to("#barIn", { backgroundColor: win ? "#0a0a0a" : "#f4f1ec", duration: 0.06,
-            ease: "none", immediateRender: false }, t);
-          tl.to("#fig .fx-odo, #figUnit", { color: win ? "#0a0a0a" : "#f4f1ec", duration: 0.06,
-            ease: "none", immediateRender: false }, t);
-          F.fill("#barIn", t, to, { d: 0.24, ease: "power3.out" });
-          tl.fromTo(sel, { opacity: 1, scale: 2.1 }, { opacity: 0, scale: 1, duration: 0.5,
-            ease: "power3.out", immediateRender: false }, t);
-          if (!win) F.shake("#stage", t, 20, 0.3, 3);
-        };
-        beat("#h1", 0.9, W("win") - 0.06, true);
-        beat("#h2", 0.98, W("two") - 0.04, true);
-        beat("#h3", 0.74, W("lose") - 0.06, false);
-        beat("#h4", 0.5, W("two", 8.9) - 0.04, false);
-        beat("#h5", 0.64, W("win", 9.5) - 0.06, true);
-        beat("#h6", 0.44, W("lose", 10.2) - 0.06, false);
-        beat("#h7", 0.24, W("three") - 0.04, false);
-        beat("#h8", 0.06, W("three") + 0.22, false);
+        /* ── win two, lose two, win one, lose three ───────────────────────── */
+        /* Each beat is a bar move + a number + (on a loss) a shake. The bar is the
+           only thing on screen, so the frame has to be hit for the beat to land. */
+        F.fill("#barFill", W("win") - 0.06, 0.9, { from: 0.8, d: 0.26, ease: "power3.out" });
+        F.dmg("#h1 .fx-dmg", W("win") - 0.04, { rise: 44, d: 0.6 });
+        F.fill("#barFill", W("two") - 0.04, 0.98, { from: 0.9, d: 0.26, ease: "power3.out" });
+        F.dmg("#h2 .fx-dmg", W("two") - 0.02, { rise: 44, d: 0.6 });
 
-        /* ── ALL SEASON: the grid replaces the numbers, same slot ────────── */
-        tl.to(["#fig", "#bar"], { opacity: 0, duration: 0.06, ease: "none",
-          immediateRender: false }, W("all") - 0.26);
-        F.slam("#grid i", W("all") - 0.2, { from: 2, d: 0.26, stagger: 0.018 });
+        F.fill("#barFill", W("lose") - 0.06, 0.74, { from: 0.98, d: 0.3, ease: "power3.out" });
+        F.dmg("#h3 .fx-dmg", W("lose") - 0.04, { rise: 44, d: 0.6 });
+        F.shake("#stage", W("lose") - 0.04, 11, 0.3, 2);
+        F.fill("#barFill", W("two", 8.9) - 0.04, 0.5, { from: 0.74, d: 0.3, ease: "power3.out" });
+        F.dmg("#h4 .fx-dmg", W("two", 8.9) - 0.02, { rise: 44, d: 0.6 });
+        F.shake("#stage", W("two", 8.9) - 0.02, 12, 0.3, 4);
 
-        /* ── it fills, and somebody empties it ───────────────────────────── */
-        tl.to("#grid", { opacity: 0, duration: 0.06, ease: "none", immediateRender: false },
-          W("fills") - 0.3);
-        tl.to(["#fig", "#bar"], { opacity: 1, duration: 0.01, immediateRender: false },
-          W("fills") - 0.26);
-        F.fill("#barIn", W("fills") - 0.1, 0.95, { from: 0.06, d: 1.9, ease: "power1.inOut" });
-        F.fill("#barIn", W("empties") - 0.06, 0.02, { from: 0.95, d: 0.2, ease: "power4.in" });
-        flip("#0a0a0a", "#f4f1ec", W("empties") - 0.06);
-        F.shake("#stage", W("empties") - 0.06, 34, 0.5, 8);
-        tl.fromTo("#h8", { opacity: 1, scale: 2.4 }, { opacity: 0, scale: 1, duration: 0.55,
-          ease: "power3.out", immediateRender: false }, W("empties") - 0.04);
+        F.fill("#barFill", W("win", 9.5) - 0.06, 0.64, { from: 0.5, d: 0.26, ease: "power3.out" });
+        F.dmg("#h5 .fx-dmg", W("win", 9.5) - 0.04, { rise: 44, d: 0.6 });
 
-        /* ── ONE WAY ─────────────────────────────────────────────────────── */
-        flip("#ff4a1f", "#0a0a0a", W("only") - 0.12);
-        tl.to(["#fig", "#bar"], { opacity: 0, duration: 0.06, ease: "none",
-          immediateRender: false }, W("only") - 0.12);
-        tl.to("#word", { opacity: 1, duration: 0.01, immediateRender: false }, W("only") - 0.12);
-        F.slam("#word", W("only") - 0.1, { from: 1.45, d: 0.3 });
-        F.shake("#stage", W("only") - 0.1, 16, 0.3, 11);
+        F.fill("#barFill", W("lose", 10.2) - 0.06, 0.44, { from: 0.64, d: 0.26, ease: "power3.out" });
+        F.dmg("#h6 .fx-dmg", W("lose", 10.2) - 0.04, { rise: 44, d: 0.55 });
+        F.fill("#barFill", W("three") - 0.04, 0.24, { from: 0.44, d: 0.24, ease: "power3.out" });
+        F.dmg("#h7 .fx-dmg", W("three") - 0.02, { rise: 44, d: 0.55 });
+        F.fill("#barFill", W("three") + 0.2, 0.06, { from: 0.24, d: 0.26, ease: "power3.out" });
+        F.dmg("#h8 .fx-dmg", W("three") + 0.22, { rise: 60, d: 0.6 });
+        F.shake("#stage", W("three") - 0.02, 24, 0.56, 6);
+        F.flash("#flash", W("three") + 0.2, { peak: 0.3, d: 0.2 });
 
-        /* ── PROMOTED: the frame goes white, which it has not done once ──── */
-        flip("#f4f1ec", "#0a0a0a", W("promotes") - 0.1);
-        tl.to("#word", { opacity: 0, duration: 0.05, ease: "none", immediateRender: false },
-          W("promotes") - 0.1);
-        tl.to("#word small", { opacity: 0, duration: 0.01, immediateRender: false }, W("promotes") - 0.1);
-        tl.to("#word", { opacity: 1, duration: 0.01, immediateRender: false }, W("promotes") - 0.04);
-        F.slam("#word", W("promotes") - 0.04, { from: 1.6, d: 0.32 });
-        F.shake("#stage", W("promotes") - 0.04, 26, 0.44, 13);
+        /* ── all season ───────────────────────────────────────────────────── */
+        tl.to(["#season", "#seasonLab"], { opacity: 1, duration: 0.01, immediateRender: false },
+          W("all") - 0.2);
+        F.pop("#season i", W("all") - 0.16, { from: 0.3, back: 2, stagger: 0.028, d: 0.3 });
+        F.up("#seasonLab", W("season", 11.8) - 0.1, { d: 0.4, y: 18 });
 
-        /* ── and the last screen before the close ────────────────────────── */
-        flip("#ff4a1f", "#0a0a0a", W("live") - 0.12);
-        tl.to("#word", { opacity: 0, duration: 0.05, ease: "none", immediateRender: false },
-          W("live") - 0.12);
-"""
+        /* ── it fills, and somebody empties it ────────────────────────────── */
+        F.fill("#barFill", W("fills") - 0.12, 0.95, { from: 0.06, d: 1.9, ease: "power1.inOut" });
+        F.fill("#barFill", W("empties") - 0.08, 0.04, { from: 0.95, d: 0.34, ease: "power4.in" });
+        F.shake("#stage", W("empties") - 0.06, 30, 0.62, 8);
+        F.flash("#flash", W("empties") - 0.04, { peak: 0.5, d: 0.3 });
+        F.dmg("#h8 .fx-dmg", W("again") - 0.12, { rise: 70, d: 0.7 });
 
-# The close is the poster's back cover: black ink on the orange field, a black
-# slab for a button. Same lockup geometry as every other film, nothing else shared.
-CLOSE_SCORE = '''        tl.to("#stage", { opacity: 0, duration: 0.1, ease: "none", immediateRender: false }, tEnd - 0.14);
-        tl.to("#ground", { backgroundColor: "#ff4a1f", duration: 0.06, ease: "none",
-          immediateRender: false }, tEnd - 0.14);
-        tl.fromTo("#endLogo", { opacity: 0, x: -60 }, { opacity: 1, x: 0, duration: 0.34,
-          ease: "power4.out", immediateRender: false }, tEnd);
-        F.slam("#endSub", tEnd + 0.18, { from: 1.3, d: 0.26 });
-        tl.fromTo("#endNote", { opacity: 0 }, { opacity: 1, duration: 0.2, immediateRender: false }, tEnd + 1.1);
-        tl.fromTo("#cta", { opacity: 0, scaleY: 0 }, { opacity: 1, scaleY: 1, duration: 0.28,
-          ease: "power4.out", immediateRender: false }, tCta - 0.26);
-        F.shine("#ctaShine", tCta + 0.5, { from: -200, to: 1100, d: 0.7 });
-        tl.fromTo("#chev", { opacity: 0 }, { opacity: 1, duration: 0.2, immediateRender: false }, tCta + 0.44);
-        tl.fromTo("#chevIn", { y: -8 }, { y: 12, duration: 0.3, ease: "steps(3)", yoyo: true,
-          repeat: Math.max(1, 2 * Math.floor((T - tCta - 1.0) / 0.6) - 1), immediateRender: false }, tCta + 0.74);'''
+        /* ── the cut: it only goes one way ────────────────────────────────── */
+        F.flash("#flash", W("only") - 0.14, { peak: 0.92, d: 0.28 });
+        F.bars("#bars", W("only") - 0.18, { hold: 0.24 });
+        F.speed("#speed", W("only") - 0.08, { d: 0.6, peak: 0.7 });
+        tl.to(["#season", "#seasonLab"], { opacity: 0, duration: 0.14, ease: "none",
+          immediateRender: false }, W("only") - 0.1);
+        tl.to("#barFill", { opacity: 0, duration: 0.12, ease: "none", immediateRender: false },
+          W("only") - 0.08);
+        tl.to("#lpRank", { color: "#ff6a3d", duration: 0.3, immediateRender: false }, W("only") - 0.06);
+        F.punch("#stage", W("only") - 0.08, { to: 1.09, d: 0.5 });
+
+        /* ── one way: past the top, and then it stops ─────────────────────── */
+        F.fill("#barGood", W("master") - 0.1, 1, { d: 1.7, ease: "power1.inOut" });
+        F.odo("#lpFig", W("master") - 0.1, { d: 1.7, stagger: 0.07, ease: "power1.inOut" });
+        F.flash("#flash", W("promotes") - 0.1, { peak: 0.9, d: 0.3 });
+        F.ring("#promoRing", W("promotes") - 0.06, { to: 3.2, d: 0.8 });
+        F.burst("#promoBurst", W("promotes") - 0.04, { dist: 420, d: 1.1, grav: 110, seed: 3 });
+        F.shake("#stage", W("promotes") - 0.06, 22, 0.5, 11);
+        tl.to("#promo", { opacity: 1, duration: 0.01, immediateRender: false }, W("promotes") - 0.1);
+        F.slam("#promoWord", W("promotes") - 0.04, { from: 2.4, d: 0.42 });
+        F.up("#promoSub", W("stops") - 0.12, { d: 0.42, y: 24 });
+
+        /* ── the screen share ─────────────────────────────────────────────── */
+        tl.to(["#lpHead", "#lpFig", "#bar", "#promo"], { opacity: 0, y: -200, duration: 0.5,
+          ease: "power2.inOut", immediateRender: false }, W("live") - 0.4);
+""" + B.phone_score('W("live") - 0.16', 'W("live") + 0.1', 'W("phone") + 0.1')

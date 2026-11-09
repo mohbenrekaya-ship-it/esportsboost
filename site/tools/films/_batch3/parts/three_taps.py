@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
 """33 · "Three taps" — the order itself."""
+import themes as TH
 
 PLACE = """THE PLACE: the order, on a phone, done in three taps. The film moves: the form -> tap one
          picks where you are -> tap two picks where you want to be -> tap three pays -> the same
@@ -8,7 +9,7 @@ PLACE = """THE PLACE: the order, on a phone, done in three taps. The film moves:
 SUB = "PICK YOUR RANK"
 NOTE = "Pick your rank, we climb it"
 
-STYLE = """
+STYLE = TH.neon("#00e5ff", "#39ff88", ground="hex") + """
       #phone { left: 240px; top: 436px; width: 600px; z-index: 12; opacity: 0; }
       #handset { position: relative; border-radius: 62px; background: #0b0b12; border: 7px solid #2b2b38;
                  padding: 24px 18px; box-shadow: 0 32px 76px rgba(0,0,0,.64); }
@@ -62,7 +63,12 @@ STYLE = """
                font-size: 32px; font-weight: 600; color: var(--muted); }
       #terms i { font-style: normal; color: var(--ember); padding: 0 .35em; }
       #speed { z-index: 20; }
-"""
+""" + TH.NEON_CLOSE + TH.hook("bars")["css"]
+
+HOOK = TH.hook("bars")["markup"]
+HOOK_SCORE = TH.hook("bars")["score"]
+OVERLAYS = TH.NEON_OVERLAYS + '''
+      <div id="speed" class="fx-speed" data-fx-speed="26" data-layout-ignore></div>'''
 
 BODY = """        <div id="speed" class="fx-speed" data-fx-speed="22" data-layout-ignore></div>
 
