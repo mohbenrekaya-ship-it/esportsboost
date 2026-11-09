@@ -1,139 +1,82 @@
 # -*- coding: utf-8 -*-
-"""30 · "Same lobby, different player" — the stat bars."""
-import blocks as B
-import themes as TH
+"""30 · "Same lobby, different player" — 3D.
 
-PLACE = """THE PLACE: a head-to-head card, you against the player who would do it for you. The film
-         moves: two columns arrive -> three "same" rows tick identical -> the one row that is not
-         the same, and the bars race -> a cut, and they are on one side of the board -> the screen
-         share."""
+THE SCENE: two crystals on plinths, facing off across a lit floor — yours dull, theirs bright. After the cut theirs crosses the floor and takes station beside yours.
+
+⚠ The look is the brand's and is shared with every film in the batch (see
+stage3d.py): the same ember key, the same diamond rim, the same embers and the
+same type layer. What is this film's own is the SCENE, the CAMERA and the
+MOTION. "Style" here means the medium and the move, never the palette."""
+import stage3d as S
+
+PLACE = """THE SCENE: two crystals on plinths, facing off across a lit floor — yours dull, theirs bright. After the cut theirs crosses the floor and takes station beside yours."""
 SUB = "PICK YOUR RANK"
 NOTE = "Your hands, or theirs"
+FONTS = ["700 100px Inter", "600 46px Inter"]
 
-STYLE = TH.neon("#ff4d4d", "#4dd2ff", ground="columns") + """
-      /* visibility, not opacity: the scene sits under the hook until the hook leaves,
-         and only visibility is inherited by the children the layout pass inspects. */
-      #vs { left: 70px; top: 452px; width: 940px; z-index: 11; visibility: hidden; }
-      #vsHd { display: flex; align-items: center; gap: 20px; opacity: 0; }
-      .vcol { flex: 1; text-align: center; border-radius: 28px; border: 3px solid var(--hair);
-              background: var(--panel); padding: 24px 16px; }
-      .vcol .av { width: 96px; height: 96px; border-radius: 50%; margin: 0 auto 16px;
-                  border: 3px solid var(--hair); background: rgba(255,255,255,.05); }
-      .vcol .nm { font-size: 38px; font-weight: 700; }
-      .vcol .rk { margin-top: 6px; font-size: 30px; font-weight: 700; }
-      #vYou { border-color: rgba(255,74,31,.45); }
-      #vYou .av { border-color: rgba(255,74,31,.7); background: rgba(255,74,31,.14); }
-      #vYou .rk { color: var(--gold); }
-      #vThem { border-color: rgba(165,111,208,.55); background: rgba(22,16,30,.9); }
-      #vThem .av { border-color: rgba(165,111,208,.8); background: rgba(165,111,208,.16); }
-      #vThem .rk { color: var(--master); }
-      #vsMark { flex: none; width: 200px; text-align: center; font-size: 44px; font-weight: 700;
-                letter-spacing: .06em; color: var(--dim); }
+HEAD = S.HEAD
+STYLE = S.STYLE
+OVERLAYS = S.OVERLAYS
+TAIL = S.TAIL
 
-      .srow { display: flex; align-items: center; gap: 20px; margin-top: 18px; opacity: 0; }
-      /* The middle label gets its own ground. Bare text wedged between two opaque
-         panels reads to the checker as text sitting under one of them. */
-      .srow .k { flex: none; width: 200px; white-space: nowrap; text-align: center; font-size: 28px; font-weight: 700;
-                 letter-spacing: .08em; text-transform: uppercase; color: var(--dim); order: 2;
-                 background: var(--panel); border: 2px solid var(--hair); border-radius: 999px;
-                 padding: 12px 0; }
-      .srow .a, .srow .b { flex: 1; font-size: 36px; font-weight: 700; border-radius: 20px;
-                           border: 2px solid var(--hair); background: var(--panel); padding: 18px 24px; }
-      .srow .a { order: 1; text-align: right; } .srow .b { order: 3; text-align: left; }
-      .srow.same .a, .srow.same .b { color: var(--muted); }
-      #rDiff .a { color: var(--ink); border-color: rgba(255,74,31,.4); }
-      #rDiff .b { color: var(--master); border-color: rgba(165,111,208,.55); background: rgba(22,16,30,.9); }
+BODY = """        <div id="cap" class="abs">Same champion. Same patch. Same lobby.<small>the difference is years of games</small></div>
+        <div id="big" class="abs"><div id="bigN" class="fit">On your side</div><div id="bigS">or duo, with your hands on the keyboard</div></div>
+        <div id="terms" class="abs">Your account<i>&middot;</i>live on your phone</div>"""
 
-      /* The bars race: the only row where the two sides are not the same length. */
-      #bars2 { margin-top: 26px; opacity: 0; }
-      #bars2 .bl { margin-top: 16px; }
-      #bars2 .lab { display: flex; justify-content: space-between; font-size: 29px;
-                    font-weight: 700; color: var(--dim); margin-bottom: 9px; }
-      #bars2 .fx-bar { height: 28px; }
-      #bYouF.fill { background: linear-gradient(90deg, #e0ac3e, #ff8a3d); }
-      #bThemF.fill { background: linear-gradient(90deg, #a56fd0, #c79ae8); }
+SCORE = S.DRIVER + """        F.up("#cap", W("same") - 0.16, { d: 0.5, y: 28 });
+        tl.to("#cap", { opacity: 0, y: -30, duration: 0.24, ease: "power2.in",
+          immediateRender: false }, W("put") - 0.4);
+        F.flash("#flash", W("put") - 0.2, { peak: 0.82, d: 0.3 });
+        tl.to("#big", { visibility: "visible", duration: 0.01, immediateRender: false },
+          W("account") - 0.1 - 0.2);
+        tl.fromTo("#big", { opacity: 0, y: 52, scale: 0.92 },
+          { opacity: 1, y: 0, scale: 1, duration: 0.6, ease: "power3.out",
+            immediateRender: false }, W("account") - 0.1);
+        F.up("#terms", W("watch", 19.8) - 0.16, { d: 0.46, y: 24 });
+        tl.to(["#big", "#terms"], { opacity: 0, y: -40, duration: 0.45, ease: "power2.in",
+          immediateRender: false }, Ls[7] - 0.6);"""
 
-      #one { left: 70px; top: 1150px; width: 940px; text-align: center; z-index: 12; opacity: 0;
-             font-size: 56px; font-weight: 700; }
-      #one i { font-style: normal; color: var(--ember); }
-      #speed { z-index: 20; }
-""" + TH.NEON_CLOSE + TH.hook("bars")["css"] + B.PHONE_STYLE
+# ⚠ The stage fades at the close but the CANVAS does not — it is outside #stage,
+# so the shot keeps running behind the lockup. That is what makes the close read
+# as part of the film rather than as a card dropped on the end.
+CLOSE_SCORE = '        tl.to("#stage", { opacity: 0, duration: 0.46, ease: "power2.in", immediateRender: false }, tEnd - 0.26);\n        tl.to("#gl", { opacity: 0.2, duration: 0.7, ease: "power2.inOut", immediateRender: false }, tEnd - 0.3);\n        tl.fromTo("#endLogo", { opacity: 0, y: 40, scale: 0.94 },\n          { opacity: 1, y: 0, scale: 1, duration: 0.6, ease: "power3.out", immediateRender: false }, tEnd);\n        F.rise("#endSub", tEnd + 0.18, 0.44);\n        tl.fromTo("#endNote", { opacity: 0 }, { opacity: 1, duration: 0.45, immediateRender: false }, tEnd + 1.1);\n        tl.fromTo("#cta", { opacity: 0, y: 44, scale: 0.9 },\n          { opacity: 1, y: 0, scale: 1, duration: 0.5, ease: "back.out(1.8)", immediateRender: false }, tCta - 0.28);\n        F.shine("#ctaShine", tCta + 0.55);\n        tl.fromTo("#chev", { opacity: 0 }, { opacity: 1, duration: 0.3, immediateRender: false }, tCta + 0.46);\n        tl.fromTo("#chevIn", { y: -6 }, { y: 10, duration: 0.32, ease: "sine.inOut", yoyo: true,\n          repeat: Math.max(1, 2 * Math.floor((T - tCta - 1.0) / 0.64) - 1), immediateRender: false }, tCta + 0.76);'
 
-HOOK = TH.hook("bars")["markup"]
-HOOK_SCORE = TH.hook("bars")["score"]
-OVERLAYS = TH.NEON_OVERLAYS + '''
-      <div id="speed" class="fx-speed" data-fx-speed="26" data-layout-ignore></div>'''
+OBJECTS = r"""
+const plinth = (x) => {
+  const m = new THREE.Mesh(new THREE.BoxGeometry(2.6, 1.0, 2.6),
+    mat(0x1a1a28, { emissive: 0x0d0d18, emissiveIntensity: 0.5 }));
+  m.position.set(x, -2.6, 0);
+  scene.add(m); return m;
+};
+const pA = plinth(-4.6), pB = plinth(4.6);
+const crys = (x, col, emi, ei) => {
+  const m = new THREE.Mesh(new THREE.IcosahedronGeometry(1.1, 0), mat(col, { emissive: emi, emissiveIntensity: ei }));
+  m.position.set(x, -0.6, 0);
+  scene.add(m); return m;
+};
+const you = crys(-4.6, 0x8a8a96, 0x2a2a34, 0.3);
+const them = crys(4.6, 0xd6ecff, 0x5aa0ff, 0.9);
+const gThem = glow(0x9fd0ff, 10);
+const T_PUT = at("put"), T_ACC = at("account");"""
 
-BODY = """        <div id="speed" class="fx-speed" data-fx-speed="22" data-layout-ignore></div>
+UPDATE = r"""  you.rotation.set(0.4 + t * 0.3, t * 0.4, 0.2);
+  them.rotation.set(0.4 + t * 0.34, t * 0.6, 0.2);
+  you.position.y = -0.6 + Math.sin(t * 1.2) * 0.1;
+  /* theirs crosses the floor and takes station beside yours */
+  const cross = ease(seg(t, T_PUT, 1.5));
+  them.position.x = lerp(4.6, -2.4, cross);
+  them.position.y = -0.6 + Math.sin(t * 1.4) * 0.1 + cross * (1 - cross) * 2.4;
+  them.material.emissiveIntensity = 0.8 + 0.8 * seg(t, T_ACC, 1.2);
+  pB.material.emissiveIntensity = 0.5 * (1 - cross);
+  pB.scale.setScalar(1 - 0.4 * cross);
+  gThem.position.copy(them.position); gThem.quaternion.copy(camera.quaternion);
+  gThem.material.opacity = 0.5 + 0.4 * cross;"""
 
-        <div id="vs" class="abs">
-          <div id="vsHd">
-            <div id="vYou" class="vcol"><div class="av"></div><div class="nm">You</div><div class="rk">Gold IV</div></div>
-            <div id="vsMark">VS</div>
-            <div id="vThem" class="vcol"><div class="av"></div><div class="nm">vantaa</div><div class="rk">Master</div></div>
-          </div>
+CAMERA = r"""
+    /* A side-on two-shot that pushes in as they close the gap. */
+    const close = ease(seg(t, at("put"), 2.0));
+    camera.position.set(lerp(0, -1.8, close), 1.2 + Math.sin(t * 0.22) * 0.7,
+                        lerp(20, 13.5, close) - ease(seg(t, 0, 10)) * 1.6);
+    camera.lookAt(lerp(0, -3.4, close), -0.6, 0);"""
 
-          <div class="srow same" id="s1"><span class="a">Ahri</span><span class="k">champion</span><span class="b">Ahri</span></div>
-          <div class="srow same" id="s2"><span class="a">14.22</span><span class="k">patch</span><span class="b">14.22</span></div>
-          <div class="srow same" id="s3"><span class="a">Solo queue</span><span class="k">lobby</span><span class="b">Solo queue</span></div>
-          <div class="srow" id="rDiff"><span class="a">3 seasons</span><span class="k">games</span><span class="b">years of them</span></div>
-
-          <div id="bars2">
-            <div class="bl">
-              <div class="lab"><span>You</span><span>49% win rate</span></div>
-              <div class="fx-bar"><div class="fill" id="bYouF"></div><div class="gloss"></div></div>
-            </div>
-            <div class="bl">
-              <div class="lab"><span>vantaa</span><span>Master</span></div>
-              <div class="fx-bar"><div class="fill" id="bThemF"></div><div class="gloss"></div></div>
-            </div>
-          </div>
-        </div>
-
-        <div id="one" class="abs">Put them on <i>your side</i>.</div>
-
-""" + B.phone_body(line="Game 3 &middot; 24 min &middot; +23 LP",
-                   label="Every game, <i>live on your phone</i>")
-
-SCORE = """        tl.to("#vs", { visibility: "visible", duration: 0.01,
-          immediateRender: false }, Ls[1] - 0.3);
-        /* ── you, against the player who would do it for you ─────────────── */
-        F.pop("#vsHd", W("you") - 0.14, { from: 0.8, back: 1.8, d: 0.46 });
-        F.pop("#vsMark", W("against") - 0.08, { from: 0.4, back: 2.6, d: 0.36 });
-
-        /* ── same, same, same ────────────────────────────────────────────── */
-        F.side("#s1", W("same") - 0.14, { dir: -1, dist: 50, d: 0.34 });
-        F.side("#s2", W("same", 8.1) - 0.14, { dir: 1, dist: 50, d: 0.34 });
-        F.side("#s3", W("same", 9.2) - 0.14, { dir: -1, dist: 50, d: 0.34 });
-
-        /* ── and the one thing that is not ───────────────────────────────── */
-        F.up("#rDiff", W("difference") - 0.16, { d: 0.44, y: 30 });
-        tl.to("#bars2", { opacity: 1, duration: 0.01, immediateRender: false }, W("years") - 0.24);
-        F.fill("#bYouF", W("years") - 0.14, 0.49, { d: 0.9 });
-        F.fill("#bThemF", W("master") - 0.14, 1, { d: 0.9 });
-        F.punch("#vThem", W("master") - 0.06, { to: 1.05, d: 0.42 });
-        F.shake("#stage", W("rank") - 0.08, 13, 0.36, 3);
-
-        /* ── the cut: put them on your side ──────────────────────────────── */
-        tl.to(["#s1", "#s2", "#s3", "#rDiff", "#bars2"], { opacity: 0, duration: 0.16,
-          ease: "none", immediateRender: false }, W("put") - 0.34);
-        F.flash("#flash", W("put") - 0.2, { peak: 0.9, d: 0.26 });
-        F.bars("#bars", W("put") - 0.24, { hold: 0.22 });
-        F.speed("#speed", W("put") - 0.1, { d: 0.6, peak: 0.7 });
-        F.punch("#stage", W("put") - 0.1, { to: 1.08, d: 0.5 });
-        /* They cross the board: the VS mark goes and the two columns close up. */
-        tl.to("#vsMark", { opacity: 0, scale: 0.5, duration: 0.3, ease: "power2.in",
-          immediateRender: false }, W("put") - 0.06);
-        tl.to("#vThem", { x: -112, duration: 0.6, ease: "power3.inOut", immediateRender: false },
-          W("put") + 0.02);
-        tl.to("#vYou", { x: 0, duration: 0.6, ease: "power3.inOut", immediateRender: false },
-          W("put") + 0.02);
-        tl.to("#vThem", { borderColor: "rgba(52,199,123,.6)", duration: 0.5,
-          immediateRender: false }, W("account") - 0.1);
-        F.up("#one", W("account") - 0.14, { d: 0.44, y: 28 });
-        F.punch("#one", W("duo") - 0.08, { to: 1.05, d: 0.38 });
-
-        /* ── the screen share ────────────────────────────────────────────── */
-        tl.to(["#vs", "#one"], { opacity: 0, y: -180, duration: 0.46, ease: "power2.in",
-          immediateRender: false }, W("watch", 19.8) - 0.3);
-""" + B.phone_score('W("watch", 19.8) - 0.06', 'W("live", 21.0) - 0.1', 'W("watch", 19.8) + 0.16')
+MODULE = S.module(OBJECTS, UPDATE, camera=CAMERA)

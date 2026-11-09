@@ -1,134 +1,78 @@
 # -*- coding: utf-8 -*-
-"""28 · "Mute all" — the chat."""
-import blocks as B
-import themes as TH
+"""28 · "Mute all" — 3D.
 
-PLACE = """THE PLACE: the in-game chat, filling from the bottom the way it actually does. The film
-         moves: the rows arrive and the column scrolls -> a surrender vote -> the season's numbers
-         over it -> MUTE ALL slams and the whole thing greys and leaves -> the two ways out -> the
-         screen share."""
+THE SCENE: a swarm of message slabs streaming past the camera, thickening until the frame is full of them — then one sweep clears the lot and the space is empty.
+
+⚠ The look is the brand's and is shared with every film in the batch (see
+stage3d.py): the same ember key, the same diamond rim, the same embers and the
+same type layer. What is this film's own is the SCENE, the CAMERA and the
+MOTION. "Style" here means the medium and the move, never the palette."""
+import stage3d as S
+
+PLACE = """THE SCENE: a swarm of message slabs streaming past the camera, thickening until the frame is full of them — then one sweep clears the lot and the space is empty."""
 SUB = "PICK YOUR RANK"
 NOTE = "Without reading a word of it"
+FONTS = ["700 100px Inter", "600 46px Inter"]
 
-STYLE = TH.neon("#ff3b3b", "#f2f4ff", ground="bars") + """
-      /* The column is bottom-anchored and slides UP as rows land, which is what a
-         game chat does — rows appearing at a fixed top would read as a list. */
-      #chatBox { left: 70px; top: 452px; width: 940px; height: 700px; z-index: 11;
-                 overflow: hidden; }
-      #chatCol { position: absolute; left: 0; right: 0; bottom: 0; }
-      .cr { opacity: 0; border-radius: 18px; border: 2px solid var(--hair);
-            border-left: 6px solid var(--hair); background: var(--panel);
-            padding: 16px 22px; margin-top: 14px; font-size: 32px; font-weight: 500;
-            color: var(--muted); }
-      .cr b { font-weight: 700; color: var(--dim); padding-right: 12px; }
-      .cr.hot { border-left-color: var(--red); background: rgba(40,14,12,.88); color: #ffd9d3; }
-      .cr.hot b { color: rgba(255,217,211,.75); }
-      #vote { opacity: 0; margin-top: 16px; border-radius: 20px; border: 3px solid rgba(224,87,79,.6);
-              background: rgba(52,18,14,.95); padding: 20px 24px; display: flex;
-              align-items: center; justify-content: space-between; }
-      #vote .q { font-size: 34px; font-weight: 700; color: #ffd9d3; }
-      #vote .y { font-size: 30px; font-weight: 700; letter-spacing: .1em; color: #ffd9d3;
-                 border: 2px solid rgba(224,87,79,.6); border-radius: 999px; padding: 9px 22px; }
+HEAD = S.HEAD
+STYLE = S.STYLE
+OVERLAYS = S.OVERLAYS
+TAIL = S.TAIL
 
-      #ledger { left: 70px; top: 1176px; width: 940px; z-index: 13; opacity: 0;
-                display: flex; gap: 18px; }
-      .lc { flex: 1; opacity: 0; text-align: center; border-radius: 24px;
-            border: 2px solid var(--hair); background: rgba(14,14,22,.96); padding: 20px 10px; }
-      .lc b { display: block; font-size: 62px; font-weight: 700; line-height: .95;
-              font-variant-numeric: tabular-nums; }
-      .lc span { display: block; margin-top: 6px; font-size: 29px; font-weight: 600; color: var(--dim); }
-      #lcDiv b { color: var(--red); }
+BODY = """        <div id="cap" class="abs">Minute two, blaming. Minute four, afk.<small>minute twenty, surrender</small></div>
+        <div id="big" class="abs"><div id="bigN" class="fit">Mute the whole thing</div><div id="bigS">a booster climbs it while you sleep</div></div>
+        <div id="terms" class="abs">Your account<i>&middot;</i>live on your phone</div>"""
 
-      #mute { left: 260px; top: 740px; width: 560px; z-index: 15; opacity: 0;
-              border-radius: 999px; background: var(--grad-h); color: #06060a;
-              font-size: 52px; font-weight: 700; letter-spacing: .08em; text-align: center;
-              padding: 26px 0; box-shadow: 0 20px 48px rgba(255,74,31,.4); }
-      #ways { top: 980px; }
-      #speed { z-index: 20; }
-""" + TH.NEON_CLOSE + TH.hook("glitch")["css"] + B.WAYS_STYLE + B.PHONE_STYLE
+SCORE = S.DRIVER + """        F.up("#cap", W("minute") - 0.16, { d: 0.5, y: 28 });
+        tl.to("#cap", { opacity: 0, y: -30, duration: 0.24, ease: "power2.in",
+          immediateRender: false }, W("mute") - 0.4);
+        F.flash("#flash", W("mute") - 0.14, { peak: 0.82, d: 0.3 });
+        tl.to("#big", { visibility: "visible", duration: 0.01, immediateRender: false },
+          W("mute") - 0.05 - 0.2);
+        tl.fromTo("#big", { opacity: 0, y: 52, scale: 0.92 },
+          { opacity: 1, y: 0, scale: 1, duration: 0.6, ease: "power3.out",
+            immediateRender: false }, W("mute") - 0.05);
+        F.up("#terms", W("watch") - 0.16, { d: 0.46, y: 24 });
+        tl.to(["#big", "#terms"], { opacity: 0, y: -40, duration: 0.45, ease: "power2.in",
+          immediateRender: false }, Ls[7] - 0.6);"""
 
-_ROWS = [
-    ("hot", "minute 2", "\"jg diff, report him\""),
-    ("hot", "minute 2", "\"team int, gg\""),
-    ("hot", "minute 4", "\"i'm afk, not playing this\""),
-    ("", "minute 6", "\"???\""),
-    ("hot", "minute 9", "\"report mid, trolling\""),
-    ("", "minute 14", "\"can we just ff\""),
-]
-_CHAT = "".join(
-    '            <div class="cr %s" id="r%d"><b>%s</b>%s</div>\n' % (c, i, w, t)
-    for i, (c, w, t) in enumerate(_ROWS, start=1))
+# ⚠ The stage fades at the close but the CANVAS does not — it is outside #stage,
+# so the shot keeps running behind the lockup. That is what makes the close read
+# as part of the film rather than as a card dropped on the end.
+CLOSE_SCORE = '        tl.to("#stage", { opacity: 0, duration: 0.46, ease: "power2.in", immediateRender: false }, tEnd - 0.26);\n        tl.to("#gl", { opacity: 0.2, duration: 0.7, ease: "power2.inOut", immediateRender: false }, tEnd - 0.3);\n        tl.fromTo("#endLogo", { opacity: 0, y: 40, scale: 0.94 },\n          { opacity: 1, y: 0, scale: 1, duration: 0.6, ease: "power3.out", immediateRender: false }, tEnd);\n        F.rise("#endSub", tEnd + 0.18, 0.44);\n        tl.fromTo("#endNote", { opacity: 0 }, { opacity: 1, duration: 0.45, immediateRender: false }, tEnd + 1.1);\n        tl.fromTo("#cta", { opacity: 0, y: 44, scale: 0.9 },\n          { opacity: 1, y: 0, scale: 1, duration: 0.5, ease: "back.out(1.8)", immediateRender: false }, tCta - 0.28);\n        F.shine("#ctaShine", tCta + 0.55);\n        tl.fromTo("#chev", { opacity: 0 }, { opacity: 1, duration: 0.3, immediateRender: false }, tCta + 0.46);\n        tl.fromTo("#chevIn", { y: -6 }, { y: 10, duration: 0.32, ease: "sine.inOut", yoyo: true,\n          repeat: Math.max(1, 2 * Math.floor((T - tCta - 1.0) / 0.64) - 1), immediateRender: false }, tCta + 0.76);'
 
-HOOK = TH.hook("glitch")["markup"]
-HOOK_SCORE = TH.hook("glitch")["score"]
-OVERLAYS = TH.NEON_OVERLAYS + '''
-      <div id="speed" class="fx-speed" data-fx-speed="26" data-layout-ignore></div>'''
+OBJECTS = r"""
+const msgs = [];
+for (let i = 0; i < 90; i++) {
+  const m = new THREE.Mesh(new THREE.BoxGeometry(3.6 + hash(i, 1) * 2.6, 0.62, 0.3),
+    mat(0x3a1a1a, { emissive: 0x5a1414, emissiveIntensity: 0.9 }));
+  m.userData = { x: (hash(i, 2) - 0.5) * 16, y: (hash(i, 3) - 0.5) * 20,
+                 z0: -60 - hash(i, 4) * 60, sp: 5 + hash(i, 5) * 7, i: i };
+  m.visible = false;
+  scene.add(m); msgs.push(m);
+}
+const gMute = glow(ACC, 22);
+const T_START = at("minute"), T_MUTE = at("mute");"""
 
-BODY = """        <div id="speed" class="fx-speed" data-fx-speed="24" data-layout-ignore></div>
+UPDATE = r"""  const flow = seg(t, T_START - 0.3, 10);
+  const wipe = ease(seg(t, T_MUTE, 0.55));
+  msgs.forEach((m, i) => {
+    const on = i / msgs.length < flow;
+    const z = m.userData.z0 + ((t - T_START) * m.userData.sp) % 90;
+    m.visible = on && wipe < 0.98 && z < 14;
+    m.position.set(m.userData.x + wipe * (m.userData.x > 0 ? 34 : -34), m.userData.y, z);
+    m.rotation.z = Math.sin(t * 0.6 + i) * 0.1 + wipe * 0.6;
+    m.scale.setScalar(Math.max(0.02, 1 - wipe));
+    m.material.emissiveIntensity = 0.7 + 0.4 * Math.sin(t * 3 + i);
+  });
+  gMute.position.set(0, 0, 4); gMute.quaternion.copy(camera.quaternion);
+  gMute.material.opacity = 0.85 * seg(t, T_MUTE, 0.25) * (1 - seg(t, T_MUTE + 0.5, 1.2));
+  embers.material.opacity = 0.3 + 0.45 * wipe;"""
 
-        <div id="chatBox" class="abs" data-layout-allow-occlusion>
-          <div id="chatCol" data-layout-allow-overflow>
-""" + _CHAT + """            <div id="vote"><span class="q">Surrender vote</span><span class="y">4 / 5 YES</span></div>
-          </div>
-        </div>
+CAMERA = r"""
+    /* Head-on into the stream, then it clears and the camera breathes out. */
+    camera.position.set(Math.sin(t * 0.14) * 1.6, Math.sin(t * 0.19) * 1.0,
+                        16 + ease(seg(t, at("mute"), 2.0)) * 5.0);
+    camera.lookAt(0, 0, -10);"""
 
-        <div id="ledger" class="abs">
-          <div class="lc" id="lcStr"><b>4</b><span>strangers a game</span></div>
-          <div class="lc" id="lcHrs"><b class="fx-odo" data-fx-odo="300" data-fx-wraps="2"></b><span>hours a season</span></div>
-          <div class="lc" id="lcDiv"><b>0</b><span>divisions</span></div>
-        </div>
-
-        <div id="mute" class="abs">MUTE ALL</div>
-
-""" + B.ways_body(duo="beside you, your hands", solo="while you sleep") + "\n\n" + \
-    B.phone_body(line="Game 2 &middot; 25 min &middot; +22 LP",
-                 label="Live on your phone, <i>and silent</i>")
-
-SCORE = """        /* ── the chat fills ──────────────────────────────────────────────── */
-        /* Each row lands and the column rides up by its own height, so the box reads
-           as a chat scrolling rather than a list being written. */
-        const row = (sel, t, lift) => {
-          F.side(sel, t, { dir: -1, dist: 60, d: 0.3 });
-          tl.to("#chatCol", { y: lift, duration: 0.3, ease: "power2.out",
-            immediateRender: false }, t);
-        };
-        row("#r1", W("minute") - 0.14, 0);
-        row("#r2", W("two") + 0.12, 0);
-        row("#r3", W("minute", 8.2) - 0.14, 0);
-        row("#r4", W("afk") + 0.2, 0);
-        row("#r5", W("minute", 10.8) - 0.14, 0);
-        row("#r6", W("twenty") + 0.2, 0);
-        tl.fromTo("#vote", { opacity: 0, scale: 0.9 }, { opacity: 1, scale: 1, duration: 0.36,
-          ease: "back.out(1.9)", immediateRender: false }, W("surrender") - 0.04);
-        F.shake("#stage", W("surrender") - 0.02, 20, 0.48, 3);
-
-        /* ── the season, over the top of it ──────────────────────────────── */
-        tl.to("#chatBox", { opacity: 0.3, duration: 0.5, ease: "power2.inOut",
-          immediateRender: false }, W("four", 13.2) + 0.5);
-        tl.to("#ledger", { opacity: 1, duration: 0.01, immediateRender: false }, W("four", 13.2) + 0.52);
-        F.up("#lcStr", W("four", 13.2) + 0.6, { d: 0.44, y: 34 });
-        F.up("#lcHrs", W("three") - 0.16, { d: 0.44, y: 34 });
-        F.odo("#lcHrs .fx-odo", W("three") - 0.06, { d: 0.8, stagger: 0.07 });
-        F.up("#lcDiv", W("same") - 0.16, { d: 0.44, y: 34 });
-        F.shake("#stage", W("rank") - 0.1, 13, 0.36, 5);
-
-        /* ── mute the whole thing ────────────────────────────────────────── */
-        tl.fromTo("#mute", { opacity: 0, scale: 2.2 }, { opacity: 1, scale: 1, duration: 0.36,
-          ease: "power4.out", immediateRender: false }, W("mute") - 0.14);
-        F.shake("#stage", W("mute") - 0.1, 24, 0.5, 7);
-        F.flash("#flash", W("mute") - 0.1, { peak: 0.5, d: 0.26 });
-        /* And it all goes: chat, vote, numbers, the button itself. */
-        tl.to(["#chatBox", "#ledger"], { opacity: 0, x: -520, duration: 0.5, ease: "power3.in",
-          immediateRender: false }, W("whole") - 0.1);
-        tl.to("#mute", { opacity: 0, scale: 0.88, duration: 0.36, ease: "power2.in",
-          immediateRender: false }, W("whole") + 0.32);
-
-        /* ── the two ways out ────────────────────────────────────────────── */
-        F.pop("#ways .way", W("verified") - 0.12, { from: 0.72, back: 2.4, stagger: 0.22, d: 0.46 });
-        F.punch("#wSolo", W("climbs") - 0.08, { to: 1.05, d: 0.38 });
-        F.punch("#wDuo", W("duos") - 0.08, { to: 1.05, d: 0.38 });
-
-        /* ── the screen share ────────────────────────────────────────────── */
-        tl.to("#ways", { opacity: 0, y: -180, duration: 0.46, ease: "power2.in",
-          immediateRender: false }, W("watch") - 0.34);
-""" + B.phone_score('W("watch") - 0.1', 'W("live") - 0.1', 'W("watch") + 0.14')
+MODULE = S.module(OBJECTS, UPDATE, camera=CAMERA)

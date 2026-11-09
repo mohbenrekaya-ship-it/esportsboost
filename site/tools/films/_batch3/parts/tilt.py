@@ -1,149 +1,87 @@
 # -*- coding: utf-8 -*-
-"""22 · "Tilt" — the meter."""
-import blocks as B
-import themes as TH
+"""22 · "Tilt" — 3D.
 
-PLACE = """THE PLACE: a tilt meter beside the chat that is filling it. The film moves: the chat
-         lands line by line and the meter climbs with it -> it maxes and the frame floods red ->
-         a cut, and the meter empties -> the evenings come back -> the two ways out -> the screen
-         share. The meter is on screen the whole time: everything else is what moves it."""
+THE SCENE: a column overheating. Rings stack up it and glow hotter with every line of abuse until the whole shot is red, then the heat drains and it cools to ember.
+
+⚠ The look is the brand's and is shared with every film in the batch (see
+stage3d.py): the same ember key, the same diamond rim, the same embers and the
+same type layer. What is this film's own is the SCENE, the CAMERA and the
+MOTION. "Style" here means the medium and the move, never the palette."""
+import stage3d as S
+
+PLACE = """THE SCENE: a column overheating. Rings stack up it and glow hotter with every line of abuse until the whole shot is red, then the heat drains and it cools to ember."""
 SUB = "PICK YOUR RANK"
 NOTE = "Your account either way"
+FONTS = ["700 100px Inter", "600 46px Inter"]
 
-STYLE = TH.neon("#ff2a2a", "#ff8a00", ground="mesh") + """
-      #chat { left: 70px; top: 456px; width: 616px; z-index: 11; }
-      .cr { opacity: 0; background: var(--panel); border: 2px solid var(--hair);
-            border-left: 6px solid var(--hair); border-radius: 18px;
-            padding: 18px 22px; margin-bottom: 16px; font-size: 32px; font-weight: 500;
-            color: var(--muted); }
-      .cr b { display: block; font-size: 29px; font-weight: 700; letter-spacing: .1em;
-              text-transform: uppercase; color: var(--dim); margin-bottom: 7px; }
-      .cr.hot { border-left-color: var(--red); color: #ffd9d3; background: rgba(40,14,12,.86); }
-      .cr.hot b { color: rgba(255,217,211,.72); }
+HEAD = S.HEAD
+STYLE = S.STYLE
+OVERLAYS = S.OVERLAYS
+TAIL = S.TAIL
 
-      /* The meter. scaleY off the bottom edge, so it fills like a gauge. */
-      #meter { left: 732px; top: 456px; width: 278px; z-index: 11; opacity: 0; }
-      #mTube { position: relative; height: 560px; border-radius: 28px; overflow: hidden;
-               border: 3px solid var(--hair); background: #13131d; }
-      #mFill { position: absolute; left: 0; right: 0; bottom: 0; top: 0;
-               transform: scaleY(0); transform-origin: 50% 100%;
-               background: linear-gradient(180deg, #e0574f, #ff8a3d 55%, #e0ac3e); }
-      #mFillGood { position: absolute; left: 0; right: 0; bottom: 0; top: 0;
-                   transform: scaleY(0); transform-origin: 50% 100%;
-                   background: linear-gradient(180deg, #7ff0b4, #34c77b); }
-      #mTube i { position: absolute; left: 0; right: 0; height: 2px; background: rgba(255,255,255,.1); display: block; }
-      #mLab { margin-top: 18px; text-align: center; font-size: 34px; font-weight: 700;
-              letter-spacing: .18em; text-transform: uppercase; color: var(--dim); }
-      #mPct { margin-top: 4px; text-align: center; font-size: 56px; font-weight: 700;
-              color: var(--red); display: flex; justify-content: center; }
+BODY = """        <div id="cap" class="abs">Somebody flames the jungler and stops playing.<small>you never had a say</small></div>
+        <div id="big" class="abs"><div id="bigN" class="fit">The rank without the evenings</div><div id="bigS">duo beside you, or while you sleep</div></div>
+        <div id="terms" class="abs">Your own account<i>&middot;</i>live on your phone</div>"""
 
-      /* The flood. A veil rather than the shared white flash: the colour is the point. */
-      #redVeil { position: absolute; inset: 0; z-index: 30; opacity: 0; pointer-events: none;
-                 background: radial-gradient(120% 90% at 50% 50%, rgba(224,87,79,.30), rgba(130,24,18,.62)); }
-      #noSay { left: 70px; top: 1104px; width: 940px; text-align: center; z-index: 32; opacity: 0;
-               font-size: 92px; font-weight: 700; letter-spacing: -.01em; color: #ffd9d3; }
+SCORE = S.DRIVER + """        F.up("#cap", W("flames") - 0.16, { d: 0.5, y: 28 });
+        tl.to("#cap", { opacity: 0, y: -30, duration: 0.24, ease: "power2.in",
+          immediateRender: false }, W("rank") - 0.4);
+        F.flash("#flash", W("rank") - 0.14, { peak: 0.82, d: 0.3 });
+        tl.to("#big", { visibility: "visible", duration: 0.01, immediateRender: false },
+          W("evenings") - 0.1 - 0.2);
+        tl.fromTo("#big", { opacity: 0, y: 52, scale: 0.92 },
+          { opacity: 1, y: 0, scale: 1, duration: 0.6, ease: "power3.out",
+            immediateRender: false }, W("evenings") - 0.1);
+        F.up("#terms", W("watch") - 0.16, { d: 0.46, y: 24 });
+        tl.to(["#big", "#terms"], { opacity: 0, y: -40, duration: 0.45, ease: "power2.in",
+          immediateRender: false }, Ls[7] - 0.6);"""
 
-      #back { left: 70px; top: 1104px; width: 940px; text-align: center; z-index: 12; opacity: 0; }
-      #backFig { font-size: 120px; font-weight: 700; line-height: .9; color: var(--green);
-                 display: inline-flex; }
-      #backLab { margin-top: 8px; font-size: 36px; font-weight: 600; color: var(--muted); }
-      #ways { top: 1104px; }
-      #speed { z-index: 20; }
-""" + TH.NEON_CLOSE + TH.hook("glitch")["css"] + B.WAYS_STYLE + B.PHONE_STYLE
+# ⚠ The stage fades at the close but the CANVAS does not — it is outside #stage,
+# so the shot keeps running behind the lockup. That is what makes the close read
+# as part of the film rather than as a card dropped on the end.
+CLOSE_SCORE = '        tl.to("#stage", { opacity: 0, duration: 0.46, ease: "power2.in", immediateRender: false }, tEnd - 0.26);\n        tl.to("#gl", { opacity: 0.2, duration: 0.7, ease: "power2.inOut", immediateRender: false }, tEnd - 0.3);\n        tl.fromTo("#endLogo", { opacity: 0, y: 40, scale: 0.94 },\n          { opacity: 1, y: 0, scale: 1, duration: 0.6, ease: "power3.out", immediateRender: false }, tEnd);\n        F.rise("#endSub", tEnd + 0.18, 0.44);\n        tl.fromTo("#endNote", { opacity: 0 }, { opacity: 1, duration: 0.45, immediateRender: false }, tEnd + 1.1);\n        tl.fromTo("#cta", { opacity: 0, y: 44, scale: 0.9 },\n          { opacity: 1, y: 0, scale: 1, duration: 0.5, ease: "back.out(1.8)", immediateRender: false }, tCta - 0.28);\n        F.shine("#ctaShine", tCta + 0.55);\n        tl.fromTo("#chev", { opacity: 0 }, { opacity: 1, duration: 0.3, immediateRender: false }, tCta + 0.46);\n        tl.fromTo("#chevIn", { y: -6 }, { y: 10, duration: 0.32, ease: "sine.inOut", yoyo: true,\n          repeat: Math.max(1, 2 * Math.floor((T - tCta - 1.0) / 0.64) - 1), immediateRender: false }, tCta + 0.76);'
 
-HOOK = TH.hook("glitch")["markup"]
-HOOK_SCORE = TH.hook("glitch")["score"]
-OVERLAYS = TH.NEON_OVERLAYS + '''
-      <div id="speed" class="fx-speed" data-fx-speed="26" data-layout-ignore></div>'''
+OBJECTS = r"""
+const rings = [];
+for (let i = 0; i < 16; i++) {
+  const m = new THREE.Mesh(new THREE.TorusGeometry(2.3, 0.17, 8, 34),
+    mat(0x2a2a3a, { emissive: 0x15151f, emissiveIntensity: 0.6 }));
+  m.rotation.x = Math.PI / 2;
+  m.position.y = -4 + i * 0.86;
+  m.userData = { i: i };
+  scene.add(m); rings.push(m);
+}
+const gHeat = glow(0xff3a1a, 20);
+const T_HOT = [at("flames"), at("jungler"), at("stops"), at("tilted"), at("tilted", 13.0), at("never")];
+const T_COOL = at("rank");"""
 
-BODY = """        <div id="speed" class="fx-speed" data-fx-speed="24" data-layout-ignore></div>
+UPDATE = r"""  /* Heat is how many lines have landed; it climbs the column and then drains. */
+  let heat = 0;
+  T_HOT.forEach((h) => { heat += seg(t, h, 0.35) * (1 / T_HOT.length); });
+  heat *= 1 - 0.78 * ease(seg(t, T_COOL, 1.4));
+  rings.forEach((m, i) => {
+    const lv = cl(heat * 16 - i);
+    m.material.color.setHex(t > T_COOL ? 0x3a2a24 : 0x2a2a3a);
+    m.material.emissive.setRGB(0.1 + lv * (t > T_COOL ? 0.95 : 1.0),
+                               0.05 + lv * (t > T_COOL ? 0.38 : 0.1),
+                               0.08 + lv * 0.04);
+    m.material.emissiveIntensity = 0.5 + lv * 2.4;
+    m.scale.setScalar(1 + lv * 0.08 + Math.sin(t * 7 + i) * 0.014 * lv);
+    m.rotation.z = i * 0.1 + t * 0.12 * (1 + lv);
+  });
+  gHeat.position.set(0, -4 + heat * 14, 0); gHeat.quaternion.copy(camera.quaternion);
+  gHeat.material.opacity = 0.5 * heat;
+  embers.material.opacity = 0.35 + 0.5 * heat;"""
 
-        <div id="chat" class="abs">
-          <div class="cr hot" id="c1"><b>minute 4</b>"jungler diff, report"</div>
-          <div class="cr hot" id="c2"><b>minute 5</b>"i'm done, not playing this"</div>
-          <div class="cr hot" id="c3"><b>minute 7</b>afk</div>
-          <div class="cr" id="c4"><b>minute 19</b>surrender vote passed</div>
-        </div>
+CAMERA = r"""
+    /* The shake IS the camera here: it gets worse with the heat, then stops dead. */
+    let hv = 0;
+    [at("flames"), at("jungler"), at("stops"), at("tilted"), at("tilted", 13.0), at("never")]
+      .forEach((h) => { hv += seg(t, h, 0.35) / 6; });
+    hv *= 1 - ease(seg(t, at("rank"), 0.5));
+    camera.position.set(Math.sin(t * 0.2) * 2.4 + Math.sin(t * 47) * 0.16 * hv,
+                        2.0 + Math.sin(t * 0.3) * 1.2 + Math.cos(t * 41) * 0.14 * hv,
+                        18.5 - ease(seg(t, 0, 11)) * 2.2);
+    camera.lookAt(0, 1.4 + hv * 3.2, 0);"""
 
-        <div id="meter" class="abs">
-          <div id="mTube">
-            <div id="mFill"></div>
-            <div id="mFillGood"></div>
-            <i style="top:25%"></i><i style="top:50%"></i><i style="top:75%"></i>
-          </div>
-          <div id="mLab">Tilt</div>
-          <div id="mPct"><span class="fx-odo" data-fx-odo="98" data-fx-wraps="2"></span></div>
-        </div>
-
-        <div id="redVeil" data-layout-ignore></div>
-        <div id="noSay" class="abs">You never had a say.</div>
-
-        <div id="back" class="abs">
-          <span id="backFig" class="fx-odo" data-fx-odo="28" data-fx-wraps="2"></span>
-          <div id="backLab">evenings back, and the rank with them</div>
-        </div>
-
-""" + B.ways_body(duo="beside you, your hands", solo="while you sleep") + "\n\n" + \
-    B.phone_body(line="Game 3 &middot; 22 min &middot; +21 LP",
-                 label="Watch it, <i>instead of living it</i>")
-
-SCORE = """        /* Frame 0: the meter is already there behind the hook, ghosted and empty. */
-        gsap.set("#meter", { opacity: 0 });
-
-        /* ── the feeling ─────────────────────────────────────────────────── */
-        tl.to("#meter", { opacity: 1, duration: 0.5, ease: "power3.out", immediateRender: false },
-          W("feeling") - 0.2);
-
-        /* ── minute four ─────────────────────────────────────────────────── */
-        /* Every chat line drives the meter, so the gauge and the abuse are one move. */
-        F.side("#c1", W("flames") - 0.16, { dir: -1, dist: 70, d: 0.4 });
-        F.fill2("#mFill", W("flames") - 0.12, 0.3);
-        F.side("#c2", W("jungler") - 0.12, { dir: -1, dist: 70, d: 0.4 });
-        F.fill2("#mFill", W("jungler") - 0.08, 0.46, 0.3);
-        F.side("#c3", W("stops") - 0.12, { dir: -1, dist: 70, d: 0.4 });
-        F.fill2("#mFill", W("stops") - 0.08, 0.62, 0.46);
-        F.shake("#stage", W("playing") - 0.08, 13, 0.36, 2);
-
-        /* ── you never had a say ─────────────────────────────────────────── */
-        F.fill2("#mFill", W("tilted") - 0.1, 0.78, 0.62);
-        F.side("#c4", W("lost") - 0.14, { dir: -1, dist: 70, d: 0.4 });
-        F.fill2("#mFill", W("tilted", 13.0) - 0.1, 1, 0.78, 0.5);
-        tl.to("#mPct", { opacity: 1, duration: 0.01, immediateRender: false }, W("tilted", 13.0) - 0.1);
-        F.odo("#mPct .fx-odo", W("tilted", 13.0) - 0.06, { d: 0.9, stagger: 0.07 });
-        /* The flood: a red veil and the hardest shake in the film. */
-        tl.to("#redVeil", { opacity: 1, duration: 0.3, ease: "power2.out", immediateRender: false },
-          W("never") - 0.14);
-        F.shake("#stage", W("never") - 0.12, 30, 0.66, 6);
-        F.slam("#noSay", W("never") - 0.08, { from: 2.2, d: 0.4 });
-        F.punch("#stage", W("say") - 0.08, { to: 1.08, d: 0.44 });
-
-        /* ── the cut: the rank without the evenings ──────────────────────── */
-        F.flash("#flash", W("rank") - 0.14, { peak: 0.94, d: 0.3 });
-        F.bars("#bars", W("rank") - 0.18, { hold: 0.24 });
-        F.speed("#speed", W("rank") - 0.08, { d: 0.6, peak: 0.7 });
-        tl.to(["#redVeil", "#noSay", "#chat"], { opacity: 0, duration: 0.16, ease: "none",
-          immediateRender: false }, W("rank") - 0.1);
-        F.punch("#stage", W("rank") - 0.08, { to: 1.1, d: 0.5 });
-        /* The meter empties and comes back green — same tube, other colour. */
-        tl.to("#mFill", { opacity: 0, duration: 0.2, ease: "none", immediateRender: false },
-          W("rank") - 0.04);
-        tl.to("#mPct", { opacity: 0, duration: 0.2, ease: "none", immediateRender: false },
-          W("rank") - 0.04);
-        tl.to("#mLab", { color: "#34c77b", duration: 0.4, immediateRender: false }, W("rank") + 0.1);
-        F.fill2("#mFillGood", W("without") - 0.1, 0.1, 0, 1.0);
-
-        tl.to("#back", { opacity: 1, duration: 0.01, immediateRender: false }, W("evenings") - 0.26);
-        F.odo("#backFig", W("evenings") - 0.2, { d: 0.9, stagger: 0.07 });
-        F.up("#backLab", W("evenings") + 0.16, { d: 0.42, y: 24 });
-
-        /* ── the two ways out ────────────────────────────────────────────── */
-        tl.to("#back", { opacity: 0, y: -60, duration: 0.36, ease: "power2.in",
-          immediateRender: false }, W("duos") - 0.5);
-        F.pop("#wDuo", W("duos") - 0.14, { from: 0.72, back: 2.4, d: 0.46 });
-        F.pop("#wSolo", W("duos") + 0.3, { from: 0.72, back: 2.4, d: 0.46 });
-        F.punch("#wDuo", W("account") - 0.08, { to: 1.05, d: 0.4 });
-
-        /* ── the screen share ────────────────────────────────────────────── */
-        tl.to(["#chat", "#meter", "#ways"], { opacity: 0, y: -190, duration: 0.5,
-          ease: "power2.inOut", immediateRender: false }, W("watch") - 0.36);
-""" + B.phone_score('W("watch") - 0.12', 'W("live") - 0.1', 'W("watch") + 0.12')
+MODULE = S.module(OBJECTS, UPDATE, camera=CAMERA)

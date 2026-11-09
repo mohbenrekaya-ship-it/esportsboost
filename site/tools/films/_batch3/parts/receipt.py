@@ -1,121 +1,83 @@
 # -*- coding: utf-8 -*-
-"""29 · "The bill for last season" — the receipt."""
-import blocks as B
-import themes as TH
+"""29 · "The bill for last season" — 3D.
 
-PLACE = """THE PLACE: a till receipt, printing. The film moves: the paper feeds out and the line
-         items print — hours, games, nights -> the total is nothing -> a cut, and a second receipt
-         prints with one line on it -> the terms -> the screen share. The paper is the only light
-         thing in the batch, which is what makes the cut to it read."""
+THE SCENE: a long ribbon of ticks unrolling down through the frame, a ledger as a falling tape. It runs out to nothing, then one short lit span replaces the whole roll.
+
+⚠ The look is the brand's and is shared with every film in the batch (see
+stage3d.py): the same ember key, the same diamond rim, the same embers and the
+same type layer. What is this film's own is the SCENE, the CAMERA and the
+MOTION. "Style" here means the medium and the move, never the palette."""
+import stage3d as S
+
+PLACE = """THE SCENE: a long ribbon of ticks unrolling down through the frame, a ledger as a falling tape. It runs out to nothing, then one short lit span replaces the whole roll."""
 SUB = "PICK YOUR RANK"
 NOTE = "Money back until a booster takes it"
+FONTS = ["700 100px Inter", "600 46px Inter"]
 
-STYLE = TH.neon("#00ff9d", "#c9ffe8", ground="columns") + """
-      /* The paper. It is light on a dark frame on purpose — the one inverted surface
-         in the batch, so the receipt reads as an object rather than a panel. */
-      #slip { left: 240px; top: 452px; width: 600px; z-index: 12;
-              background: #ece7df; color: #15141a; border-radius: 10px;
-              padding: 38px 40px 44px; box-shadow: 0 26px 60px rgba(0,0,0,.6);
-              clip-path: inset(0 0 100% 0); }
-      #slipHd { text-align: center; font-size: 34px; font-weight: 700; letter-spacing: .2em;
-                text-transform: uppercase; color: #4a4650; }
-      #slipSub { margin-top: 8px; text-align: center; font-size: 27px; font-weight: 600; color: #6c6775; }
-      #slipRule { margin: 26px 0; height: 0; border-top: 3px dashed #bdb7ae; }
-      .li { display: flex; align-items: baseline; justify-content: space-between; gap: 16px;
-            margin-bottom: 20px; opacity: 0; font-size: 36px; font-weight: 600; }
-      .li .q { color: #3a3741; }
-      .li .v { font-size: 44px; font-weight: 700; font-variant-numeric: tabular-nums; display: flex; }
-      #tot { display: flex; align-items: baseline; justify-content: space-between; opacity: 0;
-             border-top: 3px solid #15141a; padding-top: 22px; margin-top: 8px; }
-      #tot .q { font-size: 38px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; }
-      #tot .v { font-size: 56px; font-weight: 700; color: #b0372f; }
-      #tot .v .ln { height: 6px; background: #b0372f; }
-      #slipFoot { margin-top: 22px; text-align: center; font-size: 29px; font-weight: 700;
-                  color: #b0372f; opacity: 0; }
+HEAD = S.HEAD
+STYLE = S.STYLE
+OVERLAYS = S.OVERLAYS
+TAIL = S.TAIL
 
-      /* The second receipt: one line on it. */
-      #slip2 { left: 240px; top: 560px; width: 600px; z-index: 13;
-               background: #ece7df; color: #15141a; border-radius: 10px;
-               padding: 38px 40px 44px; box-shadow: 0 26px 60px rgba(0,0,0,.6);
-               clip-path: inset(0 0 100% 0); }
-      #slip2 .one { display: flex; align-items: baseline; justify-content: space-between;
-                    font-size: 38px; font-weight: 700; }
-      #slip2 .one .v { color: #1f7a4c; }
-      #slip2 .got { margin-top: 22px; text-align: center; font-size: 32px; font-weight: 700;
-                    color: #1f7a4c; opacity: 0; }
+BODY = """        <div id="cap" class="abs">Three hundred hours. Four hundred games.<small>total: nothing</small></div>
+        <div id="big" class="abs"><div id="bigN" class="fit">You pay once</div><div id="bigS">and the rank arrives</div></div>
+        <div id="terms" class="abs">Your name never shows<i>&middot;</i>live on your phone</div>"""
 
-      #terms { left: 70px; top: 1216px; width: 940px; text-align: center; z-index: 12; opacity: 0;
-               font-size: 34px; font-weight: 600; color: var(--muted); }
-      #terms i { font-style: normal; color: var(--ember); padding: 0 .4em; }
-      #speed { z-index: 20; }
-""" + TH.NEON_CLOSE + TH.hook("stack")["css"] + B.PHONE_STYLE
+SCORE = S.DRIVER + """        F.up("#cap", W("three") - 0.16, { d: 0.5, y: 28 });
+        tl.to("#cap", { opacity: 0, y: -30, duration: 0.24, ease: "power2.in",
+          immediateRender: false }, W("pay") - 0.4);
+        F.flash("#flash", W("pay") - 0.2, { peak: 0.82, d: 0.3 });
+        tl.to("#big", { visibility: "visible", duration: 0.01, immediateRender: false },
+          W("pay") - 0.05 - 0.2);
+        tl.fromTo("#big", { opacity: 0, y: 52, scale: 0.92 },
+          { opacity: 1, y: 0, scale: 1, duration: 0.6, ease: "power3.out",
+            immediateRender: false }, W("pay") - 0.05);
+        F.up("#terms", W("money") - 0.2, { d: 0.46, y: 24 });
+        tl.to(["#big", "#terms"], { opacity: 0, y: -40, duration: 0.45, ease: "power2.in",
+          immediateRender: false }, Ls[7] - 0.6);"""
 
-HOOK = TH.hook("stack")["markup"]
-HOOK_SCORE = TH.hook("stack")["score"]
-OVERLAYS = TH.NEON_OVERLAYS + '''
-      <div id="speed" class="fx-speed" data-fx-speed="26" data-layout-ignore></div>'''
+# ⚠ The stage fades at the close but the CANVAS does not — it is outside #stage,
+# so the shot keeps running behind the lockup. That is what makes the close read
+# as part of the film rather than as a card dropped on the end.
+CLOSE_SCORE = '        tl.to("#stage", { opacity: 0, duration: 0.46, ease: "power2.in", immediateRender: false }, tEnd - 0.26);\n        tl.to("#gl", { opacity: 0.2, duration: 0.7, ease: "power2.inOut", immediateRender: false }, tEnd - 0.3);\n        tl.fromTo("#endLogo", { opacity: 0, y: 40, scale: 0.94 },\n          { opacity: 1, y: 0, scale: 1, duration: 0.6, ease: "power3.out", immediateRender: false }, tEnd);\n        F.rise("#endSub", tEnd + 0.18, 0.44);\n        tl.fromTo("#endNote", { opacity: 0 }, { opacity: 1, duration: 0.45, immediateRender: false }, tEnd + 1.1);\n        tl.fromTo("#cta", { opacity: 0, y: 44, scale: 0.9 },\n          { opacity: 1, y: 0, scale: 1, duration: 0.5, ease: "back.out(1.8)", immediateRender: false }, tCta - 0.28);\n        F.shine("#ctaShine", tCta + 0.55);\n        tl.fromTo("#chev", { opacity: 0 }, { opacity: 1, duration: 0.3, immediateRender: false }, tCta + 0.46);\n        tl.fromTo("#chevIn", { y: -6 }, { y: 10, duration: 0.32, ease: "sine.inOut", yoyo: true,\n          repeat: Math.max(1, 2 * Math.floor((T - tCta - 1.0) / 0.64) - 1), immediateRender: false }, tCta + 0.76);'
 
-BODY = """        <div id="speed" class="fx-speed" data-fx-speed="22" data-layout-ignore></div>
+OBJECTS = r"""
+const tape = new THREE.Group();
+scene.add(tape);
+for (let i = 0; i < 54; i++) {
+  const m = new THREE.Mesh(new THREE.BoxGeometry(5.4, 0.16, 0.26),
+    mat(0x2a2a36, { emissive: 0x16161f, emissiveIntensity: 0.6 }));
+  m.position.set(0, -i * 0.78, 0);
+  m.userData = { i: i };
+  tape.add(m);
+}
+const span = new THREE.Mesh(new THREE.BoxGeometry(5.8, 1.5, 0.5),
+  mat(0xff7a3a, { emissive: ACC, emissiveIntensity: 1.4 }));
+span.visible = false;
+scene.add(span);
+const gSpan = glow(ACC, 13);
+const T_R = at("three"), T_P = at("pay");"""
 
-        <div id="slip" class="abs">
-          <div id="slipHd">Last season</div>
-          <div id="slipSub">one account &middot; ranked solo</div>
-          <div id="slipRule" data-layout-ignore></div>
-          <div class="li" id="li1"><span class="q">Hours</span><span class="v fx-odo" data-fx-odo="300" data-fx-wraps="2"></span></div>
-          <div class="li" id="li2"><span class="q">Games</span><span class="v fx-odo" data-fx-odo="400" data-fx-wraps="2"></span></div>
-          <div class="li" id="li3"><span class="q">Nights</span><span class="v fx-odo" data-fx-odo="28" data-fx-wraps="2"></span></div>
-          <div id="tot"><span class="q">Total</span><span class="v fx-strike">Nothing<span class="ln" data-layout-ignore></span></span></div>
-          <div id="slipFoot">Same rank you started on</div>
-        </div>
+UPDATE = r"""  const roll = seg(t, T_R - 0.3, 7.5);
+  tape.position.y = 14 - roll * 34;
+  tape.children.forEach((m, i) => {
+    const on = i / 54 < roll * 1.2;
+    m.visible = on && t < T_P;
+    m.material.emissiveIntensity = 0.35 + 0.3 * Math.sin(t * 2.4 + i * 0.4);
+    m.scale.x = 1 - 0.3 * (i / 54);
+  });
+  const sp = back(cl(seg(t, T_P, 0.6)));
+  span.visible = sp > 0.01;
+  span.scale.setScalar(Math.max(0.02, sp));
+  span.material.emissiveIntensity = 1.1 + 0.5 * Math.sin(t * 3);
+  gSpan.position.set(0, 0, 2); gSpan.quaternion.copy(camera.quaternion);
+  gSpan.material.opacity = 0.75 * sp;"""
 
-        <div id="slip2" class="abs">
-          <div id="slipHd">This season</div>
-          <div id="slipRule" data-layout-ignore></div>
-          <div class="one"><span>One climb, paid once</span><span class="v">&#10003;</span></div>
-          <div class="got">The rank arrives</div>
-        </div>
+CAMERA = r"""
+    /* Static and square-on while the tape falls past — the only locked-off shot
+       in the batch, which is what makes the length of the roll read. */
+    camera.position.set(0, 0.4 + Math.sin(t * 0.18) * 0.4,
+                        17.5 - ease(seg(t, at("pay"), 2.2)) * 3.0);
+    camera.lookAt(0, 0, 0);"""
 
-        <div id="terms" class="abs">Money back until a booster takes it<i>&middot;</i>Your name never shows</div>
-
-""" + B.phone_body(line="Game 5 &middot; 27 min &middot; +22 LP",
-                   label="Live, <i>on your phone</i>")
-
-SCORE = """        /* The paper FEEDS OUT of the top — a clip-path inset, which is a tween and so
-           lands correctly on a seek. */
-        F.wipe("#slip", W("bill") - 0.2, { dir: "d", d: 0.8, ease: "power2.out" });
-
-        /* ── the line items print ────────────────────────────────────────── */
-        F.side("#li1", W("three") - 0.14, { dir: -1, dist: 40, d: 0.32 });
-        F.odo("#li1 .fx-odo", W("three") - 0.04, { d: 0.7, stagger: 0.06 });
-        F.side("#li2", W("four") - 0.14, { dir: -1, dist: 40, d: 0.32 });
-        F.odo("#li2 .fx-odo", W("four") - 0.04, { d: 0.7, stagger: 0.06 });
-        F.side("#li3", W("twentyeight") - 0.14, { dir: -1, dist: 40, d: 0.32 });
-        F.odo("#li3 .fx-odo", W("twentyeight") - 0.04, { d: 0.7, stagger: 0.06 });
-
-        /* ── and the total ───────────────────────────────────────────────── */
-        F.up("#tot", W("total") - 0.16, { d: 0.42, y: 24 });
-        F.strike("#tot .ln", W("nothing") - 0.04, { d: 0.36 });
-        F.shake("#stage", W("nothing") - 0.04, 16, 0.42, 2);
-        tl.fromTo("#slipFoot", { opacity: 0 }, { opacity: 1, duration: 0.4,
-          immediateRender: false }, W("same") - 0.1);
-
-        /* ── the cut: you pay once and the rank arrives ──────────────────── */
-        tl.to("#slip", { opacity: 0, y: -60, duration: 0.16, ease: "none",
-          immediateRender: false }, W("pay") - 0.3);
-        F.flash("#flash", W("pay") - 0.16, { peak: 0.9, d: 0.26 });
-        F.bars("#bars", W("pay") - 0.2, { hold: 0.22 });
-        F.speed("#speed", W("pay") - 0.08, { d: 0.6, peak: 0.7 });
-        F.punch("#stage", W("pay") - 0.08, { to: 1.08, d: 0.5 });
-        F.wipe("#slip2", W("pay") + 0.04, { dir: "d", d: 0.6, ease: "power2.out" });
-        tl.fromTo("#slip2 .got", { opacity: 0 }, { opacity: 1, duration: 0.4,
-          immediateRender: false }, W("arrives") - 0.12);
-        F.punch("#slip2", W("arrives") - 0.08, { to: 1.04, d: 0.4 });
-
-        /* ── the terms ───────────────────────────────────────────────────── */
-        F.up("#terms", W("money") - 0.14, { d: 0.44, y: 26 });
-        F.punch("#terms", W("name") - 0.08, { to: 1.04, d: 0.36 });
-
-        /* ── the screen share ────────────────────────────────────────────── */
-        tl.to(["#slip2", "#terms"], { opacity: 0, y: -180, duration: 0.46, ease: "power2.in",
-          immediateRender: false }, W("watch") - 0.34);
-""" + B.phone_score('W("watch") - 0.1', 'W("live") - 0.1', 'W("watch") + 0.04')
+MODULE = S.module(OBJECTS, UPDATE, camera=CAMERA)

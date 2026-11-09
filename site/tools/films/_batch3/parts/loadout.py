@@ -1,116 +1,86 @@
 # -*- coding: utf-8 -*-
-"""20 · "Your build this season" — the loadout grid."""
-import blocks as B
-import themes as TH
+"""20 · "Your build this season" — 3D.
 
-PLACE = """THE PLACE: a build/loadout grid, six slots. The film moves: three slots fill with what
-         the season actually cost -> a price tag that says what it bought -> a cut -> the SAME six
-         slots fill with the other build -> the screen share. Two grids in one box, replacing each
-         other, because a slot rewritten by script is a slot the rendered frame does not have."""
+THE SCENE: six slots floating in a grid. Three fill with what the season cost and three stay hollow; after the cut the hollow ones fill and the grid turns to face camera.
+
+⚠ The look is the brand's and is shared with every film in the batch (see
+stage3d.py): the same ember key, the same diamond rim, the same embers and the
+same type layer. What is this film's own is the SCENE, the CAMERA and the
+MOTION. "Style" here means the medium and the move, never the palette."""
+import stage3d as S
+
+PLACE = """THE SCENE: six slots floating in a grid. Three fill with what the season cost and three stay hollow; after the cut the hollow ones fill and the grid turns to face camera."""
 SUB = "PICK YOUR RANK"
 NOTE = "Your name never shows"
+FONTS = ["700 100px Inter", "600 46px Inter"]
 
-STYLE = TH.neon("#ffcf4d", "#b14dff", ground="hex") + """
-      #slots { left: 70px; top: 452px; width: 940px; height: 616px; z-index: 11; }
-      .grid { position: absolute; inset: 0; display: grid; gap: 28px;
-              grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(2, 1fr); }
-      .it { opacity: 0; border-radius: 28px; border: 3px solid var(--hair); background: var(--panel);
-            display: flex; flex-direction: column; align-items: center; justify-content: center;
-            gap: 10px; padding: 14px; }
-      .it b { font-size: 76px; font-weight: 700; line-height: .9; letter-spacing: -.04em;
-              font-variant-numeric: tabular-nums; }
-      .it span { font-size: 27px; font-weight: 600; letter-spacing: .11em; text-transform: uppercase;
-                 color: var(--dim); text-align: center; }
-      .it.empty { border-style: dashed; border-color: rgba(255,255,255,.1); background: transparent; }
-      .it.empty span { color: rgba(255,255,255,.22); }
-      /* The bad build. The zero is the only one that takes a colour — six identical
-         accents would be no accent at all. */
-      #gBad .it b { color: var(--ink); }
-      #gBad #iDiv { border-color: rgba(224,87,79,.55); background: rgba(40,14,12,.7); }
-      #gBad #iDiv b { color: var(--red); }
-      /* The other build. */
-      #gGood .it { border-color: rgba(52,199,123,.45); background: rgba(10,26,20,.7); }
-      #gGood .it b { font-size: 60px; color: #c8f6dd; }
-      #gGood .it span { color: rgba(200,246,221,.72); }
-      #gGood #gBoost { border-color: rgba(165,111,208,.6); background: rgba(22,16,30,.8); }
-      #gGood #gBoost b { color: var(--master); }
+HEAD = S.HEAD
+STYLE = S.STYLE
+OVERLAYS = S.OVERLAYS
+TAIL = S.TAIL
 
-      #tag { left: 70px; top: 1116px; width: 940px; text-align: center; z-index: 12; opacity: 0; }
-      #tagLab { font-size: 32px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase;
-                color: var(--dim); }
-      #tagVal { margin-top: 10px; font-size: 86px; font-weight: 700; color: var(--red);
-                letter-spacing: -.02em; }
-      #tagVal .ln { height: 7px; }
-      #speed { z-index: 20; }
-""" + TH.NEON_CLOSE + TH.hook("ring")["css"] + B.PHONE_STYLE
+BODY = """        <div id="cap" class="abs">Three hundred hours. Four hundred games.<small>zero divisions, and three empty slots</small></div>
+        <div id="big" class="abs"><div id="bigN" class="fit">Built a different way</div><div id="bigS">one verified booster, about a day</div></div>
+        <div id="terms" class="abs">Your account<i>&middot;</i>your region<i>&middot;</i>live on your phone</div>"""
 
-HOOK = TH.hook("ring")["markup"]
-HOOK_SCORE = TH.hook("ring")["score"]
-OVERLAYS = TH.NEON_OVERLAYS + '''
-      <div id="speed" class="fx-speed" data-fx-speed="26" data-layout-ignore></div>'''
+SCORE = S.DRIVER + """        F.up("#cap", W("three") - 0.16, { d: 0.5, y: 28 });
+        tl.to("#cap", { opacity: 0, y: -30, duration: 0.24, ease: "power2.in",
+          immediateRender: false }, W("built") - 0.4);
+        F.flash("#flash", W("built") - 0.14, { peak: 0.82, d: 0.3 });
+        tl.to("#big", { visibility: "visible", duration: 0.01, immediateRender: false },
+          W("built") + 0.05 - 0.2);
+        tl.fromTo("#big", { opacity: 0, y: 52, scale: 0.92 },
+          { opacity: 1, y: 0, scale: 1, duration: 0.6, ease: "power3.out",
+            immediateRender: false }, W("built") + 0.05);
+        F.up("#terms", W("watch") - 0.16, { d: 0.46, y: 24 });
+        tl.to(["#big", "#terms"], { opacity: 0, y: -40, duration: 0.45, ease: "power2.in",
+          immediateRender: false }, Ls[7] - 0.6);"""
 
-BODY = """        <div id="speed" class="fx-speed" data-fx-speed="24" data-layout-ignore></div>
+# ⚠ The stage fades at the close but the CANVAS does not — it is outside #stage,
+# so the shot keeps running behind the lockup. That is what makes the close read
+# as part of the film rather than as a card dropped on the end.
+CLOSE_SCORE = '        tl.to("#stage", { opacity: 0, duration: 0.46, ease: "power2.in", immediateRender: false }, tEnd - 0.26);\n        tl.to("#gl", { opacity: 0.2, duration: 0.7, ease: "power2.inOut", immediateRender: false }, tEnd - 0.3);\n        tl.fromTo("#endLogo", { opacity: 0, y: 40, scale: 0.94 },\n          { opacity: 1, y: 0, scale: 1, duration: 0.6, ease: "power3.out", immediateRender: false }, tEnd);\n        F.rise("#endSub", tEnd + 0.18, 0.44);\n        tl.fromTo("#endNote", { opacity: 0 }, { opacity: 1, duration: 0.45, immediateRender: false }, tEnd + 1.1);\n        tl.fromTo("#cta", { opacity: 0, y: 44, scale: 0.9 },\n          { opacity: 1, y: 0, scale: 1, duration: 0.5, ease: "back.out(1.8)", immediateRender: false }, tCta - 0.28);\n        F.shine("#ctaShine", tCta + 0.55);\n        tl.fromTo("#chev", { opacity: 0 }, { opacity: 1, duration: 0.3, immediateRender: false }, tCta + 0.46);\n        tl.fromTo("#chevIn", { y: -6 }, { y: 10, duration: 0.32, ease: "sine.inOut", yoyo: true,\n          repeat: Math.max(1, 2 * Math.floor((T - tCta - 1.0) / 0.64) - 1), immediateRender: false }, tCta + 0.76);'
 
-        <div id="slots" class="abs">
-          <div id="gBad" class="grid">
-            <div class="it" id="iHrs"><b class="fx-odo" data-fx-odo="300" data-fx-wraps="2"></b><span>hours</span></div>
-            <div class="it" id="iGms"><b class="fx-odo" data-fx-odo="400" data-fx-wraps="2"></b><span>games</span></div>
-            <div class="it" id="iDiv"><b>0</b><span>divisions</span></div>
-            <div class="it empty" id="iE1"><span>empty</span></div>
-            <div class="it empty" id="iE2"><span>empty</span></div>
-            <div class="it empty" id="iE3"><span>empty</span></div>
-          </div>
-          <div id="gGood" class="grid">
-            <div class="it" id="gBoost"><b>1</b><span>verified booster</span></div>
-            <div class="it" id="gDay"><b>1</b><span>day</span></div>
-            <div class="it" id="gName"><b>&#10003;</b><span>name hidden</span></div>
-            <div class="it" id="gAcc"><b>&#10003;</b><span>your account</span></div>
-            <div class="it" id="gReg"><b>&#10003;</b><span>your region</span></div>
-            <div class="it" id="gHrs"><b>&#10003;</b><span>your hours</span></div>
-          </div>
-        </div>
+OBJECTS = r"""
+const slots = [];
+for (let i = 0; i < 6; i++) {
+  const g = new THREE.Group();
+  g.position.set(((i % 3) - 1) * 4.3, 2.0 - Math.floor(i / 3) * 4.3, 0);
+  const sh = new THREE.Mesh(new THREE.BoxGeometry(3.4, 3.4, 0.5),
+    new THREE.MeshStandardMaterial({ color: 0x1a1a28, roughness: 0.6, metalness: 0.2,
+                                     wireframe: true, transparent: true, opacity: 0.6 }));
+  const core = new THREE.Mesh(new THREE.BoxGeometry(2.5, 2.5, 0.9),
+    mat(i < 3 ? 0xff7a3a : 0x3fa06c, { emissive: i < 3 ? ACC : 0x2a7a50, emissiveIntensity: 1.0 }));
+  core.visible = false;
+  g.add(sh, core);
+  g.userData = { core: core, i: i };
+  scene.add(g); slots.push(g);
+}
+const gGrid = glow(ACC, 16);
+const T_F = at("three"), T_B = at("built");"""
 
-        <div id="tag" class="abs">
-          <div id="tagLab">What it bought you</div>
-          <div id="tagVal" class="fx-strike">Nothing<span class="ln" data-layout-ignore></span></div>
-        </div>
+UPDATE = r"""  slots.forEach((g, i) => {
+    const bad = i < 3;
+    const p = bad ? back(cl(seg(t, T_F - 0.2 + i * 0.3, 0.5))) : back(cl(seg(t, T_B + 0.1 + (i - 3) * 0.16, 0.5)));
+    g.userData.core.visible = p > 0.01;
+    g.userData.core.scale.setScalar(Math.max(0.02, p));
+    g.userData.core.material.emissiveIntensity = 0.8 + 0.4 * Math.sin(t * 2 + i);
+    if (bad && t > T_B) {   /* the old build empties out as the new one lands */
+      const o = 1 - ease(seg(t, T_B, 0.4));
+      g.userData.core.scale.setScalar(Math.max(0.02, o));
+      g.userData.core.visible = o > 0.02;
+    }
+    g.rotation.y = Math.sin(t * 0.3 + i) * 0.12 + ease(seg(t, T_B, 1.4)) * 0.0;
+    g.position.z = Math.sin(t * 0.4 + i * 1.2) * 0.3;
+  });
+  gGrid.position.set(0, 0, 2.5); gGrid.quaternion.copy(camera.quaternion);
+  gGrid.material.opacity = 0.26 + 0.5 * seg(t, T_B, 1.2);"""
 
-""" + B.phone_body(line="Game 2 &middot; 27 min &middot; +20 LP",
-                   label="Every game, <i>live on your phone</i>")
+CAMERA = r"""
+    /* An angled grid that squares up to camera after the cut. */
+    const sq = ease(seg(t, at("built"), 1.8));
+    camera.position.set(lerp(7.5, 0, sq), lerp(4.0, 0.2, sq) + Math.sin(t * 0.2) * 0.5,
+                        19.5 - ease(seg(t, 0, 11)) * 2.4);
+    camera.lookAt(0, 0, 0);"""
 
-SCORE = """        /* The good build is hidden until the cut; both grids sit in one box. */
-        gsap.set("#gGood", { opacity: 0 });
-
-        /* ── your build for the season ───────────────────────────────────── */
-        F.pop(["#iE1", "#iE2", "#iE3"], W("build") - 0.14, { from: 0.8, back: 1.8, stagger: 0.07, d: 0.4 });
-        F.flip("#iHrs", W("three") - 0.14, { d: 0.5 });
-        F.odo("#iHrs .fx-odo", W("three") - 0.04, { d: 0.8, stagger: 0.07 });
-        F.flip("#iGms", W("four") - 0.14, { d: 0.5 });
-        F.odo("#iGms .fx-odo", W("four") - 0.04, { d: 0.8, stagger: 0.07 });
-        F.flip("#iDiv", W("zero") - 0.14, { d: 0.5 });
-        F.slam("#iDiv b", W("divisions") - 0.12, { from: 2.1, d: 0.36 });
-        F.shake("#stage", W("divisions") - 0.1, 15, 0.4, 2);
-
-        /* ── what it bought ──────────────────────────────────────────────── */
-        F.up("#tag", W("bought") - 0.16, { d: 0.46, y: 30 });
-        F.strike("#tagVal .ln", W("year") - 0.06, { d: 0.36 });
-
-        /* ── the cut: the same rank, built a different way ───────────────── */
-        F.flash("#flash", W("built") - 0.14, { peak: 0.92, d: 0.28 });
-        F.bars("#bars", W("built") - 0.18, { hold: 0.24 });
-        F.speed("#speed", W("built") - 0.08, { d: 0.6, peak: 0.7 });
-        /* The grids REPLACE each other: the bad one is gone before the good one lands. */
-        tl.to(["#gBad", "#tag"], { opacity: 0, duration: 0.14, ease: "none",
-          immediateRender: false }, W("built") - 0.1);
-        tl.to("#gGood", { opacity: 1, duration: 0.01, immediateRender: false }, W("built") + 0.06);
-        F.punch("#stage", W("built") - 0.08, { to: 1.09, d: 0.5 });
-        F.flip(["#gBoost", "#gDay", "#gName", "#gAcc", "#gReg", "#gHrs"], W("built") + 0.08,
-          { d: 0.46, stagger: 0.075 });
-        F.punch("#gBoost", W("verified") - 0.08, { to: 1.06, d: 0.38 });
-        F.punch("#gDay", W("day") - 0.08, { to: 1.06, d: 0.38 });
-        F.punch("#gName", W("name") - 0.08, { to: 1.06, d: 0.38 });
-
-        /* ── the screen share ────────────────────────────────────────────── */
-        tl.to("#slots", { opacity: 0, y: -190, duration: 0.5, ease: "power2.inOut",
-          immediateRender: false }, W("watch") - 0.34);
-""" + B.phone_score('W("watch") - 0.12', 'W("live") - 0.1', 'W("watch") + 0.1')
+MODULE = S.module(OBJECTS, UPDATE, camera=CAMERA)

@@ -3,30 +3,23 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=1080, height=1920" />
-    <!-- eSports Boost film "What you unlocked" (batch 3). Timing: assets/timing.js (../build_film.py).
-         THE PLACE: achievement toasts, the shape every game uses to tell you something was
-         worth doing. The film moves: three of them slam in for the season's numbers -> a fourth is
-         LOCKED, which is the whole problem -> a cut -> the locked one unlocks, properly -> the
-         terms -> the screen share.
-
-         ⚠ THIS SHELL OWNS NO LOOK. It is the render contract and nothing else: the scripts,
-         a reset, the frame box and #stage. Ground, palette, type, the hook screen and the
-         close all come from the film's own THEME in _batch3/parts/. That split is the whole
-         point of this batch — the first cut shared a palette, a typeface and a hook screen
-         across twenty films, and twenty different PLACES in one visual system read as one
-         video with twenty middles. A part that does not restyle the hook and the close has
-         not changed its style.
-
-         THE KIT: assets/fx.css + fx.js carry the motion vocabulary and are re-copied from
-         _template on every build. Read fx.js's header before editing: no .call() and no
-         textContent (the renderer SEEKS, so a value written by a callback is a value the
-         frame does not have), no Math.random() (a render must be reproducible), and CSS owns
-         every resting state while the tween owns only the move.
-
-         NO REAL GAME FOOTAGE: publisher gameplay in a paid ad for a service that breaks
-         their terms is infringement and risks the ad account. Every pixel here is drawn.
-         SAFE ZONE (Reels/Meta): anything that must be read lives between y=180 and y=1550,
-         and that is a band to FILL, not a ceiling to stay under. -->
+    <!-- eSports Boost film "What you unlocked" (batch 3, the HUD batch). Timing: assets/timing.js,
+         written by ../build_film.py — never edit it by hand.
+         THE SCENE: a vault — a ring of segments around a locked core. Segments light for what the season cost, the core stays shut, and after the cut the ring throws open.
+         THE KIT: assets/fx.css + assets/fx.js hold this batch's whole motion vocabulary and are
+         re-copied from _template on every build. Read fx.js's header before editing: no gsap
+         .call() and no textContent (the renderer SEEKS frame by frame, so a value written by a
+         callback is a value the frame does not have), no Math.random() (a render must be
+         reproducible), and CSS owns every resting state while the tween owns only the move.
+         NO REAL GAME FOOTAGE: publisher gameplay in a paid ad for a service that breaks their
+         terms is infringement and risks the ad account. Every pixel here is drawn.
+         SAFE ZONE (Reels/Meta): anything that must be read lives between y=180 and y=1550.
+         ⚠ AND IT IS A BAND TO FILL, NOT A CEILING TO STAY UNDER. The first cut of this
+         batch composed everything between y=430 and y=800 and left the bottom 60% of a
+         1920-tall frame empty — which on a phone reads as a slide with a caption, not as
+         a game. The hook owns 200-420; the scene owns 380-1500 and should reach both
+         ends of it. The close is the one fixed block: lockup 690, button 1110, chevrons
+         1390, because every film in the campaign has to end on the same geometry. -->
     <script src="assets/vendor/gsap.min.js"></script>
     <script src="assets/timing.js"></script>
     <script src="assets/fx.js"></script>
@@ -41,237 +34,153 @@
     </script>
     <link rel="stylesheet" href="assets/fx.css" />
     <style>
-      /* Inter, self-hosted — available to any theme that wants it. The system faces
-         (Impact, DIN Condensed, Didot, Rockwell, Courier New, Chalkduster, SignPainter,
-         Phosphate …) need no @font-face and are used by name. */
       @font-face { font-family: "Inter"; src: url("assets/fonts/inter-400-latin.woff2") format("woff2"); font-weight: 400; font-display: block; }
       @font-face { font-family: "Inter"; src: url("assets/fonts/inter-500-latin.woff2") format("woff2"); font-weight: 500; font-display: block; }
       @font-face { font-family: "Inter"; src: url("assets/fonts/inter-600-latin.woff2") format("woff2"); font-weight: 600; font-display: block; }
       @font-face { font-family: "Inter"; src: url("assets/fonts/inter-700-latin.woff2") format("woff2"); font-weight: 700; font-display: block; }
+      :root {
+        --bg: #06060a; --panel: #0e0e16; --panel2: #13131d; --hair: #262632;
+        --ink: #f4f1ec; --muted: #a8a5b2; --dim: #8b8b99;
+        --ember: #ff4a1f; --ember-lit: #ff6a3d; --amber: #ffb84c;
+        --green: #34c77b; --red: #e0574f;
+        --grad-h: linear-gradient(90deg, #ff6a3d 0%, #ff4a1f 100%);
+        /* Rank colours — the SAME table the site draws its marks from (D.tier_color). */
+        --iron: #8e8f94; --bronze: #b1764c; --silver: #a3adb8; --gold: #e0ac3e;
+        --plat: #4fb0aa; --emerald: #3fa06c; --diamond: #5f93de; --master: #a56fd0;
+      }
       * { margin: 0; padding: 0; box-sizing: border-box; }
-      html, body { width: 1080px; height: 1920px; overflow: hidden; }
-      #root { position: relative; width: 1080px; height: 1920px; overflow: hidden; }
+      html, body { width: 1080px; height: 1920px; overflow: hidden; background: var(--bg); }
+      #root { position: relative; width: 1080px; height: 1920px; overflow: hidden;
+              font-family: "Inter", sans-serif; color: var(--ink); }
       .layer { position: absolute; inset: 0; }
       .abs { position: absolute; }
-      /* What FX.shake moves — never #root, so the close and the overlays stay put.
-         ⚠ The z-index is load-bearing: a transform makes #stage a STACKING CONTEXT, and
-         GSAP leaves `translate(0,0)` behind on reset, so without it the whole stage drops
-         under any full-frame overlay permanently from the first shake on. */
+      /* What FX.shake moves — never #root, because the close and the overlays must not
+         move with it.
+         ⚠ THE z-index IS LOAD-BEARING AND THE REASON IS NOT OBVIOUS. The moment
+         FX.shake puts a transform on #stage it becomes a STACKING CONTEXT, so its
+         children's z-indices stop competing in the root context and become local to
+         it — and #stage itself, at z-index auto, drops below .fx-vig. GSAP then leaves
+         `transform: translate(0px,0px)` behind on reset, so the demotion is permanent
+         from the first shake onward: every HUD label rendered through the vignette from
+         that frame on, which is five text_occluded errors that appear only AFTER a
+         shake and look like a vignette bug. An explicit z-index pins the order whether
+         or not a transform is live. */
       #stage { position: absolute; inset: 0; z-index: 5; }
 
+      /* The hook. Line 1 is VISIBLE AT FRAME 0 and only settles, because frame 0 is the
+         social thumbnail: a masked rise starting at 0.1 leaves the thumbnail blank. */
+      #title { left: 60px; top: 206px; width: 960px; text-align: center; z-index: 30; }
+      #t1 { font-size: 54px; font-weight: 600; color: var(--ink); }
+      #t2 { font-size: 66px; font-weight: 700; color: var(--ember); margin-top: 4px; letter-spacing: .01em; }
+      #t3 { font-size: 42px; font-weight: 500; color: var(--muted); margin-top: 8px; }
 
-      /* ── NEON CYBER. Dark ground, two owned hues, light that bleeds. ──────
-         ⚠ THIS BLOCK RE-SKINS THE WHOLE FILM BY REDEFINING ITS TOKENS. Every part
-         in the batch is written against --panel / --hair / --ink / --ember rather
-         than against literals, so a theme that redefines them re-colours the film's
-         entire component set — rows, cards, chips, bars, the handset — without
-         touching the film's geometry or its voice-timed choreography. That is what
-         makes twenty genuinely different looks affordable; it is also why a part
-         must never hard-code a colour it could take from a token. */
-      :root {
-        --a: #ffd166; --b: #ff6ad5; --warm: #ffd166; --ink: #eaf2ff; --bg: #05060c;
-        /* the batch's component tokens, re-pointed at this film's neon */
-        --panel: color-mix(in srgb, #ffd166 10%, rgba(6,8,16,.86));
-        --panel2: color-mix(in srgb, #ffd166 15%, rgba(6,8,16,.9));
-        --hair: color-mix(in srgb, #ffd166 46%, transparent);
-        --muted: color-mix(in srgb, #eaf2ff 80%, transparent);
-        --dim: color-mix(in srgb, #eaf2ff 58%, transparent);
-        --ember: #ff6ad5; --ember-lit: #ff6ad5; --amber: #ffd166;
-        --green: #ffd166; --red: #ff6ad5; --master: #ff6ad5;
-        --iron: #eaf2ff; --bronze: #ffd166; --silver: #eaf2ff; --gold: #ffd166;
-        --plat: #ffd166; --emerald: #ffd166; --diamond: #ffd166;
-      }
-      /* Hard corners and lit edges: the neon family has no soft cards. */
-      .fx-kill, .way, .fx-chip, .holo, .pan, .tst, .lc, .col, .node, .it, .slot,
-      .cr, .lg, .mo, .tick b, .opt { border-radius: 6px !important; }
-      .fx-kill, .way, .lc, .col, .it, .slot, .cr, .lg {
-        box-shadow: 0 0 26px color-mix(in srgb, #ffd166 16%, transparent),
-                    inset 0 0 30px color-mix(in srgb, #ffd166 8%, transparent); }
-      .fx-bar { border-radius: 2px !important; }
-      .fx-bar .fill { background: linear-gradient(90deg, #ff6ad5, #ffd166) !important;
-                      box-shadow: 0 0 24px color-mix(in srgb, #ffd166 70%, transparent); }
-      #root { background: #05060c; color: #eaf2ff; font-family: Inter, sans-serif; }
-      #sky { position: absolute; inset: 0; z-index: 0;
-             background: radial-gradient(130% 72% at 50% 8%, color-mix(in srgb, #ffd166 26%, transparent), transparent 64%),
-                         radial-gradient(120% 64% at 50% 104%, color-mix(in srgb, #ff6ad5 24%, transparent), transparent 62%),
-                         #05060c; }
-
-      #gnd { position: absolute; left: 50%; top: 44%; width: 2400px; height: 2400px; z-index: 1;
-             margin: -1200px 0 0 -1200px; border-radius: 50%; opacity: .34;
-             background: repeating-radial-gradient(circle, #ffd166 0 2px, transparent 2px 118px); }
-      /* Scan bars crawling the frame — the one texture that says "signal". */
-      #scan { position: absolute; inset: -100% 0; z-index: 40; pointer-events: none; opacity: .28;
-              background: repeating-linear-gradient(180deg, rgba(255,255,255,.055) 0 2px, transparent 2px 6px);
-              mix-blend-mode: screen; }
-      #vig { position: absolute; inset: 0; z-index: 2; pointer-events: none;
-             background: radial-gradient(126% 84% at 50% 46%, transparent 40%, rgba(0,0,0,.76) 100%); }
-
-      /* Type that glows rather than sits. */
-      .neo { color: #eaf2ff; text-shadow: 0 0 22px color-mix(in srgb, #ffd166 72%, transparent),
-                                          0 0 64px color-mix(in srgb, #ffd166 44%, transparent); }
-      .neo-b { color: #ff6ad5; text-shadow: 0 0 24px color-mix(in srgb, #ff6ad5 80%, transparent),
-                                          0 0 70px color-mix(in srgb, #ff6ad5 48%, transparent); }
-      .neo-a { color: #ffd166; text-shadow: 0 0 24px color-mix(in srgb, #ffd166 80%, transparent),
-                                          0 0 70px color-mix(in srgb, #ffd166 48%, transparent); }
-      /* A holo panel: a lit edge, a tinted fill and corner ticks. */
-      .holo { position: relative; background: color-mix(in srgb, #ffd166 9%, rgba(6,8,16,.82));
-              border: 2px solid color-mix(in srgb, #ffd166 54%, transparent);
-              box-shadow: 0 0 38px color-mix(in srgb, #ffd166 26%, transparent),
-                          inset 0 0 44px color-mix(in srgb, #ffd166 12%, transparent); }
-      .holo::before, .holo::after { content: ""; position: absolute; width: 22px; height: 22px;
-              border: 3px solid #ff6ad5; }
-      .holo::before { left: -3px; top: -3px; border-right: 0; border-bottom: 0; }
-      .holo::after { right: -3px; bottom: -3px; border-left: 0; border-top: 0; }
-      /* A beam that sweeps a panel as it arrives. */
-      .sweep { position: absolute; left: 0; right: 0; height: 180px; pointer-events: none;
-               background: linear-gradient(180deg, transparent, color-mix(in srgb, #ff6ad5 55%, transparent), transparent); }
-
-      /* visibility, not opacity — see the note in versus.py. */
-      #toasts { left: 70px; top: 456px; width: 940px; z-index: 11; visibility: hidden; }
-      .tst { position: relative; overflow: hidden; opacity: 0; display: flex; align-items: center;
-             gap: 22px; border-radius: 26px; border: 3px solid var(--hair); background: var(--panel);
-             padding: 24px 28px; margin-bottom: 18px; }
-      /* Wide enough for a three-digit figure: "400" at 34px measured past a 78px box
-         once the neon skin's tracking landed on it. */
-      .tst .ic { width: 104px; height: 82px; border-radius: 6px; flex: none;
-                 background: rgba(255,255,255,.07); border: 2px solid rgba(255,255,255,.12);
-                 display: flex; align-items: center; justify-content: center;
-                 font-size: 32px; font-weight: 700; letter-spacing: 0; color: var(--dim); }
-      .tst .tx { flex: 1; min-width: 0; }
-      .tst .tt { font-size: 40px; font-weight: 700; color: var(--ink); }
-      .tst .sb { margin-top: 6px; font-size: 29px; font-weight: 600; color: var(--dim); }
-      .tst .shine { position: absolute; top: -40%; left: 0; width: 160px; height: 180%;
-                    background: linear-gradient(90deg, rgba(255,255,255,0), rgba(255,255,255,.3), rgba(255,255,255,0)); }
-      /* The locked one. Dashed, grey, with a strike through what it is worth. */
-      #tLock { border-style: dashed; border-color: rgba(255,255,255,.14); background: transparent; }
-      #tLock .tt { color: var(--dim); }
-      #tLock .ic { background: transparent; border-style: dashed; }
-      #tLock .sb { color: var(--red); }
-      /* And the same toast, unlocked, in one slot with it. */
-      #tOpen { position: absolute; inset: 0; opacity: 0; margin-bottom: 0;
-               border-color: rgba(52,199,123,.6); background: rgba(10,34,24,.95); }
-      #tOpen .tt { color: #c8f6dd; } #tOpen .sb { color: rgba(200,246,221,.78); }
-      #tOpen .ic { background: rgba(52,199,123,.24); border-color: rgba(52,199,123,.55); color: #c8f6dd; }
-      #lockSlot { position: relative; height: 134px; margin-bottom: 18px; }
-      #lockSlot .tst { position: absolute; inset: 0; margin-bottom: 0; }
-      #openRing { left: 120px; top: 880px; width: 200px; height: 200px; }
-      #openBurst { left: 540px; top: 960px; }
-
-      /* ONE line, not three chips. The chip row lived where the handset lives, and a
-         three-chip stagger across line 5 left "About a day" 0.4s against a 1.4s floor. */
-      #terms { left: 70px; top: 1156px; width: 940px; text-align: center; z-index: 12; opacity: 0;
-               font-size: 34px; font-weight: 600; color: var(--muted); }
-      #terms i { font-style: normal; color: var(--ember); padding: 0 .4em; }
-      #speed { z-index: 20; }
-
-      #endLogo { left: 0; right: 0; top: 686px; text-align: center; z-index: 50; opacity: 0; }
+      /* The close, identical across the batch so the twenty read as one campaign. */
+      #endLogo { left: 0; right: 0; top: 690px; text-align: center; z-index: 50; opacity: 0; }
       #lockup { display: inline-flex; align-items: center; gap: 22px; }
-      #shard { width: 46px; height: 102px; flex: none; background: linear-gradient(var(--b), var(--a));
-               clip-path: polygon(0 0, 100% 18%, 62% 100%, 18% 62%);
-               filter: drop-shadow(0 0 26px color-mix(in srgb, var(--a) 70%, transparent)); }
-      #wordmark { font-size: 78px; font-weight: 700; letter-spacing: .02em; text-transform: uppercase;
-                  color: var(--ink); text-shadow: 0 0 28px color-mix(in srgb, var(--a) 60%, transparent); }
-      #wordmark b { color: var(--b); text-shadow: 0 0 30px color-mix(in srgb, var(--b) 80%, transparent); }
-      #endSub { display: inline-flex; margin-top: 16px; font-size: 30px; font-weight: 600;
-                letter-spacing: .18em; color: color-mix(in srgb, var(--ink) 76%, transparent); }
+      #shard { width: 46px; height: 102px; flex: none; background: linear-gradient(#ffb046, #ff3d0f);
+               clip-path: polygon(0 0, 100% 18%, 62% 100%, 18% 62%); }
+      #wordmark { font-size: 78px; font-weight: 700; letter-spacing: .02em; text-transform: uppercase; color: #f2efec; }
+      #wordmark b { font-weight: 700; color: #ff5a1f; }
+      .logo-sub { display: inline-flex; margin-top: 16px; font-size: 30px; font-weight: 600;
+                  letter-spacing: .15em; color: var(--muted); }
       #cta { left: 120px; top: 1110px; width: 840px; height: 140px; z-index: 50; opacity: 0; }
-      .btn { position: relative; width: 100%; height: 100%; border-radius: 10px; overflow: hidden;
-             background: linear-gradient(90deg, var(--b), var(--a)); color: #05060c;
-             font-size: 46px; font-weight: 700; letter-spacing: .02em; display: flex;
-             align-items: center; justify-content: center;
-             box-shadow: 0 0 60px color-mix(in srgb, var(--a) 55%, transparent); }
+      .btn { position: relative; width: 100%; height: 100%; border-radius: 70px; background: var(--grad-h);
+        overflow: hidden; color: #06060a; font-size: 46px; font-weight: 700; display: flex;
+        align-items: center; justify-content: center; box-shadow: 0 20px 44px rgba(255,74,31,.38); }
       #ctaShine { position: absolute; top: -30%; left: 0; width: 150px; height: 160%;
-                  background: linear-gradient(90deg, rgba(255,255,255,0), rgba(255,255,255,.6), rgba(255,255,255,0)); }
-      #endNote { left: 0; right: 0; top: 1286px; text-align: center; z-index: 50; opacity: 0;
-                 font-size: 30px; font-weight: 500; color: color-mix(in srgb, var(--ink) 62%, transparent); }
-      #chev { left: 490px; top: 1390px; width: 100px; height: 90px; z-index: 50; opacity: 0;
-              color: var(--b); }
+        background: linear-gradient(90deg, rgba(255,255,255,0), rgba(255,255,255,.55), rgba(255,255,255,0)); }
+      #endNote { left: 0; right: 0; top: 1286px; text-align: center; z-index: 50; opacity: 0; }
+      #enSub { font-size: 30px; font-weight: 600; color: var(--dim); }
+      #chev { left: 490px; top: 1390px; width: 100px; height: 90px; z-index: 50; opacity: 0; }
 
-      #title { left: 56px; right: 56px; top: 560px; z-index: 30; text-align: center; }
-      #t1 { font-size: 46px; font-weight: 600; letter-spacing: .24em; text-transform: uppercase; }
-      #t2 { font-size: 118px; font-weight: 700; line-height: 1; letter-spacing: -.02em;
-            text-transform: uppercase; margin-top: 16px; }
-      #t3 { font-size: 40px; font-weight: 500; letter-spacing: .05em; margin-top: 20px; }
-      #tRing, #tRing2 { position: absolute; left: 50%; top: 150px; width: 640px; height: 640px;
-                        margin-left: -320px; border-radius: 50%; border: 3px solid var(--b);
-                        opacity: 0; }
-      /* The screen share — the close of every film in this batch. */
-      #phone { left: 258px; top: 448px; width: 564px; z-index: 14; opacity: 0; }
-      #handset { position: relative; border-radius: 58px; background: #0b0b12; border: 6px solid #2b2b38;
-                 padding: 24px 18px; box-shadow: 0 30px 70px rgba(0,0,0,.6); }
-      #notch { width: 140px; height: 12px; border-radius: 999px; background: #22222e; margin: 0 auto 18px; }
-      #screen { border-radius: 34px; border: 2px solid #23232f; padding: 22px 20px 24px;
-                background: linear-gradient(180deg, #141420, #0d0d15); }
-      #view { margin-top: 18px; height: 430px; border-radius: 22px; border: 2px solid #23232f;
-              position: relative; overflow: hidden;
-              background: radial-gradient(300px 190px at 38% 30%, rgba(165,111,208,.28), transparent 70%),
-                          linear-gradient(180deg, #16161f, #101018); }
-      #view .mini { position: absolute; right: 14px; bottom: 14px; width: 86px; height: 86px;
-                    border-radius: 12px; border: 2px solid rgba(255,255,255,.14);
-                    background: rgba(255,255,255,.05); }
-      #view .lpbar { position: absolute; left: 18px; right: 120px; bottom: 22px; }
-      /* ⚠ opacity:0 at rest. Without it the chip is fully painted while the handset
-         is still fading in, which is text at partial opacity over a partial ground —
-         an AA failure for exactly as long as the fade lasts. CSS owns the resting
-         state; F.pop owns the move. */
-      #liveChip { opacity: 0; }
-      #pName { margin-top: 18px; font-size: 36px; font-weight: 700; color: var(--master); }
-      #pLine { margin-top: 7px; font-size: 31px; font-weight: 600; color: var(--dim);
-               font-variant-numeric: tabular-nums; }
-      #pLabel { left: 70px; top: 1234px; width: 940px; text-align: center; z-index: 14; opacity: 0;
-                font-size: 50px; font-weight: 700; }
-      #pLabel i { font-style: normal; color: var(--green); }
+
+      /* ── the shot. The canvas is the film; HTML carries only type. ──────── */
+      #root { background: #06060a; color: #f4f1ec; font-family: Inter, sans-serif; }
+      #gl { position: absolute; inset: 0; z-index: 0; width: 1080px; height: 1920px; }
+      /* The grade, plus a scrim under the type band. Without the scrim the caption
+         lands on whatever geometry happens to be behind it and stops being readable
+         — which is a real legibility fault, not a taste call. */
+      #grade { position: absolute; inset: 0; z-index: 3; pointer-events: none;
+               background: radial-gradient(130% 86% at 50% 42%, transparent 42%, rgba(0,0,0,.62) 100%),
+                           linear-gradient(180deg, rgba(4,4,10,.88) 0%, rgba(4,4,10,.5) 16%, transparent 34%,
+                                       transparent 52%, rgba(4,4,10,.86) 76%, rgba(4,4,10,.96) 100%); }
+      #cap, #big, #terms { text-shadow: 0 2px 20px rgba(0,0,0,.9), 0 0 54px rgba(0,0,0,.7); }
+
+      #title { left: 70px; right: 70px; top: 300px; z-index: 30; text-align: center; }
+      #t1 { font-size: 52px; font-weight: 500; letter-spacing: .02em; color: rgba(244,241,236,.86); }
+      #t2 { font-size: 112px; font-weight: 700; letter-spacing: -.02em; line-height: 1.02;
+            text-transform: uppercase;
+            background: linear-gradient(180deg, #fff 10%, #ffb046 58%, #ff4a1f 100%);
+            -webkit-background-clip: text; background-clip: text; color: transparent; }
+      #t3 { font-size: 42px; font-weight: 500; letter-spacing: .04em; margin-top: 16px;
+            color: rgba(244,241,236,.86); }
+      #title .fx-m { padding: 24px 0 14px; margin: -24px 0 -14px; }
+
+      /* One caption slot and one headline slot, used by every film. */
+      #cap { left: 70px; right: 70px; top: 1192px; z-index: 30; text-align: center; opacity: 0;
+             font-size: 54px; font-weight: 600; letter-spacing: -.01em; }
+      #cap small { display: block; margin-top: 12px; font-size: 36px; font-weight: 500;
+                   letter-spacing: .03em; color: rgba(244,241,236,.84); }
+      /* ⚠ visibility, not just opacity: the layout pass reads each element's OWN
+         computed opacity, so a hidden #big still reports its children as overlapping
+         the caption that shares this band. visibility IS inherited. */
+      #big { left: 70px; right: 70px; top: 1024px; z-index: 30; text-align: center;
+             opacity: 0; visibility: hidden; }
+      /* nowrap + .fit: a headline that wraps to two lines pushes its sub-line into
+         the terms row below it. The generator shrinks .fit until it fits one line. */
+      #bigN { font-size: 112px; font-weight: 700; letter-spacing: -.03em; color: #f4f1ec;
+              white-space: nowrap; overflow: hidden; }
+      #bigS { margin-top: 10px; font-size: 38px; font-weight: 600; letter-spacing: .1em;
+              text-transform: uppercase; color: #ff8a3d; }
+      #terms { left: 70px; right: 70px; top: 1392px; z-index: 30; text-align: center; opacity: 0;
+               font-size: 34px; font-weight: 500; letter-spacing: .03em; color: rgba(244,241,236,.88); }
+      #terms i { font-style: normal; color: #ff8a3d; padding: 0 .45em; }
+
+      /* ── the close, floating on the same shot ──────────────────────────── */
+      #endLogo { left: 0; right: 0; top: 690px; text-align: center; z-index: 50; opacity: 0; }
+      #lockup { display: inline-flex; align-items: center; gap: 22px; }
+      #shard { width: 46px; height: 102px; flex: none; background: linear-gradient(#ffb046, #ff3d0f);
+               clip-path: polygon(0 0, 100% 18%, 62% 100%, 18% 62%); }
+      #wordmark { font-size: 78px; font-weight: 700; letter-spacing: .02em; text-transform: uppercase;
+                  color: #f2efec; }
+      #wordmark b { color: #ff5a1f; }
+      #endSub { display: inline-flex; margin-top: 16px; font-size: 30px; font-weight: 600;
+                letter-spacing: .15em; color: rgba(244,241,236,.82); }
+      #cta { left: 120px; top: 1110px; width: 840px; height: 140px; z-index: 50; opacity: 0; }
+      .btn { position: relative; width: 100%; height: 100%; border-radius: 70px;
+             background: linear-gradient(90deg, #ff6a3d, #ff4a1f); overflow: hidden; color: #06060a;
+             font-size: 46px; font-weight: 700; display: flex; align-items: center;
+             justify-content: center; box-shadow: 0 20px 60px rgba(255,74,31,.46); }
+      #ctaShine { position: absolute; top: -30%; left: 0; width: 150px; height: 160%;
+                  background: linear-gradient(90deg, rgba(255,255,255,0), rgba(255,255,255,.55), rgba(255,255,255,0)); }
+      #endNote { left: 0; right: 0; top: 1286px; text-align: center; z-index: 50; opacity: 0;
+                 font-size: 30px; font-weight: 500; color: rgba(244,241,236,.8); }
+      #chev { left: 490px; top: 1390px; width: 100px; height: 90px; z-index: 50; opacity: 0;
+              color: #ff4a1f; }
     </style>
+    <script type="importmap">
+      { "imports": { "three": "./assets/vendor/three.module.js" } }
+    </script>
+    <script>
+      window.__hf.buildReady.scene3d = new Promise((r) => (window.__scene3dReady = r));
+    </script>
   </head>
   <body>
     <div id="root" data-composition-id="main" data-start="0" data-duration="34.84" data-film data-width="1080" data-height="1920">
       <div id="stage">
-        <div id="speed" class="fx-speed" data-fx-speed="24" data-layout-ignore></div>
-
-        <div id="toasts" class="abs">
-          <div class="tst" id="t1"><span class="ic">400</span><span class="tx"><span class="tt">Games played</span><span class="sb">this season</span></span><span class="shine" data-layout-allow-overflow></span></div>
-          <div class="tst" id="t2"><span class="ic">300</span><span class="tx"><span class="tt">Hours spent</span><span class="sb">this season</span></span><span class="shine" data-layout-allow-overflow></span></div>
-          <div class="tst" id="t3"><span class="ic">0</span><span class="tx"><span class="tt">Divisions climbed</span><span class="sb">this season</span></span><span class="shine" data-layout-allow-overflow></span></div>
-          <div id="lockSlot">
-            <div class="tst" id="tLock"><span class="ic">&#8212;</span><span class="tx"><span class="tt">The rank you wanted</span><span class="sb">still locked</span></span></div>
-            <div class="tst" id="tOpen"><span class="ic">&#10003;</span><span class="tx"><span class="tt">The rank you wanted</span><span class="sb">unlocked &middot; about a day</span></span><span class="shine" data-layout-allow-overflow></span></div>
-          </div>
-        </div>
-        <div id="openRing" class="fx-ring green abs" data-layout-ignore></div>
-        <div id="openBurst" class="fx-burst green abs" data-fx-burst="26" data-layout-ignore></div>
-
-        <div id="terms" class="abs">Verified booster<i>&middot;</i>Your account<i>&middot;</i>About a day</div>
-
-        <div id="phone" class="abs">
-          <div id="handset">
-            <div id="notch"></div>
-            <div id="screen">
-              <div class="fx-chip live" id="liveChip"><i id="liveDot"></i>LIVE</div>
-              <div id="view">
-                <div class="mini"></div>
-                <div class="fx-bar lpbar"><div class="fill green" id="vFill"></div><div class="gloss"></div></div>
-              </div>
-              <div id="pName">vantaa &middot; Master</div>
-              <div id="pLine">Game 8 &middot; 30 min &middot; +24 LP</div>
-            </div>
-          </div>
-        </div>
-        <div id="pLabel" class="abs">The whole climb, <i>live on your phone</i></div>
+        <div id="cap" class="abs">Four hundred games. Three hundred hours.<small>and nothing at all for the hours</small></div>
+        <div id="big" class="abs"><div id="bigN" class="fit">The thing you buy</div><div id="bigS">a verified booster, about a day</div></div>
+        <div id="terms" class="abs">Your account<i>&middot;</i>live on your phone</div>
         <div id="title" class="abs">
-          <div id="tRing" data-layout-ignore></div>
-          <div id="tRing2" data-layout-ignore></div>
-          <div class="fx-m"><div id="t1" class="neo-a">Do you play</div></div>
-          <div class="fx-m"><div id="t2" class="neo fx-rgb" data-fx-rgb>League &middot; Valorant</div></div>
+          <div class="fx-m"><div id="t1">Do you play</div></div>
+          <div class="fx-m"><div id="t2">LEAGUE &middot; VALORANT</div></div>
           <div class="fx-m"><div id="t3">or any other ranked game?</div></div>
         </div>
       </div>
-      <div id="sky"></div>
-      <div id="gnd" data-layout-ignore></div>
-      <div id="vig" data-layout-ignore></div>
-      <div id="scan" data-layout-ignore></div>
+      <canvas id="gl" width="1080" height="1920" data-layout-ignore data-hold></canvas>
+      <div id="grade" data-layout-ignore></div>
       <div id="flash" class="fx-flash"></div>
       <div id="bars" class="fx-bars"><i data-layout-allow-overflow></i><i data-layout-allow-overflow></i></div>
-      <div id="speed" class="fx-speed" data-fx-speed="26" data-layout-ignore></div>
       <div id="endLogo" class="abs">
         <div id="lockup"><span id="shard"></span><span id="wordmark">esports<b>boost</b></span></div>
         <div class="fx-m"><div id="endSub">PICK YOUR RANK</div></div>
@@ -279,7 +188,7 @@
       <div id="cta" class="abs"><div class="btn"><span>Get my rank</span><div id="ctaShine" data-layout-allow-overflow></div></div></div>
       <div id="endNote" class="abs"><div id="enSub">Pause it whenever you like</div></div>
       <div id="chev" class="abs"><svg id="chevIn" width="100" height="90" viewBox="0 0 60 54"><path d="M14 10l16 13 16-13M14 27l16 13 16-13" stroke="currentColor" stroke-width="6" fill="none" stroke-linecap="round" stroke-linejoin="round" /></svg></div>
-
+      <script type="module" src="assets/scene3d.js"></script>
       <!-- Soundtrack (voice + music + cues), written by ../build_film.py. -->
       <audio id="bande-son" class="clip" data-start="0" data-duration="34.84" data-track-index="9" data-volume="1" src="assets/bande-son.wav"></audio>
     </div>
@@ -290,7 +199,7 @@
          anything measures: a burst assembled later is a burst the first frame does
          not have, and the layout checker would see an empty box. */
       FX.build(document);
-      Promise.all(["700 100px Inter", "400 40px Inter"].map((f) => document.fonts.load(f))).then(() => {
+      Promise.all(["700 100px Inter", "600 46px Inter"].map((f) => document.fonts.load(f))).then(() => {
         for (const el of document.querySelectorAll(".fit")) {
           let fs = parseFloat(getComputedStyle(el).fontSize);
           while (el.scrollWidth > el.clientWidth + 1 && fs > 28) { fs -= 2; el.style.fontSize = fs + "px"; }
@@ -301,71 +210,33 @@
         const tEnd = Ls[Ls.length - 2], tCta = Ls[Ls.length - 1];
 
         /* ── the hook ─────────────────────────────────────────────────────── */
-        tl.fromTo("#t1", { scale: 0.9, opacity: 0.9 }, { scale: 1, opacity: 1, duration: 0.7,
-          ease: "power3.out", immediateRender: true }, 0);
-        F.ring("#tRing", W("league") - 0.16, { from: 0.1, to: 2.2, d: 1.1 });
-        F.pop("#t2", W("league") - 0.1, { from: 0.62, back: 2.2, d: 0.5 });
-        F.ring("#tRing2", W("valorant") - 0.1, { from: 0.1, to: 2.6, d: 1.2 });
-        F.rise("#t3", W("other") - 0.1, 0.44);
-        tl.to("#title", { opacity: 0, scale: 1.1, duration: 0.26, ease: "power2.in",
-          immediateRender: false }, Ls[1] - 0.32);
+        tl.fromTo("#t1", { scale: 1.075 }, { scale: 1, duration: 0.8, ease: "power3.out", immediateRender: true }, 0);
+        F.rise("#t2", W("league") - 0.14, 0.52);
+        F.rise("#t3", W("valorant") + 0.42, 0.5);
+        F.out("#title", Ls[1] - 0.34, { d: 0.42, y: -52 });
 
-        tl.to("#toasts", { visibility: "visible", duration: 0.01,
-          immediateRender: false }, Ls[1] - 0.3);
-        /* ── what you unlocked ───────────────────────────────────────────── */
-        F.kill("#t1", W("four") - 0.14, { stagger: 0, dist: 620 });
-        F.shine("#t1 .shine", W("four") + 0.1, { d: 0.7, to: 1100 });
-        F.kill("#t2", W("three") - 0.14, { stagger: 0, dist: 620 });
-        F.shine("#t2 .shine", W("three") + 0.1, { d: 0.7, to: 1100 });
-        F.kill("#t3", W("zero") - 0.14, { stagger: 0, dist: 620 });
-        F.shake("#stage", W("divisions") - 0.1, 16, 0.42, 2);
-
-        /* ── and the one that is still locked ────────────────────────────── */
-        F.up("#tLock", W("nothing") - 0.16, { d: 0.46, y: 36 });
-        F.punch("#tLock", W("problem") - 0.08, { to: 1.04, d: 0.4 });
-
-        /* ── the cut: the rank is the thing you buy ──────────────────────── */
-        tl.to(["#t1", "#t2", "#t3", "#tLock"], { opacity: 0, duration: 0.14, ease: "none",
-          immediateRender: false }, W("rank") - 0.24);
-        tl.to("#tLock", { opacity: 1, duration: 0.16, ease: "none", immediateRender: false },
-          W("rank") + 0.1);
-        F.flash("#flash", W("rank") - 0.14, { peak: 0.94, d: 0.26 });
-        F.bars("#bars", W("rank") - 0.18, { hold: 0.24 });
-        F.speed("#speed", W("rank") - 0.08, { d: 0.6, peak: 0.7 });
-        /* The locked toast takes their place rather than sitting under a hole. */
-        tl.to("#lockSlot", { y: -474, duration: 0.46, ease: "power3.inOut",
-          immediateRender: false }, W("rank") + 0.02);
-        F.punch("#stage", W("rank") - 0.08, { to: 1.08, d: 0.5 });
-        /* The locked toast REPLACES itself: it leaves before the unlocked one lands. */
-        tl.to("#tLock", { opacity: 0, duration: 0.18, ease: "power2.in", immediateRender: false },
-          W("buy") - 0.3);
-        tl.fromTo("#tOpen", { opacity: 0, scale: 0.86 }, { opacity: 1, scale: 1, duration: 0.42,
-          ease: "back.out(1.9)", immediateRender: false }, W("buy") - 0.08);
-        F.ring("#openRing", W("buy") - 0.02, { to: 2.8, d: 0.7 });
-        F.burst("#openBurst", W("buy") + 0.02, { dist: 340, d: 1.0, grav: 90, seed: 4 });
-        F.shine("#tOpen .shine", W("buy") + 0.26, { d: 0.8, to: 1100 });
-        F.shake("#stage", W("buy") - 0.04, 18, 0.44, 6);
-
-        /* ── the terms ───────────────────────────────────────────────────── */
-        F.up("#terms", W("verified") - 0.14, { d: 0.44, y: 26 });
-        F.punch("#terms", W("day") - 0.08, { to: 1.04, d: 0.38 });
-
-        /* ── the screen share ────────────────────────────────────────────── */
-        tl.to("#toasts", { opacity: 0, y: -200, duration: 0.5, ease: "power2.inOut",
-          immediateRender: false }, W("watch") - 0.36);
-        tl.to("#terms", { opacity: 0, duration: 0.36, ease: "power2.in",
-          immediateRender: false }, W("watch") - 0.5);
-        F.up("#phone", W("watch") - 0.12, { d: 0.56, y: 72, scale: 0.94 });
-        F.pop("#liveChip", W("live") - 0.1, { from: 0.55, back: 2.6 });
-        F.pulse("#liveDot", W("live") - 0.1 + 0.1, { reps: 4, d: 0.42 });
-        F.fill("#vFill", W("live") - 0.1 - 0.1, 0.72, { d: 1.6, ease: "power1.inOut" });
-        F.up("#pLabel", W("watch") + 0.12, { d: 0.45, y: 24 });
+        const clock3d = { t: 0 };
+        tl.fromTo(clock3d, { t: 0 }, { t: T, duration: T, ease: "none",
+          onUpdate: () => window.__renderAt && window.__renderAt(clock3d.t) }, 0);
+        F.up("#cap", W("four") - 0.16, { d: 0.5, y: 28 });
+        tl.to("#cap", { opacity: 0, y: -30, duration: 0.24, ease: "power2.in",
+          immediateRender: false }, W("rank") - 0.4);
+        F.flash("#flash", W("rank") - 0.14, { peak: 0.82, d: 0.3 });
+        tl.to("#big", { visibility: "visible", duration: 0.01, immediateRender: false },
+          W("buy") - 0.1 - 0.2);
+        tl.fromTo("#big", { opacity: 0, y: 52, scale: 0.92 },
+          { opacity: 1, y: 0, scale: 1, duration: 0.6, ease: "power3.out",
+            immediateRender: false }, W("buy") - 0.1);
+        F.up("#terms", W("watch") - 0.16, { d: 0.46, y: 24 });
+        tl.to(["#big", "#terms"], { opacity: 0, y: -40, duration: 0.45, ease: "power2.in",
+          immediateRender: false }, Ls[7] - 0.6);
 
         /* ── the close ────────────────────────────────────────────────────── */
         tl.to("#stage", { opacity: 0, duration: 0.46, ease: "power2.in", immediateRender: false }, tEnd - 0.26);
-        tl.fromTo("#endLogo", { opacity: 0, scale: 0.88 },
-          { opacity: 1, scale: 1, duration: 0.5, ease: "back.out(1.8)", immediateRender: false }, tEnd);
-        F.rise("#endSub", tEnd + 0.16, 0.44);
+        tl.to("#gl", { opacity: 0.2, duration: 0.7, ease: "power2.inOut", immediateRender: false }, tEnd - 0.3);
+        tl.fromTo("#endLogo", { opacity: 0, y: 40, scale: 0.94 },
+          { opacity: 1, y: 0, scale: 1, duration: 0.6, ease: "power3.out", immediateRender: false }, tEnd);
+        F.rise("#endSub", tEnd + 0.18, 0.44);
         tl.fromTo("#endNote", { opacity: 0 }, { opacity: 1, duration: 0.45, immediateRender: false }, tEnd + 1.1);
         tl.fromTo("#cta", { opacity: 0, y: 44, scale: 0.9 },
           { opacity: 1, y: 0, scale: 1, duration: 0.5, ease: "back.out(1.8)", immediateRender: false }, tCta - 0.28);
