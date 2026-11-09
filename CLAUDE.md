@@ -3695,216 +3695,129 @@ business's instruction for this batch was that the targeting line is the ONLY th
 Scripts in [marketing/video-scripts-lol-en.md](marketing/video-scripts-lol-en.md), lines
 in `films/scripts.py`.
 
-### Batch 3 is composed, not hand-written — `_batch3/` + the motion kit
+### Batch 3 is composed, not hand-written — `_batch3/`, the motion kit and the themes
 
-⚠ **THE MOTION IS THE POINT OF THIS BATCH.** Batch 2 already gave each film its own
-PLACE and was still read as polite: a slide and a fade, over and over, in an ad aimed at
-people who play twitch games four hours a night. `_template/assets/fx.css` + `fx.js` are
-the vocabulary that answers it — screen shake, chromatic split, datamosh, killfeed slams,
-hit markers, damage numbers, speed lines, rings, particle bursts, crate flares, odometers.
+⚠ **A FILM OWNS ITS WHOLE LOOK, INCLUDING THE FIRST SCREEN AND THE CLOSE.** The
+first cut of this batch gave each film a different PLACE and shared everything
+else — one dark ground, one ember accent, one typeface, one hook screen, one
+close, one set of transitions. It was rejected for looking like one video with
+twenty middles, and it was: the first three seconds of all twenty were
+pixel-identical, which is the part a viewer actually sees. `head.html` is now the
+render contract and nothing else (scripts, a reset, the frame box, `#stage`); the
+ground, palette, type, hook, transitions and close come from the film's own part.
+**A part that does not restyle the hook and the close has not changed its style.**
 
-⚠ **NO REAL GAME FOOTAGE, AND THAT IS A LEGAL LINE RATHER THAN A TOOLING ONE.** The brief
-for this batch offered footage. League and Valorant gameplay is Riot's and Valve's
-copyrighted audiovisual work; in a PAID ad for a service that breaks their terms it is
-infringement, it asserts a partnership that does not exist, and Meta rejects publisher IP
-with no rights grant — which puts the ad ACCOUNT at risk, not just the asset. It is also
-the rule the rest of the build follows (no champion art, no tier emblems, a generic
-Discord mark). So the game feel is DRAWN, where it can be pushed harder than footage.
+⚠ **THEMES WORK BY REDEFINING TOKENS, WHICH IS WHY TWENTY LOOKS ARE AFFORDABLE.**
+Every part is written against `--panel` / `--hair` / `--ink` / `--ember`, never
+against literals, so `themes.neon()` re-colours a film's entire component set —
+rows, cards, chips, bars, the handset — without touching its geometry or its
+voice-timed choreography. **Never hard-code a colour a token could carry**, or
+that film stops being re-skinnable. `_batch3/retheme.py` holds the assignment:
+each film gets its own palette, one of seven ground structures (grid · rings ·
+columns · hex · tunnel · bars · mesh) and one of five hook treatments (scan ·
+glitch · ring · bars · stack), and no two neighbours share a treatment.
+Eighteen films on one cyan-and-magenta grid is the same mistake in a new colour.
 
-- **`_batch3/build_pages.py` assembles each `index.html`** from one `head.html`, one
-  `close.html` and one part per film in `_batch3/parts/`. A part owns only its place
-  (STYLE + BODY) and its score; the hook, the hook's exit, the stage fade, the lockup, the
-  button and the chevrons are written ONCE. Thirteen hand-written films had already
-  drifted — the chevron sat at three different heights — and twenty more copies of a
-  `<head>` is a guarantee, not a risk. **Run `build_film.py` first**: a part's score hangs
-  on `W("word")` and `Ls[i]`, which come out of `assets/timing.js`.
-- **`_batch3/blocks.py`** holds what several films share — the handset (the screen share
-  closes nearly every film in the batch) and the two-ways cards.
-- **`fx.css` / `fx.js` are SHARED CODE**: `build_film.py`'s `sync_assets()` re-copies them
-  on every build, where everything else in `assets/` is copy-if-missing. Twenty private
-  copies of one helper is what copy-if-missing would buy.
-- **`_batch3/check.sh <films…>`** prints one PASS/FAIL line a film; **`_batch3/errs.py`**
-  prints the findings from the latest report with the COVERING element named, which is the
-  field that actually says why a `text_occluded` fired.
+⚠ **NO REAL GAME FOOTAGE, AND IT IS A LEGAL LINE RATHER THAN A TOOLING ONE.** The
+brief asked for it. League and Valorant gameplay is Riot's and Valve's copyrighted
+audiovisual work; in a PAID ad for a service that breaks their terms it is
+infringement, it asserts a partnership that does not exist, and Meta rejects
+publisher IP with no rights grant — which risks the ad ACCOUNT, not just the
+asset. Licensed stock is the legitimate route and needs a free Pexels or Pixabay
+key in `.env`; Coverr serves signed streams that cannot be pulled. Until a key
+exists the "real video" in this batch is **real 3D** (below) and
+`hyperframes capture` of our own site.
+
+**`reveal` is a cinematic 3D scene** — Three.js (vendored from the Enevie project
+into `_template/assets/vendor`), real geometry, three-point lighting, a camera
+that dollies and orbits the whole take, gradient-mapped volumetric beams, drifting
+embers, a faceted crystal. Its scene lives in `assets/scene3d.js` (a part's
+`MODULE`). Four things to know before touching it:
+
+- **`renderAt(t)` is a PURE function of time.** Every position, rotation, light
+  level and material value is derived from `t` and nothing accumulates between
+  calls, so a seek lands on the same frame as a play-through. It is driven from a
+  GSAP tween's `onUpdate`, which fires on a seek where `.call()` would not, and
+  `__hf.buildReady.scene3d` holds the renderer until the scene exists.
+  `preserveDrawingBuffer` must stay true or the capture reads an empty canvas.
+- ⚠ **`FogExp2` density is distance-squared.** 0.055 was tuned for a camera 9
+  units out; framing the 9:16 shot moved it to 20, which drove the fog factor to
+  ~0.70 and blended the subject into a near-black fog colour — 3.2s of the film
+  rendered as an empty frame. **Reframing a shot means re-tuning its fog.**
+- ⚠ **`PerspectiveCamera`'s fov is VERTICAL.** At 0.5625 aspect the horizontal
+  field is roughly half of it, so a distance that frames a subject in landscape
+  puts the camera inside it in portrait. Visible width ≈ 0.47 × distance at fov 42.
+- ⚠ **`MeshStandardMaterial` at high metalness reflects ONLY the environment**, and
+  no envMap is loaded, so a "metal" crystal renders as one flat tone with no
+  facets. Low metalness lets the lights actually shade it.
+- **The motion pass reads the DOM**, so a continuously moving WebGL shot reports
+  as a multi-second dead stretch. The canvas carries `data-hold`; do not "fix"
+  that by adding DOM animation the film does not want.
+
+**The generator.** `_batch3/build_pages.py` assembles each `index.html` from the
+shell plus one part. A part supplies `PLACE`, `STYLE`, `BODY`, `SCORE`, and may
+replace `FONTS`, `HOOK`, `HOOK_SCORE`, `CLOSE`, `CLOSE_SCORE`, `OVERLAYS`, `HEAD`,
+`TAIL` or `MODULE`. **Run `build_film.py` first** — a score hangs on `W("word")`
+and `Ls[i]`, which come from `assets/timing.js`. `_batch3/check.sh <films…>` gives
+one PASS/FAIL line each; `_batch3/errs.py` prints the findings with the COVERING
+element named, which is the field that says why a `text_occluded` fired.
+
+**Type is system type.** The renderer reaches every macOS face — Impact, DIN
+Condensed, Didot, Bodoni, Rockwell, Copperplate, Courier, Chalkduster,
+SignPainter, Phosphate, Luminari — with nothing to download. All 32 were rendered
+and read before any was relied on.
 
 **Three rules the renderer forces, and every helper obeys them:**
 
-- **Seek-safe.** The renderer SEEKS frame by frame, so a value written by a callback is a
-  value the rendered frame does not have. Nothing uses `.call()`, `onUpdate` or
-  `textContent`. A word that changes ships BOTH states in the DOM, in one slot, and they
-  REPLACE each other — the outgoing one leaves before the incoming one arrives, or a
-  sampled frame catches both as a double exposure. Counters are `.fx-odo`: a column of
-  digits translated inside a window, so a seek lands on a real reading by geometry.
-- **Deterministic.** No `Math.random()`, no `Date.now()`. Every scatter angle, particle
-  vector and jitter step comes from `rnd(i, seed)`, a sine hash of the element's index, so
-  two renders of a film are the same film. A spinner is one long rotation tween, never a
-  CSS animation, which would render at whatever angle the wall clock had reached.
+- **Seek-safe.** The renderer SEEKS frame by frame, so a value written by a
+  callback is a value the rendered frame does not have. Nothing uses `.call()` or
+  `textContent`. A word that changes ships BOTH states in the DOM, in one slot,
+  and they REPLACE each other — the outgoing one leaves before the incoming one
+  arrives, or a sampled frame catches both as a double exposure. Counters are
+  `.fx-odo`: digits translated inside a window, so a seek lands on a real reading.
+- **Deterministic.** No `Math.random()`, no `Date.now()`. Every scatter angle,
+  particle vector and jitter step comes from `rnd(i, seed)`, a sine hash of the
+  element's index. A spinner is one long rotation tween, never a CSS animation,
+  which would render at whatever angle the wall clock had reached.
 - **CSS owns the resting state, the tween owns the move.** Every helper passes
-  `immediateRender: false`, so a `fromTo` scheduled at t=12 does not reach back and paint
-  its "from" state onto frame 0 — which is the social thumbnail. Anything invisible until
-  its moment carries `opacity: 0` in the stylesheet.
+  `immediateRender: false`, so a `fromTo` scheduled at t=12 does not paint its
+  "from" state onto frame 0 — the social thumbnail. Anything invisible until its
+  moment carries `opacity: 0` in the stylesheet.
 
-**Traps the checker found, all fixed in the kit rather than per film — worth knowing
-before adding a helper:**
+**Traps found by the checker, fixed once for all twenty:**
 
-- ⚠ **`FX.shake` makes `#stage` a STACKING CONTEXT.** The moment a transform lands on it,
-  its children's z-indices stop competing in the root context, and `#stage` itself drops
-  below the full-frame overlays. GSAP leaves `transform: translate(0px,0px)` behind on
-  reset, so the demotion is permanent from the first shake on: every HUD label rendered
-  through the vignette, which looks like a vignette bug and is a stacking one. `#stage`
-  carries an explicit `z-index`, and `.fx-vig` grades the GROUND at `z-index: 1`, under the
-  content — a 62%-black layer over type is a real legibility fault, not a false positive.
-- ⚠ **The cut flash peaks at 94% white over the WHOLE frame.** Anything still on screen
-  under it fails AA for those frames and the contrast pass samples there, so every film
-  clears its content with a 0.14s linear fade just BEFORE the flash, never through it.
-- ⚠ **`.fx-mosh` tears the GROUND, not the type** (`z-index: 0`). Its slices inherit the
-  panel's background, so at a high z-index they paint over the panel's own text and the
-  card renders empty. The chromatic split is what tears the type.
-- **`.fx-odo .col span`, not `.col > span`** — the latter matched only the stack and left
-  the digits inline, running a three-digit counter ~1900px off the canvas.
-- **`.fx-bar` is `display: block`** — as a `<span>` in a flex column it has no height and
-  renders as nothing.
-- **A rotating element must pivot about its own centre.** A clock hand built as a bar on a
-  base pivot drifts its bounding box 164px across the sweep; it is a full-dial rotor with
-  the needle drawn inside it instead.
+- ⚠ **`FX.shake` makes `#stage` a STACKING CONTEXT.** The moment a transform lands
+  on it, its children's z-indices stop competing in the root context and `#stage`
+  drops below the full-frame overlays — and GSAP leaves `translate(0,0)` behind on
+  reset, so the demotion is permanent from the first shake. `#stage` carries an
+  explicit `z-index`, and `.fx-vig` grades the GROUND under the content: a
+  62%-black layer over type is a real legibility fault, not a false positive.
+- ⚠ **The cut flash peaks at 94% white over the whole frame.** Anything still on
+  screen under it fails AA for those frames, so content clears with a 0.14s linear
+  fade just BEFORE the flash, never through it.
+- ⚠ **The layout pass reads an element's OWN opacity, not the inherited one.** A
+  scene hidden by `opacity` on its container still reports its leaf text as
+  overlapping whatever is above it; `visibility` IS inherited, and undoing it with
+  a tween keeps it seek-safe.
+- ⚠ **`letterSpacing` and `top` are LAYOUT properties** — the browser snaps them to
+  whole device pixels, so tweening either stutters. Transforms only.
+- ⚠ **The ground glow belongs to the FRAME, not the scene.** Inside `#stage` it
+  faded with it, and the brand lockup spent the last three seconds of every film on
+  flat black.
+- **`.fx-mosh` tears the GROUND, not the type** (`z-index: 0`): its slices inherit
+  the panel's background and at a high z-index paint over the panel's own text.
+- **`.fx-odo .col span`, not `.col > span`** — the latter matched only the stack
+  and left the digits inline, running a counter ~1900px off the canvas.
+- **`.fx-bar` is `display: block`** — as a `<span>` it has no height at all.
+- **A rotating element must pivot about its own centre**; a clock hand on a base
+  pivot drifts its bounding box 164px across the sweep.
+- **A hook calling the chromatic split must declare `data-fx-rgb`**, or `FX.build`
+  never creates the ghosts and GSAP tweens a selector matching nothing.
 
-**Every film must end at 0 errors AND 0 warnings**, and the warnings are the useful half:
-`dead_stretch` is the one that catches a voice line with nothing on screen behind it, and
-`line_unread` catches copy that cannot be read in the time it is given (0.5s + 0.3s a
-word). Both found real holes in this batch.
-
-⚠ **THE TWO BATCHES OPEN DIFFERENTLY AND MUST KEEP DOING SO.** 1–8 open "Do you play
-League of Legends?" and nothing else — they sell one ladder, against a League keyword.
-9–13 open **"Do you play League of Legends, Valorant, or any other ranked game?"**,
-because they sell the shop; the business reversed the single-title rule for them on
-2026-11-08. Do not harmonise the two: the opening is what tells them apart.
-
-⚠ **THE CATALOGUE BATCH IS ONE ARGUMENT IN FIVE REGISTERS**, and the spine is the
-business's: hook → stuck in your rank → **teammates who waste your time and energy** →
-eSports Boost, with **two ways out** (we duo beside you, or we take the account to the
-rank you want while you sleep or watch a series) → **and you watch your booster play,
-live, on your phone**, which closes all five. What changes film to film is the place it
-is staged in and which of the two ways leads.
-
-⚠ **ALL FIVE END ON THE SAME SPOKEN CTA** — *"Click the link below and get your
-desired rank today."* (the business's call, 2026-11-08, on the grounds that it
-out-clicks a brand sign-off). It is the **last** line, after the brand line, so the film
-still says who it is before it says what to do, and **the end card is built to `Ls[8]`
-rather than to the close**: the lockup lands on the brand line, the guarantee fills the
-gap, and the button and "Click the link below" arrive with the spoken words. A CTA
-already on screen when the voice reaches it is furniture, not a call to action — and on
-the two films with a long sign-off, that gap was a measured 3.1 s `dead_stretch`.
-⚠ The **eight League films deliberately do NOT have it**; their closes are unchanged.
-
-⚠ **NOT ONE OF THE CATALOGUE FIVE QUOTES A PRICE** (the business's call, 2026-11-08),
-where all eight League films do. `prices` is empty on those five, so the guard that is
-load-bearing for them is `check_prices()`'s SECOND half: a take saying any "<word>
-dollars" the script did not declare fails the build, because nothing would be checking
-that figure against the engine.
-
-⚠ **No two films in the League batch quote the same climb or the same price** — the
-ladder runs Iron to Master and the engine prices every rung of it, so five films all
-closing on "Silver to Gold, twenty-five dollars" is one ad shown five times and tells a
-Platinum player the shop is not for him. The eight run $3, $4, $16, $36, $56, $57, $91
-and one with no price at all.
-
-⚠ **THE CATALOGUE FIVE CLOSE ON SOMETHING THAT IS NOT BUILT.** `streams.py` does not
-exist: nothing opens a Discord channel and nothing tells a booster to share a screen.
-The `stream` add-on already rides into fulfilment as `metadata[addons]`, so this is a
-manual ops promise today — and these five make it the headline rather than a row in a
-picker. See [Watch live](#watch-live--the-boosters-screen-share--watch_panel): build the
-seam, or somebody opens a channel by hand on every order that mentions it. It is also
-written as a fact about us and never a comparison, because "nobody else gives you this"
-is the claim `D.STREAM_CLAIM_VERIFIED = False` exists to hold back.
-
-### What this replaced, and why
-
-The first five films were built with `site/tools/video_lib.py` — PIL, one scene per
-voice line, one TTS call per line. The owner rejected them on two counts, and both are
-structural rather than cosmetic:
-
-- **They all looked the same**: five variations of big type centred on black. A format
-  here is a PLACE now, and a film MOVES between places. One scene held from start to
-  finish is refused (the Enevie brief's rule 2).
-- **The delivery was chopped**: a take per line, each trimmed of silence and padded with
-  a hold. The Enevie notes date that judgement — a retouched take (speed 0.85, silences
-  closed up) was *"catastrophique"*. One take, natural speed, nothing cut.
-
-`gen_videos_lol.py` is gone. **`video_lib.py` stays** — `films/voice.py` imports it for
-the synth music and the sound effects, which are the same library.
-
-### Load-bearing
-
-- **ONE take for the whole film, timed to the word.** `voice.py` calls the
-  `with-timestamps` endpoint once and rebuilds words from the character times;
-  `W("gold")` is when that word is spoken. ⚠ **Never hardcode a second for anything the
-  voice drives** — use `W(...)` or `Ls[i]`. A re-record shifts every beat otherwise.
-- **The mix is the owner's, validated on 28 Oct**: music at `0.45` (≈ −7 dB under the
-  voice), voice 0.95, cues 0.75, slow duck release. Do not "balance" it again.
-- ⚠ **No sound on transitions.** Enevie's rule 3: no whoosh, ever. Small cues only on
-  what appears (pop, tap, ding, check, sparkle, soft boom), a light riser at 0. The old
-  PIL engine added a whoosh at every scene change, which is exactly what it forbids.
-- **8–12 shots of 2–3 s**, camera moves 0.8–1 s on soft curves. 15–20 shots of 1.5 s
-  read as "too fast" to him.
-- **Frame 0 is the thumbnail.** A title and a visual have to be on screen at 0 s. ⚠ A
-  GSAP `fromTo` applies its "from" state immediately, so an opacity tween on the title
-  blanks that frame even when it starts at 0.05 — animate `y`, not opacity.
-- **Reels safe zone: y 180–1550.** Below that is the platform's own UI.
-- **Prices are read from `pricing.py` and CHECKED against the spoken line**
-  (`check_prices()`). A re-price fails the build rather than shipping a film that says a
-  figure the checkout does not charge — the voice spells numbers out, so it cannot be
-  patched; the line is rewritten and the take re-recorded. A `prices` entry may be a
-  **dict**, which goes straight to `quote()`: that is how a film quotes a ladder other
-  than League's, and a Valorant price taken off League's table is exactly what this
-  check exists to stop.
-- ⚠ **A whole LINE can be shared between two films, and `str.replace(..., 1)` then
-  edits the wrong one.** "eSports Boost. Pick your rank, we climb it." closes both
-  `scoreboard` (film 2) and `two-ways` (film 13), so appending the CTA by that tail hit
-  film 2. Anchor an edit on the film's key, or use `rindex`.
-- ⚠ **`W("word")` with no `after` floor finds the FIRST occurrence, and the catalogue
-  hook contains "play", "game", "you" and "other".** An unfloored `W("game")` resolves
-  to "ranked game?" at 3.6 s, so a beat written for the middle of the film fires during
-  the title and leaves a hole where it was meant to land. `two-ways` shipped that way
-  for one revision; `npx hyperframes check`'s `dead_stretch` is what caught it.
-- ⚠ **No film may quote the review score, the review count, the client count or the
-  roster size** — invented placeholders, and an ad is where that becomes a false claim.
-  The end card carries `GUARANTEES_INLINE` and no rating.
-- **Ranks use the site's own tier colours**, so a Gold in a film is the page's Gold.
-- **`check` must end at 0 errors AND 0 warnings**, then snapshot and *read* the frames:
-  a passing check does not show how it looks. ⚠ **Read a FULL-RESOLUTION frame before
-  acting on anything you think you see in a contact sheet** — the sheet is a JPEG tile
-  grid and bleeds between cells, which reads as an element leaking from another part of
-  the film. Two "leaks" were chased that way and neither existed.
-- ⚠ **A card sized for N rows is a HOLE until the Nth arrives.** Rows either rest faint
-  (0.14–0.16) and light up, or the empty seat is given a meaning — the dashed "+ OPEN
-  SLOT" the duo and teammates party cards use. Both beat a reserved void that reads as a
-  rendering fault.
-- **Balance the block against the 1920 frame, not against the top of it.** Content that
-  measures ~700px tall is centred, and a block that has to make room for a later one
-  (the handset in the catalogue five) is lifted on its own tween when that one arrives. Known intentional markers:
-  `data-layout-allow-overlap` (a dimmed layer behind a foreground block),
-  `data-layout-allow-overflow` (the CTA shine sweep), `data-layout-ignore` (lock-screen
-  timestamps, which are texture).
-- **The end card is the SITE's lockup, read off the real page**: the ember shard
-  (`clip-path: polygon(0 0, 100% 18%, 62% 100%, 18% 62%)`) beside `esports` + a `<b>boost`
-  in `#ff5a1f`, uppercased, in **Inter** — the face `type-b-sans.css` gives the site, self
-  hosted as four woff2 weights under each film's `assets/fonts/`. The first cut drew a
-  wordmark that was not ours; a logo in an ad is the one element that has to match the
-  page the click lands on.
-- ⚠ **A state is never rewritten by `tl.call()` — the renderer SEEKS frame by frame**, so
-  a callback that mutates `textContent` fires on a forward play and not on a seek, and the
-  rendered frame holds whatever the last seek left. Every variant ships in the DOM
-  (stacked and absolutely positioned) and is opacity-flipped or slid. ⚠ Two states in one
-  slot must **replace** each other — the outgoing one fades out *before* the incoming one
-  arrives — or the frame catches both and reads as a double exposure.
-- **The voice is Will**, `eleven_v4`, `language_code: en`. Each take is cached by a hash
-  of (voice, model, settings, text), so re-rendering after a VISUAL change costs nothing.
-- **Node, ffmpeg and ffprobe**: `~/.local/node/bin` plus `films/bin` (the npm static
-  builds, installed in this project rather than borrowed from the Enevie folder — a
-  symlink across projects breaks the day that folder moves). numpy/Pillow/imageio-ffmpeg
-  come from the Enevie venv; this machine has no other.
-- **Rendered MP4s, `node_modules`, `build/` and each film's generated `timing.js` /
-  `bande-son.wav` are gitignored.** The repo keeps the recipe, not the dish.
+**Every film must end at 0 errors AND 0 warnings**, and the warnings are the
+useful half: `dead_stretch` catches a voice line with nothing on screen behind it,
+and `line_unread` catches copy that cannot be read in the time it is given (0.5s +
+0.3s a word). Both found real holes in this batch.
 
 ## CRO audit constraints
 
