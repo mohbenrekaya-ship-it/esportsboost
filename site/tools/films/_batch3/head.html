@@ -66,6 +66,9 @@
          shake and look like a vignette bug. An explicit z-index pins the order whether
          or not a transform is live. */
       #stage { position: absolute; inset: 0; z-index: 5; }
+      /* The frame's own ember ground, under the grade and under the scene, so it is
+         still lit when #stage has gone and the close is all that is left. */
+      #ground { z-index: 0; }
 
       /* The hook. Line 1 is VISIBLE AT FRAME 0 and only settles, because frame 0 is the
          social thumbnail: a masked rise starting at 0.1 leaves the thumbnail blank. */

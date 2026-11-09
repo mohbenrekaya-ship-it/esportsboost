@@ -110,8 +110,7 @@ STYLE = """
       #speed { z-index: 20; }
 """
 
-BODY = """        <div class="fx-bloom" data-layout-ignore></div>
-        <div id="speed" class="fx-speed" data-fx-speed="26" data-layout-ignore></div>
+BODY = """        <div id="speed" class="fx-speed" data-fx-speed="26" data-layout-ignore></div>
 
         <div id="hud" class="abs">
           <div id="hudL">Ranked solo &middot; duo</div>

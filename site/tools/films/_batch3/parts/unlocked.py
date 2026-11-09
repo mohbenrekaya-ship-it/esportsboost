@@ -46,8 +46,7 @@ STYLE = """
       #speed { z-index: 20; }
 """ + B.PHONE_STYLE
 
-BODY = """        <div class="fx-bloom" data-layout-ignore></div>
-        <div id="speed" class="fx-speed" data-fx-speed="24" data-layout-ignore></div>
+BODY = """        <div id="speed" class="fx-speed" data-fx-speed="24" data-layout-ignore></div>
 
         <div id="toasts" class="abs">
           <div class="tst" id="t1"><span class="ic">400</span><span class="tx"><span class="tt">Games played</span><span class="sb">this season</span></span><span class="shine" data-layout-allow-overflow></span></div>

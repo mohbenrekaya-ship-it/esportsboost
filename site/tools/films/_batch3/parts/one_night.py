@@ -64,8 +64,7 @@ STYLE = """
 _TICKS = "".join('            <i class="tk" style="transform:rotate(%ddeg)"></i>\n' % (i * 30)
                  for i in range(12))
 
-BODY = """        <div class="fx-bloom" data-layout-ignore></div>
-        <div id="speed" class="fx-speed" data-fx-speed="22" data-layout-ignore></div>
+BODY = """        <div id="speed" class="fx-speed" data-fx-speed="22" data-layout-ignore></div>
 
         <div id="clock" class="abs">
 """ + _TICKS + """            <div id="h11" class="hr">11</div><div id="h12" class="hr">12</div>

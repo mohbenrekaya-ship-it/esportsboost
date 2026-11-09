@@ -110,7 +110,11 @@ HOOK = '''        <div id="title" class="abs">
 # The overlays every film gets, OUTSIDE #stage so the grade and the flash are not
 # faded out by the stage's own exit.
 OVERLAYS = '''      <!-- The grade and the hard cuts. Outside #stage on purpose: the stage fades at
-           the close, and the vignette and scan lines belong to the frame, not the scene. -->
+           the close, and the ground, the vignette and the scan lines belong to the frame,
+           not the scene. The glow in particular HAS to live out here — inside #stage it
+           faded with it, and the brand lockup and the button spent the last three seconds
+           of every film on flat black. -->
+      <div id="ground" class="fx-bloom" data-layout-ignore></div>
       <div id="flash" class="fx-flash"></div>
       <!-- The bars rest off-frame (translateY ±100%) and slam in on an impact, which
            reads to the layout checker as escaping their parent — hence the markers. -->

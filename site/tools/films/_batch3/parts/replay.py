@@ -46,8 +46,7 @@ STYLE = """
       #speed { z-index: 20; }
 """ + B.WAYS_STYLE + B.PHONE_STYLE
 
-BODY = """        <div class="fx-bloom" data-layout-ignore></div>
-        <div id="speed" class="fx-speed" data-fx-speed="22" data-layout-ignore></div>
+BODY = """        <div id="speed" class="fx-speed" data-fx-speed="22" data-layout-ignore></div>
 
         <div id="player" class="abs">
           <div id="screenArea">

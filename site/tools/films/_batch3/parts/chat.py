@@ -58,8 +58,7 @@ _CHAT = "".join(
     '            <div class="cr %s" id="r%d"><b>%s</b>%s</div>\n' % (c, i, w, t)
     for i, (c, w, t) in enumerate(_ROWS, start=1))
 
-BODY = """        <div class="fx-bloom" data-layout-ignore></div>
-        <div id="speed" class="fx-speed" data-fx-speed="24" data-layout-ignore></div>
+BODY = """        <div id="speed" class="fx-speed" data-fx-speed="24" data-layout-ignore></div>
 
         <div id="chatBox" class="abs" data-layout-allow-occlusion>
           <div id="chatCol" data-layout-allow-overflow>

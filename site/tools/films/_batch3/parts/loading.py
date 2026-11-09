@@ -83,8 +83,7 @@ _SLOTS = _SLOTS.replace(
     '<span id="sTypeState"><span class="av"></span><span class="col">'
     '<span class="nm">dravenkin</span></span><span class="dots">typing&hellip;</span></span></div>')
 
-BODY = """        <div class="fx-bloom" data-layout-ignore></div>
-        <div id="speed" class="fx-speed" data-fx-speed="26" data-layout-ignore></div>
+BODY = """        <div id="speed" class="fx-speed" data-fx-speed="26" data-layout-ignore></div>
 
         <!-- Ten slots. Yours first, then nine strangers; the one who is already typing and
              the booster who later takes that slot both ship as whole alternate rows. -->
