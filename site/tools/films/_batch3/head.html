@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en" data-resolution="portrait">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1080, height=1920" />
+    <!-- eSports Boost film "__TITLE__" (batch 3, the HUD batch). Timing: assets/timing.js,
+         written by ../build_film.py — never edit it by hand.
+         __PLACE__
+         THE KIT: assets/fx.css + assets/fx.js hold this batch's whole motion vocabulary and are
+         re-copied from _template on every build. Read fx.js's header before editing: no gsap
+         .call() and no textContent (the renderer SEEKS frame by frame, so a value written by a
+         callback is a value the frame does not have), no Math.random() (a render must be
+         reproducible), and CSS owns every resting state while the tween owns only the move.
+         NO REAL GAME FOOTAGE: publisher gameplay in a paid ad for a service that breaks their
+         terms is infringement and risks the ad account. Every pixel here is drawn.
+         SAFE ZONE (Reels/Meta): anything that must be read lives between y=180 and y=1550.
+         ⚠ AND IT IS A BAND TO FILL, NOT A CEILING TO STAY UNDER. The first cut of this
+         batch composed everything between y=430 and y=800 and left the bottom 60% of a
+         1920-tall frame empty — which on a phone reads as a slide with a caption, not as
+         a game. The hook owns 200-420; the scene owns 380-1500 and should reach both
+         ends of it. The close is the one fixed block: lockup 690, button 1110, chevrons
+         1390, because every film in the campaign has to end on the same geometry. -->
+    <script src="assets/vendor/gsap.min.js"></script>
+    <script src="assets/timing.js"></script>
+    <script src="assets/fx.js"></script>
+    <script>
+      window.__hf = window.__hf || {};
+      window.__hf.buildReady = window.__hf.buildReady || {};
+      const norm = (s) => s.toLowerCase().replace(/[^\p{L}\p{N}']/gu, "");
+      window.W = (w, after = 0, end = false) => {
+        for (const x of VO.words) if (x.s >= after - 1e-6 && norm(x.w) === w) return end ? x.e : x.s;
+        throw new Error("word not found: " + w);
+      };
+    </script>
+    <link rel="stylesheet" href="assets/fx.css" />
+    <style>
+      @font-face { font-family: "Inter"; src: url("assets/fonts/inter-400-latin.woff2") format("woff2"); font-weight: 400; font-display: block; }
+      @font-face { font-family: "Inter"; src: url("assets/fonts/inter-500-latin.woff2") format("woff2"); font-weight: 500; font-display: block; }
+      @font-face { font-family: "Inter"; src: url("assets/fonts/inter-600-latin.woff2") format("woff2"); font-weight: 600; font-display: block; }
+      @font-face { font-family: "Inter"; src: url("assets/fonts/inter-700-latin.woff2") format("woff2"); font-weight: 700; font-display: block; }
+      :root {
+        --bg: #06060a; --panel: #0e0e16; --panel2: #13131d; --hair: #262632;
+        --ink: #f4f1ec; --muted: #a8a5b2; --dim: #8b8b99;
+        --ember: #ff4a1f; --ember-lit: #ff6a3d; --amber: #ffb84c;
+        --green: #34c77b; --red: #e0574f;
+        --grad-h: linear-gradient(90deg, #ff6a3d 0%, #ff4a1f 100%);
+        /* Rank colours — the SAME table the site draws its marks from (D.tier_color). */
+        --iron: #8e8f94; --bronze: #b1764c; --silver: #a3adb8; --gold: #e0ac3e;
+        --plat: #4fb0aa; --emerald: #3fa06c; --diamond: #5f93de; --master: #a56fd0;
+      }
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { width: 1080px; height: 1920px; overflow: hidden; background: var(--bg); }
+      #root { position: relative; width: 1080px; height: 1920px; overflow: hidden;
+              font-family: "Inter", sans-serif; color: var(--ink); }
+      .layer { position: absolute; inset: 0; }
+      .abs { position: absolute; }
+      /* What FX.shake moves — never #root, because the close and the overlays must not
+         move with it.
+         ⚠ THE z-index IS LOAD-BEARING AND THE REASON IS NOT OBVIOUS. The moment
+         FX.shake puts a transform on #stage it becomes a STACKING CONTEXT, so its
+         children's z-indices stop competing in the root context and become local to
+         it — and #stage itself, at z-index auto, drops below .fx-vig. GSAP then leaves
+         `transform: translate(0px,0px)` behind on reset, so the demotion is permanent
+         from the first shake onward: every HUD label rendered through the vignette from
+         that frame on, which is five text_occluded errors that appear only AFTER a
+         shake and look like a vignette bug. An explicit z-index pins the order whether
+         or not a transform is live. */
+      #stage { position: absolute; inset: 0; z-index: 5; }
+
+      /* The hook. Line 1 is VISIBLE AT FRAME 0 and only settles, because frame 0 is the
+         social thumbnail: a masked rise starting at 0.1 leaves the thumbnail blank. */
+      #title { left: 60px; top: 206px; width: 960px; text-align: center; z-index: 30; }
+      #t1 { font-size: 54px; font-weight: 600; color: var(--ink); }
+      #t2 { font-size: 66px; font-weight: 700; color: var(--ember); margin-top: 4px; letter-spacing: .01em; }
+      #t3 { font-size: 42px; font-weight: 500; color: var(--muted); margin-top: 8px; }
+
+      /* The close, identical across the batch so the twenty read as one campaign. */
+      #endLogo { left: 0; right: 0; top: 690px; text-align: center; z-index: 50; opacity: 0; }
+      #lockup { display: inline-flex; align-items: center; gap: 22px; }
+      #shard { width: 46px; height: 102px; flex: none; background: linear-gradient(#ffb046, #ff3d0f);
+               clip-path: polygon(0 0, 100% 18%, 62% 100%, 18% 62%); }
+      #wordmark { font-size: 78px; font-weight: 700; letter-spacing: .02em; text-transform: uppercase; color: #f2efec; }
+      #wordmark b { font-weight: 700; color: #ff5a1f; }
+      .logo-sub { display: inline-flex; margin-top: 16px; font-size: 30px; font-weight: 600;
+                  letter-spacing: .15em; color: var(--muted); }
+      #cta { left: 120px; top: 1110px; width: 840px; height: 140px; z-index: 50; opacity: 0; }
+      .btn { position: relative; width: 100%; height: 100%; border-radius: 70px; background: var(--grad-h);
+        overflow: hidden; color: #06060a; font-size: 46px; font-weight: 700; display: flex;
+        align-items: center; justify-content: center; box-shadow: 0 20px 44px rgba(255,74,31,.38); }
+      #ctaShine { position: absolute; top: -30%; left: 0; width: 150px; height: 160%;
+        background: linear-gradient(90deg, rgba(255,255,255,0), rgba(255,255,255,.55), rgba(255,255,255,0)); }
+      #endNote { left: 0; right: 0; top: 1286px; text-align: center; z-index: 50; opacity: 0; }
+      #enSub { font-size: 30px; font-weight: 600; color: var(--dim); }
+      #chev { left: 490px; top: 1390px; width: 100px; height: 90px; z-index: 50; opacity: 0; }

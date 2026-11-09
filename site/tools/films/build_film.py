@@ -114,10 +114,22 @@ def check_prices(F):
                              '`prices`, so nothing checks it against pricing.py.' % m.group(0))
 
 
+# The motion kit is SHARED CODE, not a per-film asset, so it is re-copied on
+# every build instead of only when missing. fx.css/fx.js are one vocabulary
+# twenty films are composed out of (batch 3); if they were copy-if-missing, a
+# fix to a helper would reach the film it was found in and no other, and the
+# twenty would drift into twenty private copies of the same bug. Fonts, GSAP and
+# the logo stay copy-if-missing: those are bytes, and a film may legitimately
+# carry its own.
+SHARED = ('fx.css', 'fx.js')
+
+
 def sync_assets(proj):
     """Copy anything in _template/assets the project is missing — the per-film
     copies are not in git (five copies of a font and GSAP is 10 MB), so a fresh
-    clone has an index.html with nothing to draw with until this runs."""
+    clone has an index.html with nothing to draw with until this runs.
+
+    SHARED above is the exception and is copied every time."""
     src = os.path.join(HERE, '_template', 'assets')
     dst = os.path.join(proj, 'assets')
     for root, _dirs, files in os.walk(src):
@@ -125,7 +137,7 @@ def sync_assets(proj):
         out = os.path.join(dst, rel) if rel != '.' else dst
         os.makedirs(out, exist_ok=True)
         for f in files:
-            if not os.path.exists(os.path.join(out, f)):
+            if f in SHARED or not os.path.exists(os.path.join(out, f)):
                 shutil.copy(os.path.join(root, f), os.path.join(out, f))
 
 

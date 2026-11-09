@@ -260,4 +260,340 @@ FILMS = {
             "Three dollars a win. Yours by tomorrow.",
             "eSports Boost.",
         ]),
+    # ══ BATCH 3 — THE HUD BATCH (14-33) ══════════════════════════════════
+    # Twenty films. The hook is the catalogue one, verbatim, and it is the ONLY
+    # thing carried over from batch 2 — the business's instruction was that the
+    # targeting line stays and everything after it changes.
+    #
+    # ⚠ WHAT MAKES THESE DIFFERENT IS THE MOTION, NOT THE PLACE. Batch 2 was
+    # already a place per film and was still read as polite: a slide and a fade,
+    # over and over, in an ad aimed at people who play twitch games four hours a
+    # night. Batch 3 is composed out of assets/fx.css + assets/fx.js — screen
+    # shake, chromatic split, killfeed slams, hit markers, damage numbers,
+    # odometers, crate flares, speed lines. Read the header of fx.js before
+    # editing any of these: every helper is seek-safe and deterministic, and
+    # both properties are load-bearing rather than stylistic.
+    #
+    # ⚠ NO REAL GAME FOOTAGE, AND THAT IS A LEGAL LINE RATHER THAN A TOOLING
+    # ONE. The brief for this batch said "use real footage from the games or
+    # whatever you want". League and Valorant gameplay is Riot's and Valve's
+    # copyrighted audiovisual work; in a PAID ad for a service that breaks their
+    # terms it is infringement, it asserts a partnership that does not exist,
+    # and Meta rejects publisher IP with no rights grant — which risks the ad
+    # ACCOUNT, not just the asset. It is also the rule the whole build already
+    # follows (no champion art, no tier emblems, a generic Discord mark). So the
+    # game feel is DRAWN, in the kit, where it can be pushed harder than footage.
+    #
+    # ⚠ THE CATALOGUE RULES ALL STILL APPLY, because these are catalogue films:
+    # no price is spoken (`prices` empty on all twenty, so check_prices()'s
+    # second half is the guard that matters), every one ends on the spoken CTA
+    # as its LAST line, and the close sells the screen share — which `streams.py`
+    # does not implement. Twenty more ads making that the headline is twenty
+    # times the manual ops promise; see "Watch live" in CLAUDE.md.
+    #
+    # ⚠ AND NO FILM MAY QUOTE THE REVIEW SCORE, THE REVIEW COUNT, THE CLIENT
+    # COUNT OR THE ROSTER SIZE — all invented placeholders — or make a
+    # comparative claim about the screen share, which is what
+    # D.STREAM_CLAIM_VERIFIED = False exists to hold back. Every film below
+    # states the share as a fact about us.
+
+    # ── 14. A killfeed ────────────────────────────────────────────────────
+    'killfeed': dict(
+        n=14, title='The feed nobody posts', mood='electro', prices=[],
+        lines=[
+            "Do you play League of Legends, Valorant, or any other ranked game?",
+            "Then this is the feed nobody posts.",
+            "You, killed by a jungler who was never there. Twice.",
+            "Four hundred of those a season, and you end on the rank you started on.",
+            "So change who is in the lobby.",
+            "A verified booster takes the climb, or duos beside you. Your call.",
+            "And you watch the whole thing live, from your phone.",
+            "eSports Boost. Money back until a booster takes it.",
+            "Click the link below and get your desired rank today.",
+        ]),
+
+    # ── 15. A loading screen ──────────────────────────────────────────────
+    'loading': dict(
+        n=15, title='Nine other people', mood='electro', prices=[],
+        lines=[
+            "Do you play League of Legends, Valorant, or any other ranked game?",
+            "Then you know this screen better than your own front door.",
+            "Nine other people, and one of them is already typing.",
+            "Three hundred hours of loading screens. The same division every time.",
+            "At eSports Boost the next one loads without you.",
+            "A Master player on your account, on a VPN in your region, in your normal hours.",
+            "Watch every game of it live from your phone, and pause it whenever you like.",
+            "eSports Boost.",
+            "Click the link below and get your desired rank today.",
+        ]),
+
+    # ── 16. The end-of-season reveal ──────────────────────────────────────
+    'reveal': dict(
+        n=16, title='What comes out of the box', mood='electro', prices=[],
+        lines=[
+            "Do you play League of Legends, Valorant, or any other ranked game?",
+            "Every season ends in a box like this one.",
+            "You opened it last year. The same rank came out.",
+            "Here is what is in it when somebody else plays the climb.",
+            "The rank you were actually going for, in about a day.",
+            "Verified booster, your account, your region, your hours.",
+            "And you watch it happen, live, from your phone.",
+            "eSports Boost. Pick your rank, we climb it.",
+            "Click the link below and get your desired rank today.",
+        ]),
+
+    # ── 17. One LP bar ────────────────────────────────────────────────────
+    'lp-wall': dict(
+        n=17, title='Eighty LP', mood='electro', prices=[],
+        lines=[
+            "Do you play League of Legends, Valorant, or any other ranked game?",
+            "Then you know exactly what eighty LP feels like.",
+            "Win two, lose two, win one, lose three. All season.",
+            "The bar fills, and somebody you have never met empties it again.",
+            "At eSports Boost it only goes one way.",
+            "A Master player plays until it promotes, and then stops.",
+            "Live on your phone the whole time. Pause it whenever you want.",
+            "eSports Boost.",
+            "Click the link below and get your desired rank today.",
+        ]),
+
+    # ── 18. Two runs, as speedrun splits ──────────────────────────────────
+    'splits': dict(
+        n=18, title='Two runs', mood='pop', prices=[],
+        lines=[
+            "Do you play League of Legends, Valorant, or any other ranked game?",
+            "Two runs at exactly the same rank.",
+            "Yours: three hundred hours, four hundred games, zero divisions.",
+            "Ours: about a day.",
+            "Same account. A verified booster, on a VPN in your own region.",
+            "Duo beside them, or close the laptop and sleep through it.",
+            "Either way, you watch it live from your phone.",
+            "eSports Boost. Your evenings back, and the rank with them.",
+            "Click the link below and get your desired rank today.",
+        ]),
+
+    # ── 19. A minimap ─────────────────────────────────────────────────────
+    'minimap': dict(
+        n=19, title='Look where your team is', mood='electro', prices=[],
+        lines=[
+            "Do you play League of Legends, Valorant, or any other ranked game?",
+            "Look at where your team is.",
+            "Three of them in one lane. Nobody on the objective. Nobody answering.",
+            "You can play that game perfectly and still lose it.",
+            "At eSports Boost you stop depending on them.",
+            "A Master player duos with you, or climbs it solo while you sleep.",
+            "And the climb is live on your phone whenever you open it.",
+            "eSports Boost. Stop carrying people who never carry you.",
+            "Click the link below and get your desired rank today.",
+        ]),
+
+    # ── 20. A loadout of what the season bought ───────────────────────────
+    'loadout': dict(
+        n=20, title='Your build this season', mood='electro', prices=[],
+        lines=[
+            "Do you play League of Legends, Valorant, or any other ranked game?",
+            "Here is your build for the season.",
+            "Three hundred hours. Four hundred games. Zero divisions.",
+            "That is what you bought with your year.",
+            "This is the same rank, built a different way.",
+            "One verified booster, about a day, and your name never shows.",
+            "And you watch every game of it live, from your phone.",
+            "eSports Boost.",
+            "Click the link below and get your desired rank today.",
+        ]),
+
+    # ── 21. A rank badge that refuses to move ─────────────────────────────
+    'stuck': dict(
+        n=21, title='The number that will not move', mood='electro', prices=[],
+        lines=[
+            "Do you play League of Legends, Valorant, or any other ranked game?",
+            "And this number has not moved since March.",
+            "Not because you are bad. Because four strangers decide it every game.",
+            "Three hundred hours against a coin flip.",
+            "At eSports Boost the number moves.",
+            "A Master player on your account, on a VPN in your region, in your normal hours.",
+            "And you watch it move, live, from your phone.",
+            "eSports Boost. Money back until a booster takes it.",
+            "Click the link below and get your desired rank today.",
+        ]),
+
+    # ── 22. A tilt meter ──────────────────────────────────────────────────
+    'tilt': dict(
+        n=22, title='Tilt', mood='electro', prices=[],
+        lines=[
+            "Do you play League of Legends, Valorant, or any other ranked game?",
+            "Then you know this feeling.",
+            "Minute four. Somebody flames the jungler and stops playing.",
+            "You are not tilted because you lost. You are tilted because you never had a say.",
+            "At eSports Boost you get the rank without the evenings.",
+            "A verified booster climbs it, or duos beside you. Your account either way.",
+            "And you watch it live from your phone instead of living it.",
+            "eSports Boost.",
+            "Click the link below and get your desired rank today.",
+        ]),
+
+    # ── 23. The dodge loop ────────────────────────────────────────────────
+    'queue': dict(
+        n=23, title='Searching, found, dodged', mood='pop', prices=[],
+        lines=[
+            "Do you play League of Legends, Valorant, or any other ranked game?",
+            "Searching. Found. Dodged.",
+            "Searching. Found. Dodged. Six minutes, and no game.",
+            "And when one finally starts, it is over by minute four.",
+            "At eSports Boost somebody else sits in that queue.",
+            "A Master player on your account, in your region, in your normal hours.",
+            "You get a notification when it is done, and you can watch every game live.",
+            "eSports Boost. Pick your rank, we climb it.",
+            "Click the link below and get your desired rank today.",
+        ]),
+
+    # ── 24. A replay scrubber ─────────────────────────────────────────────
+    'replay': dict(
+        n=24, title='Scrub it back', mood='calm', prices=[],
+        lines=[
+            "Do you play League of Legends, Valorant, or any other ranked game?",
+            "Scrub back through last night.",
+            "Minute four, he walks away from the keyboard. Minute twenty, surrender vote.",
+            "You can watch that back a hundred times. It ends the same way.",
+            "So stop being in it.",
+            "A verified booster plays the climb, and you watch it live from your phone.",
+            "Or duo beside them. Same account, your hands on the keyboard.",
+            "eSports Boost.",
+            "Click the link below and get your desired rank today.",
+        ]),
+
+    # ── 25. Two versions of one night, side by side ───────────────────────
+    'split-night': dict(
+        n=25, title='Two versions of tonight', mood='calm', prices=[],
+        lines=[
+            "Do you play League of Legends, Valorant, or any other ranked game?",
+            "Here are two versions of tonight.",
+            "On the left, you. Four games, three losses, bed at two.",
+            "On the right, you asleep, and the rank going up anyway.",
+            "A verified booster on your account, on a VPN in your own region.",
+            "Wake up at two in the morning and you can watch them play, live.",
+            "Wake up properly, and you are the rank you were grinding for.",
+            "eSports Boost.",
+            "Click the link below and get your desired rank today.",
+        ]),
+
+    # ── 26. Achievement toasts ────────────────────────────────────────────
+    'unlocked': dict(
+        n=26, title='What you unlocked', mood='pop', prices=[],
+        lines=[
+            "Do you play League of Legends, Valorant, or any other ranked game?",
+            "Let us run through what you unlocked this season.",
+            "Four hundred games played. Three hundred hours. Zero divisions.",
+            "Nothing at all for the hours. That is the whole problem.",
+            "At eSports Boost the rank is the thing you buy, not the thing you hope for.",
+            "Verified booster, your account, about a day.",
+            "Watch the whole climb live from your phone, and pause it whenever you like.",
+            "eSports Boost.",
+            "Click the link below and get your desired rank today.",
+        ]),
+
+    # ── 27. A skill tree with one locked node ─────────────────────────────
+    'skill-tree': dict(
+        n=27, title='The last node', mood='electro', prices=[],
+        lines=[
+            "Do you play League of Legends, Valorant, or any other ranked game?",
+            "You have maxed everything.",
+            "Mechanics. Macro. Reviewing your own games. Patch notes at two in the morning.",
+            "And the one node that still will not unlock is the only one you wanted.",
+            "At eSports Boost that one is unlocked for you.",
+            "A Master player takes the climb, or duos beside you.",
+            "Live on your phone, every game, while it happens.",
+            "eSports Boost. Pick your rank, we climb it.",
+            "Click the link below and get your desired rank today.",
+        ]),
+
+    # ── 28. The chat flood ────────────────────────────────────────────────
+    'chat': dict(
+        n=28, title='Mute all', mood='electro', prices=[],
+        lines=[
+            "Do you play League of Legends, Valorant, or any other ranked game?",
+            "Then you have read this chat.",
+            "Minute two, blaming. Minute four, afk. Minute twenty, surrender.",
+            "Four strangers a game, three hundred hours a season, the same rank.",
+            "At eSports Boost you mute the whole thing.",
+            "A verified booster climbs it while you sleep, or duos beside you.",
+            "And you watch it live from your phone, without reading a word of that.",
+            "eSports Boost.",
+            "Click the link below and get your desired rank today.",
+        ]),
+
+    # ── 29. A till receipt for the season ─────────────────────────────────
+    'receipt': dict(
+        n=29, title='The bill for last season', mood='calm', prices=[],
+        lines=[
+            "Do you play League of Legends, Valorant, or any other ranked game?",
+            "Here is the bill for last season.",
+            "Three hundred hours. Four hundred games. Twenty-eight nights.",
+            "Total: nothing. The same rank you started on.",
+            "At eSports Boost you pay once and the rank arrives.",
+            "Money back until a booster takes it, and your name never shows.",
+            "And you watch the climb live from your phone.",
+            "eSports Boost.",
+            "Click the link below and get your desired rank today.",
+        ]),
+
+    # ── 30. You against the player who would do it for you ────────────────
+    'versus': dict(
+        n=30, title='Same lobby, different player', mood='electro', prices=[],
+        lines=[
+            "Do you play League of Legends, Valorant, or any other ranked game?",
+            "You, against the player who would do it for you.",
+            "Same champion. Same patch. Same lobby.",
+            "The difference is years of games and a Master rank.",
+            "At eSports Boost you can simply put them on your account.",
+            "Or keep your hands on the keyboard and duo with them.",
+            "And watch every game of it live, from your phone.",
+            "eSports Boost.",
+            "Click the link below and get your desired rank today.",
+        ]),
+
+    # ── 31. One night on a clock face ─────────────────────────────────────
+    'one-night': dict(
+        n=31, title='One night', mood='calm', prices=[],
+        lines=[
+            "Do you play League of Legends, Valorant, or any other ranked game?",
+            "Watch one night go past.",
+            "Eleven. Midnight. One. Four games, three of them lost.",
+            "Now watch the same night with somebody else playing it.",
+            "A verified booster on your account, on a VPN in your region.",
+            "Open your phone at any point, and the game is right there, live.",
+            "Morning comes, and the rank moved.",
+            "eSports Boost.",
+            "Click the link below and get your desired rank today.",
+        ]),
+
+    # ── 32. The screen share, as the whole film ───────────────────────────
+    'handheld': dict(
+        n=32, title='This is their screen', mood='pop', prices=[],
+        lines=[
+            "Do you play League of Legends, Valorant, or any other ranked game?",
+            "Here is the part people do not believe.",
+            "Your booster is playing your account right now.",
+            "And this is their screen, on your phone, live.",
+            "Every game. Every rank up. While you are on the bus.",
+            "Pause it whenever you want. Your name never shows.",
+            "Or duo beside them instead, if you would rather play.",
+            "eSports Boost. Money back until a booster takes it.",
+            "Click the link below and get your desired rank today.",
+        ]),
+
+    # ── 33. Three taps ────────────────────────────────────────────────────
+    'three-taps': dict(
+        n=33, title='Three taps', mood='pop', prices=[],
+        lines=[
+            "Do you play League of Legends, Valorant, or any other ranked game?",
+            "This takes three taps.",
+            "One. Where you are now.",
+            "Two. Where you want to be.",
+            "Three. Pay, and a verified booster takes it.",
+            "Then watch the climb live from your phone, and pause it whenever you like.",
+            "Your account, your region, your normal hours, and your name hidden.",
+            "eSports Boost. Pick your rank, we climb it.",
+            "Click the link below and get your desired rank today.",
+        ]),
 }

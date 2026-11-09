@@ -1,0 +1,375 @@
+<!doctype html>
+<html lang="en" data-resolution="portrait">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1080, height=1920" />
+    <!-- eSports Boost film "Nine other people" (batch 3, the HUD batch). Timing: assets/timing.js,
+         written by ../build_film.py — never edit it by hand.
+         THE PLACE: a ranked loading screen, ten slots deep. The film moves: the lobby loads
+         -> one of them is already typing -> the season's ledger, the division refusing to move
+         -> a cut -> the SAME lobby, loading without you, a booster on your slot -> the screen share.
+         THE KIT: assets/fx.css + assets/fx.js hold this batch's whole motion vocabulary and are
+         re-copied from _template on every build. Read fx.js's header before editing: no gsap
+         .call() and no textContent (the renderer SEEKS frame by frame, so a value written by a
+         callback is a value the frame does not have), no Math.random() (a render must be
+         reproducible), and CSS owns every resting state while the tween owns only the move.
+         NO REAL GAME FOOTAGE: publisher gameplay in a paid ad for a service that breaks their
+         terms is infringement and risks the ad account. Every pixel here is drawn.
+         SAFE ZONE (Reels/Meta): anything that must be read lives between y=180 and y=1550.
+         ⚠ AND IT IS A BAND TO FILL, NOT A CEILING TO STAY UNDER. The first cut of this
+         batch composed everything between y=430 and y=800 and left the bottom 60% of a
+         1920-tall frame empty — which on a phone reads as a slide with a caption, not as
+         a game. The hook owns 200-420; the scene owns 380-1500 and should reach both
+         ends of it. The close is the one fixed block: lockup 690, button 1110, chevrons
+         1390, because every film in the campaign has to end on the same geometry. -->
+    <script src="assets/vendor/gsap.min.js"></script>
+    <script src="assets/timing.js"></script>
+    <script src="assets/fx.js"></script>
+    <script>
+      window.__hf = window.__hf || {};
+      window.__hf.buildReady = window.__hf.buildReady || {};
+      const norm = (s) => s.toLowerCase().replace(/[^\p{L}\p{N}']/gu, "");
+      window.W = (w, after = 0, end = false) => {
+        for (const x of VO.words) if (x.s >= after - 1e-6 && norm(x.w) === w) return end ? x.e : x.s;
+        throw new Error("word not found: " + w);
+      };
+    </script>
+    <link rel="stylesheet" href="assets/fx.css" />
+    <style>
+      @font-face { font-family: "Inter"; src: url("assets/fonts/inter-400-latin.woff2") format("woff2"); font-weight: 400; font-display: block; }
+      @font-face { font-family: "Inter"; src: url("assets/fonts/inter-500-latin.woff2") format("woff2"); font-weight: 500; font-display: block; }
+      @font-face { font-family: "Inter"; src: url("assets/fonts/inter-600-latin.woff2") format("woff2"); font-weight: 600; font-display: block; }
+      @font-face { font-family: "Inter"; src: url("assets/fonts/inter-700-latin.woff2") format("woff2"); font-weight: 700; font-display: block; }
+      :root {
+        --bg: #06060a; --panel: #0e0e16; --panel2: #13131d; --hair: #262632;
+        --ink: #f4f1ec; --muted: #a8a5b2; --dim: #8b8b99;
+        --ember: #ff4a1f; --ember-lit: #ff6a3d; --amber: #ffb84c;
+        --green: #34c77b; --red: #e0574f;
+        --grad-h: linear-gradient(90deg, #ff6a3d 0%, #ff4a1f 100%);
+        /* Rank colours — the SAME table the site draws its marks from (D.tier_color). */
+        --iron: #8e8f94; --bronze: #b1764c; --silver: #a3adb8; --gold: #e0ac3e;
+        --plat: #4fb0aa; --emerald: #3fa06c; --diamond: #5f93de; --master: #a56fd0;
+      }
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { width: 1080px; height: 1920px; overflow: hidden; background: var(--bg); }
+      #root { position: relative; width: 1080px; height: 1920px; overflow: hidden;
+              font-family: "Inter", sans-serif; color: var(--ink); }
+      .layer { position: absolute; inset: 0; }
+      .abs { position: absolute; }
+      /* What FX.shake moves — never #root, because the close and the overlays must not
+         move with it.
+         ⚠ THE z-index IS LOAD-BEARING AND THE REASON IS NOT OBVIOUS. The moment
+         FX.shake puts a transform on #stage it becomes a STACKING CONTEXT, so its
+         children's z-indices stop competing in the root context and become local to
+         it — and #stage itself, at z-index auto, drops below .fx-vig. GSAP then leaves
+         `transform: translate(0px,0px)` behind on reset, so the demotion is permanent
+         from the first shake onward: every HUD label rendered through the vignette from
+         that frame on, which is five text_occluded errors that appear only AFTER a
+         shake and look like a vignette bug. An explicit z-index pins the order whether
+         or not a transform is live. */
+      #stage { position: absolute; inset: 0; z-index: 5; }
+
+      /* The hook. Line 1 is VISIBLE AT FRAME 0 and only settles, because frame 0 is the
+         social thumbnail: a masked rise starting at 0.1 leaves the thumbnail blank. */
+      #title { left: 60px; top: 206px; width: 960px; text-align: center; z-index: 30; }
+      #t1 { font-size: 54px; font-weight: 600; color: var(--ink); }
+      #t2 { font-size: 66px; font-weight: 700; color: var(--ember); margin-top: 4px; letter-spacing: .01em; }
+      #t3 { font-size: 42px; font-weight: 500; color: var(--muted); margin-top: 8px; }
+
+      /* The close, identical across the batch so the twenty read as one campaign. */
+      #endLogo { left: 0; right: 0; top: 690px; text-align: center; z-index: 50; opacity: 0; }
+      #lockup { display: inline-flex; align-items: center; gap: 22px; }
+      #shard { width: 46px; height: 102px; flex: none; background: linear-gradient(#ffb046, #ff3d0f);
+               clip-path: polygon(0 0, 100% 18%, 62% 100%, 18% 62%); }
+      #wordmark { font-size: 78px; font-weight: 700; letter-spacing: .02em; text-transform: uppercase; color: #f2efec; }
+      #wordmark b { font-weight: 700; color: #ff5a1f; }
+      .logo-sub { display: inline-flex; margin-top: 16px; font-size: 30px; font-weight: 600;
+                  letter-spacing: .15em; color: var(--muted); }
+      #cta { left: 120px; top: 1110px; width: 840px; height: 140px; z-index: 50; opacity: 0; }
+      .btn { position: relative; width: 100%; height: 100%; border-radius: 70px; background: var(--grad-h);
+        overflow: hidden; color: #06060a; font-size: 46px; font-weight: 700; display: flex;
+        align-items: center; justify-content: center; box-shadow: 0 20px 44px rgba(255,74,31,.38); }
+      #ctaShine { position: absolute; top: -30%; left: 0; width: 150px; height: 160%;
+        background: linear-gradient(90deg, rgba(255,255,255,0), rgba(255,255,255,.55), rgba(255,255,255,0)); }
+      #endNote { left: 0; right: 0; top: 1286px; text-align: center; z-index: 50; opacity: 0; }
+      #enSub { font-size: 30px; font-weight: 600; color: var(--dim); }
+      #chev { left: 490px; top: 1390px; width: 100px; height: 90px; z-index: 50; opacity: 0; }
+
+
+      #lobby { left: 70px; top: 440px; width: 940px; z-index: 10;
+               display: grid; grid-template-columns: 1fr 1fr; gap: 14px 22px; }
+      .slot { position: relative; display: flex; align-items: center; gap: 16px; opacity: 0;
+              background: var(--panel); border: 2px solid var(--hair); border-radius: 22px;
+              padding: 14px 18px; height: 100px; }
+      .slot .av { width: 62px; height: 62px; border-radius: 14px; flex: none;
+                  background: #1d1d2a; border: 2px solid #2d2d3c; }
+      .slot .col { flex: 1; min-width: 0; }
+      .slot .nm { font-size: 30px; font-weight: 600; color: var(--muted);
+                  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .slot .fx-bar { height: 12px; margin-top: 12px; border-width: 0; background: #1b1b26; }
+      #sYou { border-color: rgba(255,74,31,.5); background: rgba(30,16,12,.86); }
+      #sYou .nm { color: var(--ink); font-weight: 700; }
+      #sYou .av { border-color: rgba(255,74,31,.7); background: rgba(255,74,31,.14); }
+      /* The one who is already typing. A whole second state of the row, shipped in the
+         DOM and opacity-flipped, because a row rewritten by script is a row the
+         rendered frame does not have. */
+      #sTypeState { position: absolute; inset: 0; border-radius: 22px; opacity: 0;
+                    background: rgba(52,18,14,.96); border: 2px solid rgba(224,87,79,.62);
+                    display: flex; align-items: center; gap: 16px; padding: 14px 18px; }
+      #sTypeState .av { background: rgba(224,87,79,.18); border-color: rgba(224,87,79,.5); }
+      #sTypeState .nm { color: #ffd9d3; font-weight: 700; }
+      #sTypeState .dots { font-size: 32px; font-weight: 700; color: #ffd9d3; letter-spacing: .1em; }
+      /* The booster who takes the slot after the cut. Same technique. */
+      #sBoostState { position: absolute; inset: 0; border-radius: 22px; opacity: 0;
+                     background: rgba(22,16,30,.96); border: 2px solid rgba(165,111,208,.7);
+                     display: flex; align-items: center; gap: 16px; padding: 14px 18px; }
+      #sBoostState .av { background: rgba(165,111,208,.18); border-color: rgba(165,111,208,.6); }
+      #sBoostState .nm { color: var(--ink); font-weight: 700; }
+      #sBoostState .rk { font-size: 28px; font-weight: 700; color: var(--master); }
+      #sBoostState .fx-bar { height: 12px; margin-top: 12px; border-width: 0; background: #1b1b26; }
+
+      #ledger { left: 70px; top: 1056px; width: 940px; z-index: 11; opacity: 0;
+                display: flex; align-items: center; gap: 28px; }
+      #lLeft { flex: 1; }
+      #lFig { font-size: 150px; font-weight: 700; line-height: .88; letter-spacing: -.055em;
+              color: var(--ink); display: inline-flex; }
+      #lSub { margin-top: 4px; font-size: 34px; font-weight: 600; color: var(--muted); }
+      #rank { position: relative; width: 390px; flex: none; opacity: 0; text-align: center;
+              background: var(--panel); border: 2px solid var(--hair); border-radius: 34px; padding: 24px 16px; }
+      #mosh1, #mosh2 { position: absolute; inset: 0; border-radius: 34px; overflow: hidden;
+                       background: var(--panel); }
+      #rkName { position: relative; z-index: 1; font-size: 66px; font-weight: 700;
+                color: var(--gold); display: inline-block; }
+      #rkNote { position: relative; z-index: 1; margin-top: 8px; font-size: 29px; font-weight: 700;
+                letter-spacing: .13em; text-transform: uppercase; color: var(--red); }
+
+      /* After the cut: what the booster works under. */
+      #ticks { left: 110px; top: 1070px; width: 860px; z-index: 12; }
+      .tick { display: flex; align-items: center; gap: 18px; font-size: 36px; font-weight: 600;
+              color: var(--muted); margin-top: 20px; opacity: 0; }
+      .tick b { width: 42px; height: 42px; border-radius: 50%; flex: none; display: flex;
+                align-items: center; justify-content: center; font-size: 25px; font-weight: 700;
+                color: #06060a; background: var(--green); }
+      #speed { z-index: 20; }
+
+      /* The screen share — the close of every film in this batch. */
+      #phone { left: 258px; top: 448px; width: 564px; z-index: 14; opacity: 0; }
+      #handset { position: relative; border-radius: 58px; background: #0b0b12; border: 6px solid #2b2b38;
+                 padding: 24px 18px; box-shadow: 0 30px 70px rgba(0,0,0,.6); }
+      #notch { width: 140px; height: 12px; border-radius: 999px; background: #22222e; margin: 0 auto 18px; }
+      #screen { border-radius: 34px; border: 2px solid #23232f; padding: 22px 20px 24px;
+                background: linear-gradient(180deg, #141420, #0d0d15); }
+      #view { margin-top: 18px; height: 430px; border-radius: 22px; border: 2px solid #23232f;
+              position: relative; overflow: hidden;
+              background: radial-gradient(300px 190px at 38% 30%, rgba(165,111,208,.28), transparent 70%),
+                          linear-gradient(180deg, #16161f, #101018); }
+      #view .mini { position: absolute; right: 14px; bottom: 14px; width: 86px; height: 86px;
+                    border-radius: 12px; border: 2px solid rgba(255,255,255,.14);
+                    background: rgba(255,255,255,.05); }
+      #view .lpbar { position: absolute; left: 18px; right: 120px; bottom: 22px; }
+      #pName { margin-top: 18px; font-size: 36px; font-weight: 700; color: var(--master); }
+      #pLine { margin-top: 7px; font-size: 31px; font-weight: 600; color: var(--dim);
+               font-variant-numeric: tabular-nums; }
+      #pLabel { left: 70px; top: 1234px; width: 940px; text-align: center; z-index: 14; opacity: 0;
+                font-size: 50px; font-weight: 700; }
+      #pLabel i { font-style: normal; color: var(--green); }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="35.64" data-film data-width="1080" data-height="1920">
+      <div id="stage">
+        <div class="fx-bloom" data-layout-ignore></div>
+        <div id="speed" class="fx-speed" data-fx-speed="26" data-layout-ignore></div>
+
+        <!-- Ten slots. Yours first, then nine strangers; the one who is already typing and
+             the booster who later takes that slot both ship as whole alternate rows. -->
+        <div id="lobby" class="abs">
+          <div id="sYou" class="slot"><span class="av"></span><span class="col"><span class="nm">YOU</span><span class="fx-bar"><span class="fill" id="bYou"></span></span></span>
+            <span id="sBoostState"><span class="av"></span><span class="col"><span class="nm">vantaa</span><span class="fx-bar"><span class="fill green" id="bBoost"></span></span></span><span class="rk">Master</span></span>
+          </div>
+          <div id="s2" class="slot"><span class="av"></span><span class="col"><span class="nm">silentcarry</span><span class="fx-bar"><span class="fill" id="b2"></span></span></span></div>
+          <div id="s3" class="slot"><span class="av"></span><span class="col"><span class="nm">oso</span><span class="fx-bar"><span class="fill" id="b3"></span></span></span></div>
+          <div id="s4" class="slot"><span class="av"></span><span class="col"><span class="nm">kaizen</span><span class="fx-bar"><span class="fill" id="b4"></span></span></span></div>
+          <div id="s5" class="slot"><span class="av"></span><span class="col"><span class="nm">dravenkin</span><span class="fx-bar"><span class="fill" id="b5"></span></span></span><span id="sTypeState"><span class="av"></span><span class="col"><span class="nm">dravenkin</span></span><span class="dots">typing&hellip;</span></span></div>
+          <div id="s6" class="slot"><span class="av"></span><span class="col"><span class="nm">mirael</span><span class="fx-bar"><span class="fill" id="b6"></span></span></span></div>
+          <div id="s7" class="slot"><span class="av"></span><span class="col"><span class="nm">nocturnax</span><span class="fx-bar"><span class="fill" id="b7"></span></span></span></div>
+          <div id="s8" class="slot"><span class="av"></span><span class="col"><span class="nm">tenk</span><span class="fx-bar"><span class="fill" id="b8"></span></span></span></div>
+          <div id="s9" class="slot"><span class="av"></span><span class="col"><span class="nm">yuuzen</span><span class="fx-bar"><span class="fill" id="b9"></span></span></span></div>
+          <div id="s10" class="slot"><span class="av"></span><span class="col"><span class="nm">bramblefox</span><span class="fx-bar"><span class="fill" id="b10"></span></span></span></div>
+        </div>
+
+        <div id="ledger" class="abs">
+          <div id="lLeft">
+            <div id="lFig" class="fx-odo" data-fx-odo="300" data-fx-wraps="2"></div>
+            <div id="lSub">hours of loading screens</div>
+          </div>
+          <div id="rank">
+            <div id="mosh1" class="fx-mosh" data-fx-mosh="7" data-layout-ignore></div>
+            <div id="mosh2" class="fx-mosh" data-fx-mosh="9" data-layout-ignore></div>
+            <div id="rkName" class="fx-rgb" data-fx-rgb>GOLD IV</div>
+            <div id="rkNote">every time</div>
+          </div>
+        </div>
+
+        <div id="ticks" class="abs">
+          <div class="tick" id="k1"><b>&#10003;</b>Your account</div>
+          <div class="tick" id="k2"><b>&#10003;</b>A VPN in your region</div>
+          <div class="tick" id="k3"><b>&#10003;</b>Your normal hours</div>
+        </div>
+
+        <div id="phone" class="abs">
+          <div id="handset">
+            <div id="notch"></div>
+            <div id="screen">
+              <div class="fx-chip live" id="liveChip"><i id="liveDot"></i>LIVE</div>
+              <div id="view">
+                <div class="mini"></div>
+                <div class="fx-bar lpbar"><div class="fill green" id="vFill"></div><div class="gloss"></div></div>
+              </div>
+              <div id="pName">vantaa &middot; Master</div>
+              <div id="pLine">Game 3 &middot; 24 min &middot; +24 LP</div>
+            </div>
+          </div>
+        </div>
+        <div id="pLabel" class="abs">Watch it, <i>live on your phone</i></div>
+        <div id="title" class="abs">
+          <div class="fx-m" data-layout-allow-overflow data-layout-allow-occlusion><div id="t1">Do you play</div></div>
+          <div class="fx-m" data-layout-allow-overflow data-layout-allow-occlusion><div id="t2" class="fx-rgb" data-fx-rgb>LEAGUE &middot; VALORANT</div></div>
+          <div class="fx-m" data-layout-allow-overflow data-layout-allow-occlusion><div id="t3">or any other ranked game?</div></div>
+        </div>
+      </div>
+      <!-- The grade and the hard cuts. Outside #stage on purpose: the stage fades at
+           the close, and the vignette and scan lines belong to the frame, not the scene. -->
+      <div id="flash" class="fx-flash"></div>
+      <!-- The bars rest off-frame (translateY ±100%) and slam in on an impact, which
+           reads to the layout checker as escaping their parent — hence the markers. -->
+      <div id="bars" class="fx-bars"><i data-layout-allow-overflow></i><i data-layout-allow-overflow></i></div>
+      <div class="fx-scan" data-layout-ignore></div>
+      <div class="fx-vig" data-layout-ignore></div>
+      <!-- THE BRAND LOCKUP, redrawn from the site's own header (.hd-brand + .shard in site.css):
+           the ember shard, then "esports" in the text colour and "boost" in the ember, uppercase.
+           The green bird in assets/logo-wide.png is a Google Ads export of an older mark and is
+           NOT what the site shows. -->
+      <div id="endLogo" class="abs">
+        <div id="lockup"><span id="shard"></span><span id="wordmark">esports<b>boost</b></span></div>
+        <div class="fx-m"><div id="endSub" class="logo-sub">PICK YOUR RANK</div></div>
+      </div>
+      <div id="cta" class="abs"><div class="btn"><span>Get my rank</span><div id="ctaShine" data-layout-allow-overflow></div></div></div>
+      <div id="endNote" class="abs"><div id="enSub">Your account, your region, your hours</div></div>
+      <div id="chev" class="abs"><svg id="chevIn" width="100" height="90" viewBox="0 0 60 54"><path d="M14 10l16 13 16-13M14 27l16 13 16-13" stroke="var(--ember)" stroke-width="6" fill="none" stroke-linecap="round" stroke-linejoin="round" /></svg></div>
+
+      <!-- Soundtrack (voice + music + cues), written by ../build_film.py; the duration is copied in. -->
+      <audio id="bande-son" class="clip" data-start="0" data-duration="35.64" data-track-index="9" data-volume="1" src="assets/bande-son.wav"></audio>
+    </div>
+    <script>
+      window.__timelines = window.__timelines || {};
+      /* Expand the kit's [data-fx-*] markers into real DOM, synchronously, before
+         anything measures or renders: a burst assembled later is a burst the first
+         frame does not have, and the layout checker would see an empty box. */
+      FX.build(document);
+      Promise.all(["700 100px Inter", "600 60px Inter", "400 40px Inter"].map((f) => document.fonts.load(f))).then(() => {
+        /* Long headings shrink until they fit on one line (class .fit). */
+        for (const el of document.querySelectorAll(".fit")) {
+          let fs = parseFloat(getComputedStyle(el).fontSize);
+          while (el.scrollWidth > el.clientWidth + 1 && fs > 28) { fs -= 2; el.style.fontSize = fs + "px"; }
+        }
+        const tl = gsap.timeline({ paused: true });
+        const F = FX.bind(tl);
+        const Ls = VO.lines.map((l) => l.start), Le = VO.lines.map((l) => l.end), T = VO.total;
+
+        /* ── the hook, shared by the whole campaign ───────────────────────── */
+        tl.fromTo("#t1", { scale: 1.075 }, { scale: 1, duration: 0.8, ease: "power3.out", immediateRender: true }, 0);
+        F.rise("#t2", W("league") - 0.14, 0.52);
+        F.rgb("#t2", W("valorant") - 0.05, { amp: 22, n: 4, d: 0.52 });
+        F.rise("#t3", W("valorant") + 0.42, 0.5);
+        F.out("#title", Ls[1] - 0.34, { d: 0.42, y: -52 });
+
+        /* Frame 0: the lobby is already there behind the hook, ghosted. */
+        gsap.set("#lobby .slot", { opacity: 0.2 });
+
+        /* ── the lobby loads ──────────────────────────────────────────────── */
+        F.flip("#lobby .slot", W("screen") - 0.2, { d: 0.5, stagger: 0.045, from: -70 });
+        /* Ten load bars creeping at ten different rates — the thing a loading screen
+           actually does while you wait on it. */
+        ["#bYou", "#b2", "#b3", "#b4", "#b5", "#b6", "#b7", "#b8", "#b9", "#b10"].forEach((sel, i) =>
+          F.fill(sel, W("screen") + 0.1 + i * 0.035, 0.55 + 0.045 * ((i * 7) % 9),
+            { d: 2.4 + 0.3 * (i % 4), ease: "power1.out" }));
+
+        /* ── nine other people, and one of them is already typing ─────────── */
+        F.pop("#lobby .slot:not(#sYou)", W("nine") - 0.12, { from: 0.9, back: 1.6, stagger: 0.05, d: 0.34 });
+        /* The row REPLACES itself: its own contents leave BEFORE the typing state
+           arrives, or a sampled frame catches both and reads as a double exposure. */
+        tl.to("#s5 > .av, #s5 > .col", { opacity: 0, duration: 0.16, ease: "power2.in",
+          immediateRender: false }, W("typing") - 0.34);
+        tl.fromTo("#sTypeState", { opacity: 0 }, { opacity: 1, duration: 0.22,
+          ease: "power2.out", immediateRender: false }, W("typing") - 0.16);
+        F.shake("#stage", W("typing") - 0.14, 18, 0.44, 3);
+        F.flash("#flash", W("typing") - 0.14, { peak: 0.26, d: 0.2 });
+
+        /* ── three hundred hours of this, same division ───────────────────── */
+        F.dim("#lobby", W("three") - 0.3, { to: 0.14 });
+        tl.to(["#ledger", "#rank"], { opacity: 1, duration: 0.01, immediateRender: false }, W("three") - 0.28);
+        F.odo("#lFig", W("three") - 0.2, { d: 1.0, stagger: 0.08 });
+        F.up("#lSub", W("hours") - 0.1, { d: 0.42, y: 26 });
+        tl.fromTo("#rank", { opacity: 0, y: 36 }, { opacity: 1, y: 0, duration: 0.46,
+          ease: "power3.out", immediateRender: false }, W("division") - 0.24);
+        F.rgb("#rkName", W("division") + 0.2, { amp: 22, n: 7, d: 1.4 });
+        F.mosh("#mosh1", W("division") + 0.24, { d: 0.42, amp: 84, seed: 31 });
+        F.mosh("#mosh2", W("time") - 0.06, { d: 0.5, amp: 110, seed: 47 });
+        F.shake("#stage", W("time") - 0.06, 12, 0.46, 9);
+
+        /* ── the cut: the next one loads without you ──────────────────────── */
+        F.flash("#flash", W("next") - 0.12, { peak: 0.95, d: 0.26 });
+        F.bars("#bars", W("next") - 0.16, { hold: 0.24 });
+        F.speed("#speed", W("next") - 0.08, { d: 0.6, peak: 0.7 });
+        tl.to(["#ledger", "#rank"], { opacity: 0, duration: 0.14, ease: "none", immediateRender: false },
+          W("next") - 0.1);
+        F.punch("#stage", W("next") - 0.08, { to: 1.1, d: 0.5 });
+        /* The lobby comes back, but YOUR slot is a Master player and the nine fade out
+           of the argument: the loading screen runs without you in it. */
+        tl.to("#lobby", { opacity: 1, duration: 0.3, ease: "power2.out", immediateRender: false }, W("next") + 0.02);
+        tl.to("#lobby .slot:not(#sYou)", { opacity: 0.2, duration: 0.5, ease: "power2.inOut",
+          immediateRender: false }, W("loads") - 0.1);
+        tl.to("#sYou > .av, #sYou > .col", { opacity: 0, duration: 0.16, ease: "power2.in",
+          immediateRender: false }, W("loads") - 0.2);
+        tl.fromTo("#sBoostState", { opacity: 0, x: -30 }, { opacity: 1, x: 0, duration: 0.4,
+          ease: "power3.out", immediateRender: false }, W("loads") - 0.02);
+        F.fill("#bBoost", W("without") - 0.26, 1, { from: 0.1, d: 1.0, ease: "power2.inOut" });
+
+        /* ── what the booster works under ─────────────────────────────────── */
+        F.side("#k1", W("account") - 0.14, { dir: -1, dist: 60, d: 0.42 });
+        F.side("#k2", W("vpn") - 0.14, { dir: -1, dist: 60, d: 0.42 });
+        F.side("#k3", W("normal") - 0.14, { dir: -1, dist: 60, d: 0.42 });
+
+        /* ── the screen share ─────────────────────────────────────────────── */
+        tl.to(["#lobby", "#ticks"], { opacity: 0, y: -200, duration: 0.5, ease: "power2.inOut",
+          immediateRender: false }, W("watch") - 0.3);
+        F.up("#phone", W("watch") - 0.1, { d: 0.56, y: 72, scale: 0.94 });
+        F.pop("#liveChip", W("live") - 0.12, { from: 0.55, back: 2.6 });
+        F.pulse("#liveDot", W("live") - 0.12 + 0.1, { reps: 4, d: 0.42 });
+        F.fill("#vFill", W("live") - 0.12 - 0.1, 0.72, { d: 1.6, ease: "power1.inOut" });
+        F.up("#pLabel", W("every", 25.0) + 0.05, { d: 0.45, y: 24 });
+
+        /* ── the close, shared by the whole campaign ──────────────────────── */
+        const tEnd = Ls[Ls.length - 2], tCta = Ls[Ls.length - 1];
+        tl.to("#stage", { opacity: 0, duration: 0.46, ease: "power2.in", immediateRender: false }, tEnd - 0.26);
+        tl.fromTo("#endLogo", { opacity: 0, scale: 0.88 },
+          { opacity: 1, scale: 1, duration: 0.5, ease: "back.out(1.8)", immediateRender: false }, tEnd);
+        F.rise("#endSub", tEnd + 0.16, 0.44);
+        tl.fromTo("#endNote", { opacity: 0 }, { opacity: 1, duration: 0.45, immediateRender: false }, tEnd + 1.1);
+        tl.fromTo("#cta", { opacity: 0, y: 44, scale: 0.9 },
+          { opacity: 1, y: 0, scale: 1, duration: 0.5, ease: "back.out(1.8)", immediateRender: false }, tCta - 0.28);
+        F.shine("#ctaShine", tCta + 0.55);
+        tl.fromTo("#chev", { opacity: 0 }, { opacity: 1, duration: 0.3, immediateRender: false }, tCta + 0.46);
+        /* The chevrons nod a WHOLE number of times, so the loop ends on the resting
+           state rather than wherever the last frame happens to fall. */
+        tl.fromTo("#chevIn", { y: -6 }, { y: 10, duration: 0.32, ease: "sine.inOut", yoyo: true,
+          repeat: Math.max(1, 2 * Math.floor((T - tCta - 1.0) / 0.64) - 1), immediateRender: false }, tCta + 0.76);
+
+        const film = gsap.timeline({ paused: true });
+        film.add(tl.paused(false).timeScale(VO.speed || 1), 0);
+        window.__timelines["main"] = film;
+      });
+    </script>
+  </body>
+</html>

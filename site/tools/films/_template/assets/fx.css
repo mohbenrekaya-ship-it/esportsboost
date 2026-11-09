@@ -1,0 +1,229 @@
+/* ═══════════════════════════════════════════════════════════════════════════
+   fx.css — THE GAME-FEEL MOTION KIT, shared by every film in batch 3 (14-33).
+   Paired with fx.js. Both are SHARED CODE, not per-film assets: build_film.py's
+   sync_assets() re-copies them from _template/assets on every build, so an edit
+   here reaches all twenty films at once. Everything else in assets/ is copied
+   only when missing.
+
+   WHY THIS EXISTS. Batch 1 was rejected for being "five variations of big type
+   centred on black". Batch 2 answered that with a PLACE per film. Batch 3's note
+   is different again: the places were right and the MOTION was polite — a slide
+   and a fade, over and over, in an ad aimed at people who play twitch games for
+   four hours a night. This file is the vocabulary that makes a frame hit:
+   screen shake, chromatic split, scan bands, hit markers, damage numbers,
+   killfeed slams, odometers, rings, speed lines, crate flares.
+
+   ⚠ NOTHING IN HERE IS REAL GAME FOOTAGE, AND THAT IS NOT A LIMITATION OF THE
+   TOOLING. League and Valorant gameplay is Riot's copyrighted audiovisual work;
+   in a PAID ad for a service that breaks their terms it is infringement, it
+   asserts a partnership that does not exist, and Meta rejects publisher IP
+   without a rights grant — which puts the ad ACCOUNT at risk, not just the
+   asset. It is also the rule the rest of this build already follows: no
+   champion art (dash_mock's champion slots are tiles), no tier emblems
+   (_EMBLEM is a hand-drawn orb), a generic Discord mark, generic card marks.
+   So the game feel is DRAWN. Every pixel here is ours and can be pushed harder
+   than footage, because every frame is under our control.
+
+   ⚠ SEEK-SAFE BY CONSTRUCTION. The renderer SEEKS frame by frame, so a state
+   written by a callback is a state the rendered frame does not have. Everything
+   here animates transform / opacity / clip-path only; the one thing that looks
+   like a counter (.fx-odo) is a column of digits translated into a window, so
+   a seek lands on the right number with no callback at all. No Math.random()
+   either — fx.js seeds from the element index (see rnd()).
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+/* ── full-frame overlays ──────────────────────────────────────────────────── */
+
+/* Scan bands. A CRT line pattern, not a texture file: it costs nothing, scales
+   to any frame, and the whole overlay rides on one translateY so it can crawl. */
+.fx-scan { position: absolute; inset: -100% 0; pointer-events: none; z-index: 40;
+  background: repeating-linear-gradient(180deg, rgba(255,255,255,.035) 0 2px, transparent 2px 5px);
+  mix-blend-mode: screen; opacity: .42; }
+
+/* The grade: a vignette and a warm centre bloom. Two gradients rather than a
+   box-shadow, so it composites over anything and never clips a child. */
+/* ⚠ THE VIGNETTE SITS UNDER THE CONTENT (z-index 1), NOT OVER IT. At z-index 41
+   it was a 62%-black layer across the whole frame, so every HUD label near a
+   left or right edge rendered through it: five text_occluded ERRORS, and the
+   checker was right — that is a real legibility fault, not a false positive.
+   Grading the GROUND gives the same focus-the-centre read with nothing on top
+   of the type. Keep it below the lowest content layer. */
+.fx-vig { position: absolute; inset: 0; pointer-events: none; z-index: 1;
+  background: radial-gradient(118% 88% at 50% 44%, transparent 34%, rgba(0,0,0,.72) 100%); }
+.fx-bloom { position: absolute; inset: 0; pointer-events: none; z-index: 2;
+  background: radial-gradient(760px 620px at 50% 34%, rgba(255,74,31,.18), transparent 72%); }
+
+/* Two frames of white. The hardest cut the kit has; FX.flash drives it. */
+.fx-flash { position: absolute; inset: 0; pointer-events: none; z-index: 45;
+  background: #fff; opacity: 0; }
+.fx-flash.ember { background: linear-gradient(160deg, #ffb046, #ff3d0f); }
+
+/* Letterbox bars that slam shut on an impact and open again. */
+.fx-bars { position: absolute; inset: 0; pointer-events: none; z-index: 44; }
+.fx-bars i { position: absolute; left: 0; right: 0; height: 300px; background: #06060a; display: block; }
+.fx-bars i:first-child { top: 0; transform: translateY(-100%); }
+.fx-bars i:last-child { bottom: 0; transform: translateY(100%); }
+
+/* Speed lines — streaks pointing out of the centre. fx.js spins the wrapper and
+   scales it, which reads as the frame lurching forward. */
+.fx-speed { position: absolute; inset: 0; pointer-events: none; z-index: 38; opacity: 0; }
+.fx-speed i { position: absolute; left: 50%; top: 50%; width: 3px; height: 760px; display: block;
+  background: linear-gradient(180deg, transparent, rgba(255,255,255,.5) 55%, transparent);
+  transform-origin: 50% 0; }
+
+/* ── impact marks ─────────────────────────────────────────────────────────── */
+
+/* The four-corner hit marker. Four bars, not an image, so each leg can fly out
+   on its own vector — which is the half that makes it read as a hit. */
+.fx-hit { position: absolute; width: 180px; height: 180px; pointer-events: none; z-index: 39; opacity: 0; }
+.fx-hit i { position: absolute; width: 56px; height: 7px; background: #fff; display: block;
+  box-shadow: 0 0 14px rgba(255,255,255,.85); }
+.fx-hit i:nth-child(1) { left: 0;    top: 18px;  transform: rotate(45deg); }
+.fx-hit i:nth-child(2) { right: 0;   top: 18px;  transform: rotate(-45deg); }
+.fx-hit i:nth-child(3) { left: 0;    bottom: 18px; transform: rotate(-45deg); }
+.fx-hit i:nth-child(4) { right: 0;   bottom: 18px; transform: rotate(45deg); }
+
+/* A damage number: the thing that tells a player something LANDED. */
+.fx-dmg { position: absolute; font-size: 72px; font-weight: 700; letter-spacing: -.02em;
+  color: #fff; text-shadow: 0 4px 0 rgba(0,0,0,.55), 0 0 26px rgba(255,74,31,.7);
+  pointer-events: none; z-index: 39; opacity: 0; font-variant-numeric: tabular-nums; }
+.fx-dmg.red   { color: #ff7a6a; text-shadow: 0 4px 0 rgba(0,0,0,.6), 0 0 26px rgba(224,87,79,.8); }
+.fx-dmg.green { color: #7ff0b4; text-shadow: 0 4px 0 rgba(0,0,0,.6), 0 0 26px rgba(52,199,123,.8); }
+/* ⚠ .crit IS A SIZE, NOT A COLOUR. It carried gold, which sits after .red/.green in
+   this file and therefore won both — so "-22 LP" off a LOST game rendered as a gold
+   crit number, the colour a game uses for a win. Size and colour are separate
+   classes; .gold is there for the rare figure that really is a prize. */
+.fx-dmg.crit  { font-size: 104px; }
+.fx-dmg.gold  { color: #ffd24c; text-shadow: 0 5px 0 rgba(0,0,0,.6), 0 0 34px rgba(255,184,76,.9); }
+
+/* Rings: the shape every game uses for "this just happened here". */
+.fx-ring { position: absolute; border-radius: 50%; border: 6px solid rgba(255,255,255,.9);
+  pointer-events: none; z-index: 37; opacity: 0; }
+.fx-ring.ember { border-color: rgba(255,106,61,.95); box-shadow: 0 0 60px rgba(255,74,31,.6) inset; }
+.fx-ring.green { border-color: rgba(52,199,123,.95); }
+
+/* Particles. fx.js places each one on a seeded angle (never Math.random). */
+.fx-burst { position: absolute; width: 0; height: 0; pointer-events: none; z-index: 39; }
+.fx-burst i { position: absolute; width: 14px; height: 14px; border-radius: 3px; display: block;
+  background: linear-gradient(160deg, #ffb046, #ff3d0f); opacity: 0; }
+.fx-burst.spark i { width: 7px; height: 26px; border-radius: 999px; background: #fff3d8; }
+.fx-burst.green i { background: linear-gradient(160deg, #7ff0b4, #34c77b); }
+
+/* ── chromatic split ──────────────────────────────────────────────────────── */
+
+/* Three stacked copies of the SAME text, in the three channels, pulled apart and
+   snapped back. The copies ship in the DOM — a glitch assembled by script is a
+   glitch the rendered frame does not have. `aria-hidden` on the two ghosts and
+   data-layout-allow-occlusion on the stack, because the checker is right that
+   three identical strings on top of each other is normally a bug. */
+.fx-rgb { position: relative; display: inline-block; }
+.fx-rgb > span { display: block; }
+.fx-rgb > span.g1, .fx-rgb > span.g2 { position: absolute; left: 0; top: 0; opacity: 0; }
+.fx-rgb > span.g1 { color: #ff2d55; mix-blend-mode: screen; }
+.fx-rgb > span.g2 { color: #00e5ff; mix-blend-mode: screen; }
+
+/* Datamosh bands: slices of a block's GROUND jumping sideways, behind the type.
+   ⚠ z-index 0, and it has to be: the slices inherit the panel's background, so at a
+   high z-index they paint OVER the panel's own text and the card renders empty —
+   which is what happened to the stuck-rank plate, with the glitch working perfectly
+   on top of a word nobody could see. The tear belongs to the ground; the chromatic
+   split (.fx-rgb) is what tears the TYPE. Content over a mosh layer needs its own
+   position + z-index, since a positioned sibling outranks a static one. */
+.fx-mosh { position: absolute; inset: 0; pointer-events: none; z-index: 0; }
+.fx-mosh i { position: absolute; left: 0; right: 0; display: block; background: inherit; opacity: 0; }
+
+/* ── HUD furniture ────────────────────────────────────────────────────────── */
+
+/* A killfeed row: the shape that says "something happened to somebody". */
+.fx-kill { display: flex; align-items: center; gap: 16px; align-self: flex-end;
+  background: rgba(14,14,22,.94); border: 2px solid var(--hair, #262632);
+  border-radius: 14px; padding: 13px 22px; font-size: 32px; font-weight: 600;
+  color: var(--muted, #a8a5b2); white-space: nowrap; opacity: 0; }
+.fx-kill b { color: var(--ink, #f4f1ec); font-weight: 700; }
+.fx-kill.bad  { border-color: rgba(224,87,79,.55); background: rgba(40,14,12,.95); color: #ffd9d3; }
+.fx-kill.good { border-color: rgba(52,199,123,.55); background: rgba(10,34,24,.95); color: #c8f6dd; }
+.fx-kill .ic { width: 34px; height: 34px; border-radius: 8px; flex: none;
+  background: rgba(255,255,255,.1); }
+.fx-kill.bad .ic  { background: rgba(224,87,79,.3); }
+.fx-kill.good .ic { background: rgba(52,199,123,.3); }
+
+/* A progress / LP bar with a fill that can be driven past 100% and burst. */
+/* display:block, because a film that writes this as a <span> inside a flex column
+   gets an INLINE box, where height and overflow do nothing and the bar renders as
+   nothing at all — ten invisible load bars in the loading-screen lobby. */
+.fx-bar { display: block; position: relative; height: 34px; border-radius: 999px; overflow: hidden;
+  background: #16161f; border: 2px solid var(--hair, #262632); }
+.fx-bar .fill { position: absolute; left: 0; top: 0; bottom: 0; width: 100%;
+  transform: scaleX(0); transform-origin: 0 50%;
+  background: linear-gradient(90deg, #ff6a3d, #ff4a1f); }
+.fx-bar .fill.green { background: linear-gradient(90deg, #7ff0b4, #34c77b); }
+.fx-bar .gloss { position: absolute; inset: 0 0 50% 0;
+  background: linear-gradient(180deg, rgba(255,255,255,.22), transparent); }
+.fx-bar .tick { position: absolute; top: 0; bottom: 0; width: 2px; background: rgba(255,255,255,.13); }
+
+/* The odometer. A window over a column of digits; the column is translated so a
+   SEEK lands on the right number — this is the counter that needs no callback. */
+.fx-odo { display: inline-flex; gap: 2px; vertical-align: baseline; }
+.fx-odo .col { position: relative; overflow: hidden; height: 1em; width: .62em; }
+/* ⚠ EVERY descendant is a block, not just the direct child. `.col > span` alone
+   matched the .stack and left the digits INSIDE it inline, so a three-digit
+   odometer laid its thirty cells out sideways and ran ~1900px off the right of
+   the canvas — five layout errors and sixty-nine overflow notices, for a figure
+   that looked almost right on screen because .col clips. */
+.fx-odo .col span { display: block; height: 1em; line-height: 1; text-align: center; }
+.fx-odo .col > .stack { position: absolute; left: 0; right: 0; top: 0; height: auto; }
+
+/* A HUD chip — the small framed label every game HUD is made of. */
+.fx-chip { display: inline-flex; align-items: center; gap: 12px; font-size: 28px; font-weight: 700;
+  letter-spacing: .1em; text-transform: uppercase; color: var(--muted, #a8a5b2);
+  background: rgba(14,14,22,.9); border: 2px solid var(--hair, #262632);
+  border-radius: 999px; padding: 9px 22px; }
+.fx-chip.live { color: #c8f6dd; border-color: rgba(52,199,123,.6); background: rgba(10,34,24,.95); }
+.fx-chip.live i { width: 13px; height: 13px; border-radius: 50%; background: #34c77b; display: block; }
+.fx-chip.hot  { color: #ffd9d3; border-color: rgba(224,87,79,.6); background: rgba(40,14,12,.95); }
+
+/* A combo / streak counter: big, tilted, and it only ever grows. */
+.fx-combo { font-size: 128px; font-weight: 700; line-height: .9; letter-spacing: -.04em;
+  color: #fff; text-shadow: 0 0 44px rgba(255,74,31,.6); font-variant-numeric: tabular-nums; }
+.fx-combo small { display: block; font-size: 30px; font-weight: 700; letter-spacing: .18em;
+  color: var(--ember, #ff4a1f); text-shadow: none; }
+
+/* A crate: the box a rank comes out of. Lid and body are separate so the lid
+   can fly; the flare behind it is what sells the open. */
+.fx-crate { position: relative; }
+.fx-crate .body, .fx-crate .lid { border-radius: 22px; border: 4px solid #2d2d3c;
+  background: linear-gradient(180deg, #1b1b27, #101019); }
+.fx-crate .flare { position: absolute; left: 50%; top: 50%; width: 900px; height: 900px;
+  margin: -450px 0 0 -450px; border-radius: 50%; opacity: 0;
+  background: radial-gradient(circle, rgba(255,210,120,.95) 0%, rgba(255,106,61,.5) 28%, transparent 62%); }
+
+/* A rank plate, tinted off --tier by whatever film mounts it, so a Gold here is
+   the same Gold the site's marks, the live feed and the checkout row draw. */
+.fx-plate { display: inline-flex; flex-direction: column; align-items: center; gap: 14px; }
+.fx-plate .mark { width: 150px; height: 150px; border-radius: 34px; display: flex;
+  align-items: center; justify-content: center; font-size: 62px; font-weight: 700;
+  color: var(--tier, #e0ac3e); border: 4px solid var(--tier, #e0ac3e);
+  background: color-mix(in srgb, var(--tier, #e0ac3e) 16%, #0b0b12);
+  box-shadow: 0 0 50px color-mix(in srgb, var(--tier, #e0ac3e) 34%, transparent); }
+.fx-plate .nm { font-size: 46px; font-weight: 700; color: var(--tier, #e0ac3e); }
+
+/* ── type ─────────────────────────────────────────────────────────────────── */
+
+/* A word that arrives one glyph at a time, by clip-path — so it is seek-safe and
+   needs no per-letter DOM. */
+.fx-type { clip-path: inset(0 100% 0 0); }
+
+/* The masked window every line in these films rises into. Identical to .m in
+   batch 2; kept here so a film can use the kit without copying that rule. */
+.fx-m { overflow: hidden; padding: 16px 0 8px; margin: -16px 0 -8px; }
+
+/* Outlined display type — the "stat" face, for a figure that has to read as a
+   number on a HUD rather than as a sentence. */
+.fx-stat { font-size: 150px; font-weight: 700; line-height: .92; letter-spacing: -.045em;
+  font-variant-numeric: tabular-nums; }
+.fx-ghost { color: transparent; -webkit-text-stroke: 3px rgba(255,255,255,.17); }
+
+/* A strike-through that draws itself across a line. */
+.fx-strike { position: relative; }
+.fx-strike .ln { position: absolute; left: -8px; right: -8px; top: 52%; height: 6px;
+  border-radius: 3px; background: var(--red, #e0574f); transform: scaleX(0); transform-origin: 0 50%; }
