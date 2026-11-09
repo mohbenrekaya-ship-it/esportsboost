@@ -28,6 +28,9 @@ and optionally, to replace the defaults below:
     CLOSE_SCORE how the close assembles
     OVERLAYS    full-frame layers (the flash and the letterbox bars by default)
     HEAD        extra tags in <head> — an SVG filter bank, a shader, an import map
+    TAIL        markup/scripts after the close — a <canvas>, say
+    MODULE      an ES module written to <film>/assets/scene3d.js and referenced from
+                the page; use it for a Three.js scene rather than inlining one
 
 ⚠ RUN build_film.py FIRST. A score hangs on W("word") and Ls[i], which come from
 assets/timing.js; the duration written into #root and the <audio> is read from it
@@ -103,7 +106,7 @@ PAGE = '''%(head)s
       </div>
 %(overlays)s
 %(close)s
-
+%(tail)s
       <!-- Soundtrack (voice + music + cues), written by ../build_film.py. -->
       <audio id="bande-son" class="clip" data-start="0" data-duration="%(total)s" data-track-index="9" data-volume="1" src="assets/bande-son.wav"></audio>
     </div>
@@ -176,12 +179,20 @@ def one(name):
         hook=g('HOOK', DEFAULT_HOOK).rstrip('\n'),
         overlays=g('OVERLAYS', DEFAULT_OVERLAYS).rstrip('\n'),
         close=close.rstrip('\n'),
+        tail=g('TAIL', ''),
         total=total,
         fonts=json.dumps(g('FONTS', DEFAULT_FONTS)),
         hook_score=g('HOOK_SCORE', DEFAULT_HOOK_SCORE).rstrip('\n'),
         score=P.SCORE.rstrip('\n'),
         close_score=g('CLOSE_SCORE', DEFAULT_CLOSE_SCORE).rstrip('\n'),
     )
+    mod = g('MODULE', '')
+    if mod:
+        ap = os.path.join(proj, 'assets')
+        os.makedirs(ap, exist_ok=True)
+        with open(os.path.join(ap, 'scene3d.js'), 'w', encoding='utf-8') as f:
+            f.write(mod.lstrip('\n'))
+
     with open(os.path.join(proj, 'index.html'), 'w', encoding='utf-8') as f:
         f.write(html)
     print('%-12s -> %s/index.html  (%s s, %d lines)' % (name, name, total, html.count('\n') + 1))

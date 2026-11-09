@@ -3,26 +3,30 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=1080, height=1920" />
-    <!-- eSports Boost film "What comes out of the box" (batch 3, the HUD batch). Timing: assets/timing.js,
-         written by ../build_film.py — never edit it by hand.
-         THE PLACE: the box a season ends in. The film moves: the crate lands -> it opens on
-         the SAME rank you had last year -> the lid comes back on -> it opens again, properly, with
-         a flare and a burst, on the rank you were going for -> the terms -> the screen share.
-         One crate, reused: the lid returning is a tween, so a seek backwards puts it back.
-         THE KIT: assets/fx.css + assets/fx.js hold this batch's whole motion vocabulary and are
-         re-copied from _template on every build. Read fx.js's header before editing: no gsap
-         .call() and no textContent (the renderer SEEKS frame by frame, so a value written by a
-         callback is a value the frame does not have), no Math.random() (a render must be
-         reproducible), and CSS owns every resting state while the tween owns only the move.
-         NO REAL GAME FOOTAGE: publisher gameplay in a paid ad for a service that breaks their
-         terms is infringement and risks the ad account. Every pixel here is drawn.
-         SAFE ZONE (Reels/Meta): anything that must be read lives between y=180 and y=1550.
-         ⚠ AND IT IS A BAND TO FILL, NOT A CEILING TO STAY UNDER. The first cut of this
-         batch composed everything between y=430 and y=800 and left the bottom 60% of a
-         1920-tall frame empty — which on a phone reads as a slide with a caption, not as
-         a game. The hook owns 200-420; the scene owns 380-1500 and should reach both
-         ends of it. The close is the one fixed block: lockup 690, button 1110, chevrons
-         1390, because every film in the campaign has to end on the same geometry. -->
+    <!-- eSports Boost film "What comes out of the box" (batch 3). Timing: assets/timing.js (../build_film.py).
+         THE PLACE: deep space with a lit floor. The film moves: the camera drifts onto a
+         sealed monolith -> it cracks open on last year's rank, a dull grey shard that sinks back
+         -> it seals -> it bursts properly, beams out, embers everywhere, and a Diamond crystal
+         rises spinning -> the terms -> the close, with the crystal still turning behind it.
+
+         ⚠ THIS SHELL OWNS NO LOOK. It is the render contract and nothing else: the scripts,
+         a reset, the frame box and #stage. Ground, palette, type, the hook screen and the
+         close all come from the film's own THEME in _batch3/parts/. That split is the whole
+         point of this batch — the first cut shared a palette, a typeface and a hook screen
+         across twenty films, and twenty different PLACES in one visual system read as one
+         video with twenty middles. A part that does not restyle the hook and the close has
+         not changed its style.
+
+         THE KIT: assets/fx.css + fx.js carry the motion vocabulary and are re-copied from
+         _template on every build. Read fx.js's header before editing: no .call() and no
+         textContent (the renderer SEEKS, so a value written by a callback is a value the
+         frame does not have), no Math.random() (a render must be reproducible), and CSS owns
+         every resting state while the tween owns only the move.
+
+         NO REAL GAME FOOTAGE: publisher gameplay in a paid ad for a service that breaks
+         their terms is infringement and risks the ad account. Every pixel here is drawn.
+         SAFE ZONE (Reels/Meta): anything that must be read lives between y=180 and y=1550,
+         and that is a band to FILL, not a ceiling to stay under. -->
     <script src="assets/vendor/gsap.min.js"></script>
     <script src="assets/timing.js"></script>
     <script src="assets/fx.js"></script>
@@ -37,214 +41,123 @@
     </script>
     <link rel="stylesheet" href="assets/fx.css" />
     <style>
+      /* Inter, self-hosted — available to any theme that wants it. The system faces
+         (Impact, DIN Condensed, Didot, Rockwell, Courier New, Chalkduster, SignPainter,
+         Phosphate …) need no @font-face and are used by name. */
       @font-face { font-family: "Inter"; src: url("assets/fonts/inter-400-latin.woff2") format("woff2"); font-weight: 400; font-display: block; }
       @font-face { font-family: "Inter"; src: url("assets/fonts/inter-500-latin.woff2") format("woff2"); font-weight: 500; font-display: block; }
       @font-face { font-family: "Inter"; src: url("assets/fonts/inter-600-latin.woff2") format("woff2"); font-weight: 600; font-display: block; }
       @font-face { font-family: "Inter"; src: url("assets/fonts/inter-700-latin.woff2") format("woff2"); font-weight: 700; font-display: block; }
-      :root {
-        --bg: #06060a; --panel: #0e0e16; --panel2: #13131d; --hair: #262632;
-        --ink: #f4f1ec; --muted: #a8a5b2; --dim: #8b8b99;
-        --ember: #ff4a1f; --ember-lit: #ff6a3d; --amber: #ffb84c;
-        --green: #34c77b; --red: #e0574f;
-        --grad-h: linear-gradient(90deg, #ff6a3d 0%, #ff4a1f 100%);
-        /* Rank colours — the SAME table the site draws its marks from (D.tier_color). */
-        --iron: #8e8f94; --bronze: #b1764c; --silver: #a3adb8; --gold: #e0ac3e;
-        --plat: #4fb0aa; --emerald: #3fa06c; --diamond: #5f93de; --master: #a56fd0;
-      }
       * { margin: 0; padding: 0; box-sizing: border-box; }
-      html, body { width: 1080px; height: 1920px; overflow: hidden; background: var(--bg); }
-      #root { position: relative; width: 1080px; height: 1920px; overflow: hidden;
-              font-family: "Inter", sans-serif; color: var(--ink); }
+      html, body { width: 1080px; height: 1920px; overflow: hidden; }
+      #root { position: relative; width: 1080px; height: 1920px; overflow: hidden; }
       .layer { position: absolute; inset: 0; }
       .abs { position: absolute; }
-      /* What FX.shake moves — never #root, because the close and the overlays must not
-         move with it.
-         ⚠ THE z-index IS LOAD-BEARING AND THE REASON IS NOT OBVIOUS. The moment
-         FX.shake puts a transform on #stage it becomes a STACKING CONTEXT, so its
-         children's z-indices stop competing in the root context and become local to
-         it — and #stage itself, at z-index auto, drops below .fx-vig. GSAP then leaves
-         `transform: translate(0px,0px)` behind on reset, so the demotion is permanent
-         from the first shake onward: every HUD label rendered through the vignette from
-         that frame on, which is five text_occluded errors that appear only AFTER a
-         shake and look like a vignette bug. An explicit z-index pins the order whether
-         or not a transform is live. */
+      /* What FX.shake moves — never #root, so the close and the overlays stay put.
+         ⚠ The z-index is load-bearing: a transform makes #stage a STACKING CONTEXT, and
+         GSAP leaves `translate(0,0)` behind on reset, so without it the whole stage drops
+         under any full-frame overlay permanently from the first shake on. */
       #stage { position: absolute; inset: 0; z-index: 5; }
-      /* The frame's own ember ground, under the grade and under the scene, so it is
-         still lit when #stage has gone and the close is all that is left. */
-      #ground { z-index: 0; }
 
-      /* The hook. Line 1 is VISIBLE AT FRAME 0 and only settles, because frame 0 is the
-         social thumbnail: a masked rise starting at 0.1 leaves the thumbnail blank. */
-      #title { left: 60px; top: 206px; width: 960px; text-align: center; z-index: 30; }
-      #t1 { font-size: 54px; font-weight: 600; color: var(--ink); }
-      #t2 { font-size: 66px; font-weight: 700; color: var(--ember); margin-top: 4px; letter-spacing: .01em; }
-      #t3 { font-size: 42px; font-weight: 500; color: var(--muted); margin-top: 8px; }
 
-      /* The close, identical across the batch so the twenty read as one campaign. */
+      /* ── CINEMATIC 3D. The canvas IS the film; HTML only carries type. ──── */
+      #root { background: #04040a; color: #f4f1ec; font-family: Inter, sans-serif; }
+      #gl { position: absolute; inset: 0; z-index: 0; width: 1080px; height: 1920px; }
+      /* A graded vignette over the render, the way a shot is finished. */
+      #grade { position: absolute; inset: 0; z-index: 3; pointer-events: none;
+               background: radial-gradient(130% 86% at 50% 42%, transparent 42%, rgba(0,0,0,.62) 100%); }
+
+      /* Type sits ON the shot: thin, wide-tracked, nothing boxed. */
+      #title { left: 70px; right: 70px; top: 300px; z-index: 30; text-align: center; }
+      #t1 { font-size: 52px; font-weight: 500; letter-spacing: .02em; color: rgba(244,241,236,.86); }
+      #t2 { font-size: 118px; font-weight: 700; letter-spacing: -.02em; line-height: 1.02;
+            text-transform: uppercase;
+            background: linear-gradient(180deg, #fff 10%, #ffb046 60%, #ff4a1f 100%);
+            -webkit-background-clip: text; background-clip: text; color: transparent; }
+      #t3 { font-size: 42px; font-weight: 500; letter-spacing: .04em; margin-top: 16px;
+            color: rgba(244,241,236,.6); }
+      #title .fx-m { padding: 24px 0 14px; margin: -24px 0 -14px; }
+
+      #cap { left: 70px; right: 70px; top: 1216px; z-index: 30; text-align: center; opacity: 0;
+             font-size: 54px; font-weight: 600; letter-spacing: -.01em; }
+      #cap small { display: block; margin-top: 12px; font-size: 36px; font-weight: 500;
+                   letter-spacing: .03em; color: rgba(244,241,236,.6); }
+      #rank { left: 70px; right: 70px; top: 1134px; z-index: 30; text-align: center; opacity: 0; }
+      #rankN { font-size: 104px; font-weight: 700; letter-spacing: -.02em; color: #bcd8ff; }
+      #rankS { margin-top: 10px; font-size: 38px; font-weight: 600; letter-spacing: .12em;
+               text-transform: uppercase; color: #6ee7a8; }
+      #terms { left: 70px; right: 70px; top: 1382px; z-index: 30; text-align: center; opacity: 0;
+               font-size: 34px; font-weight: 500; letter-spacing: .03em; color: rgba(244,241,236,.66); }
+      #terms i { font-style: normal; color: #ff8a3d; padding: 0 .45em; }
+
+      /* ── the close, floating on the same shot ──────────────────────────── */
       #endLogo { left: 0; right: 0; top: 690px; text-align: center; z-index: 50; opacity: 0; }
       #lockup { display: inline-flex; align-items: center; gap: 22px; }
       #shard { width: 46px; height: 102px; flex: none; background: linear-gradient(#ffb046, #ff3d0f);
                clip-path: polygon(0 0, 100% 18%, 62% 100%, 18% 62%); }
-      #wordmark { font-size: 78px; font-weight: 700; letter-spacing: .02em; text-transform: uppercase; color: #f2efec; }
-      #wordmark b { font-weight: 700; color: #ff5a1f; }
-      .logo-sub { display: inline-flex; margin-top: 16px; font-size: 30px; font-weight: 600;
-                  letter-spacing: .15em; color: var(--muted); }
+      #wordmark { font-size: 78px; font-weight: 700; letter-spacing: .02em; text-transform: uppercase;
+                  color: #f2efec; }
+      #wordmark b { color: #ff5a1f; }
+      #endSub { display: inline-flex; margin-top: 16px; font-size: 30px; font-weight: 600;
+                letter-spacing: .15em; color: rgba(244,241,236,.82); }
       #cta { left: 120px; top: 1110px; width: 840px; height: 140px; z-index: 50; opacity: 0; }
-      .btn { position: relative; width: 100%; height: 100%; border-radius: 70px; background: var(--grad-h);
-        overflow: hidden; color: #06060a; font-size: 46px; font-weight: 700; display: flex;
-        align-items: center; justify-content: center; box-shadow: 0 20px 44px rgba(255,74,31,.38); }
+      .btn { position: relative; width: 100%; height: 100%; border-radius: 70px;
+             background: linear-gradient(90deg, #ff6a3d, #ff4a1f); overflow: hidden; color: #06060a;
+             font-size: 46px; font-weight: 700; display: flex; align-items: center;
+             justify-content: center; box-shadow: 0 20px 60px rgba(255,74,31,.46); }
       #ctaShine { position: absolute; top: -30%; left: 0; width: 150px; height: 160%;
-        background: linear-gradient(90deg, rgba(255,255,255,0), rgba(255,255,255,.55), rgba(255,255,255,0)); }
-      #endNote { left: 0; right: 0; top: 1286px; text-align: center; z-index: 50; opacity: 0; }
-      #enSub { font-size: 30px; font-weight: 600; color: var(--dim); }
-      #chev { left: 490px; top: 1390px; width: 100px; height: 90px; z-index: 50; opacity: 0; }
-
-
-      #crate { left: 330px; top: 520px; width: 420px; height: 330px; z-index: 12; opacity: 0; }
-      #crate .body { position: absolute; left: 0; right: 0; bottom: 0; height: 236px; }
-      #crate .lid { position: absolute; left: -14px; right: -14px; top: 0; height: 86px; }
-      #crate .seam { position: absolute; left: 50%; top: 86px; bottom: 0; width: 5px; margin-left: -2px;
-                     background: linear-gradient(180deg, rgba(255,106,61,.5), rgba(255,74,31,.12)); }
-      #crate .lock { position: absolute; left: 50%; top: 170px; width: 74px; height: 74px;
-                     margin-left: -37px; border-radius: 16px; border: 4px solid rgba(255,106,61,.65);
-                     background: rgba(255,74,31,.12); }
-      #crateBurst { left: 540px; top: 650px; }
-      #crateRing { left: 410px; top: 530px; width: 260px; height: 260px; }
-
-      /* What comes out. Two plates in one slot: last year's, and the one you were
-         going for. They REPLACE each other — a frame that catches both is a double
-         exposure, which is the one thing this reveal cannot afford. */
-      #out { left: 70px; top: 910px; width: 940px; height: 300px; z-index: 13; }
-      .plate { position: absolute; inset: 0; opacity: 0; display: flex; flex-direction: column;
-               align-items: center; justify-content: center; gap: 16px; }
-      .plate .mark { width: 168px; height: 168px; border-radius: 38px; display: flex;
-                     align-items: center; justify-content: center; font-size: 64px; font-weight: 700;
-                     color: var(--tier); border: 5px solid var(--tier);
-                     background: rgba(255,255,255,.04); }
-      .plate .nm { font-size: 62px; font-weight: 700; color: var(--tier); }
-      .plate .note { font-size: 32px; font-weight: 700; letter-spacing: .13em; text-transform: uppercase; }
-      /* The rank colours are the SITE's table (D.tier_color), never a second one. */
-      #outOld { --tier: #e0ac3e; }
-      #outOld .note { color: var(--red); }
-      #outNew { --tier: #5f93de; }
-      #outNew .note { color: var(--green); }
-
-      #terms { left: 70px; top: 1250px; width: 940px; z-index: 13;
-               display: flex; flex-wrap: wrap; gap: 14px; justify-content: center; }
-      #terms .fx-chip { opacity: 0; font-size: 30px; padding: 13px 26px; color: var(--muted); }
-      #speed { z-index: 20; }
-
-      /* The screen share — the close of every film in this batch. */
-      #phone { left: 258px; top: 448px; width: 564px; z-index: 14; opacity: 0; }
-      #handset { position: relative; border-radius: 58px; background: #0b0b12; border: 6px solid #2b2b38;
-                 padding: 24px 18px; box-shadow: 0 30px 70px rgba(0,0,0,.6); }
-      #notch { width: 140px; height: 12px; border-radius: 999px; background: #22222e; margin: 0 auto 18px; }
-      #screen { border-radius: 34px; border: 2px solid #23232f; padding: 22px 20px 24px;
-                background: linear-gradient(180deg, #141420, #0d0d15); }
-      #view { margin-top: 18px; height: 430px; border-radius: 22px; border: 2px solid #23232f;
-              position: relative; overflow: hidden;
-              background: radial-gradient(300px 190px at 38% 30%, rgba(165,111,208,.28), transparent 70%),
-                          linear-gradient(180deg, #16161f, #101018); }
-      #view .mini { position: absolute; right: 14px; bottom: 14px; width: 86px; height: 86px;
-                    border-radius: 12px; border: 2px solid rgba(255,255,255,.14);
-                    background: rgba(255,255,255,.05); }
-      #view .lpbar { position: absolute; left: 18px; right: 120px; bottom: 22px; }
-      /* ⚠ opacity:0 at rest. Without it the chip is fully painted while the handset
-         is still fading in, which is text at partial opacity over a partial ground —
-         an AA failure for exactly as long as the fade lasts. CSS owns the resting
-         state; F.pop owns the move. */
-      #liveChip { opacity: 0; }
-      #pName { margin-top: 18px; font-size: 36px; font-weight: 700; color: var(--master); }
-      #pLine { margin-top: 7px; font-size: 31px; font-weight: 600; color: var(--dim);
-               font-variant-numeric: tabular-nums; }
-      #pLabel { left: 70px; top: 1234px; width: 940px; text-align: center; z-index: 14; opacity: 0;
-                font-size: 50px; font-weight: 700; }
-      #pLabel i { font-style: normal; color: var(--green); }
+                  background: linear-gradient(90deg, rgba(255,255,255,0), rgba(255,255,255,.55), rgba(255,255,255,0)); }
+      #endNote { left: 0; right: 0; top: 1286px; text-align: center; z-index: 50; opacity: 0;
+                 font-size: 30px; font-weight: 500; color: rgba(244,241,236,.55); }
+      #chev { left: 490px; top: 1390px; width: 100px; height: 90px; z-index: 50; opacity: 0;
+              color: #ff4a1f; }
     </style>
+    <script type="importmap">
+      { "imports": { "three": "./assets/vendor/three.module.js" } }
+    </script>
+    <script>
+      /* Tell the renderer to wait for the 3D scene before it captures anything. */
+      window.__hf.buildReady.scene3d = new Promise((r) => (window.__scene3dReady = r));
+    </script>
   </head>
   <body>
     <div id="root" data-composition-id="main" data-start="0" data-duration="32.68" data-film data-width="1080" data-height="1920">
       <div id="stage">
-        <div id="speed" class="fx-speed" data-fx-speed="24" data-layout-ignore></div>
-
-        <div id="crate" class="fx-crate abs">
-          <div class="flare" data-layout-ignore></div>
-          <div class="body"></div>
-          <div class="seam"></div>
-          <div class="lock"></div>
-          <div class="lid"></div>
-        </div>
-        <div id="crateRing" class="fx-ring ember abs" data-layout-ignore></div>
-        <div id="crateBurst" class="fx-burst abs" data-fx-burst="26" data-layout-ignore></div>
-
-        <div id="out" class="abs">
-          <div id="outOld" class="plate"><span class="mark">IV</span><span class="nm">Gold IV</span><span class="note">same as last year</span></div>
-          <div id="outNew" class="plate"><span class="mark">IV</span><span class="nm">Diamond IV</span><span class="note">in about a day</span></div>
-        </div>
-
-        <div id="terms" class="abs">
-          <div class="fx-chip" id="c1">Verified booster</div>
-          <div class="fx-chip" id="c2">Your account</div>
-          <div class="fx-chip" id="c3">Your region</div>
-          <div class="fx-chip" id="c4">Your hours</div>
-        </div>
-
-        <div id="phone" class="abs">
-          <div id="handset">
-            <div id="notch"></div>
-            <div id="screen">
-              <div class="fx-chip live" id="liveChip"><i id="liveDot"></i>LIVE</div>
-              <div id="view">
-                <div class="mini"></div>
-                <div class="fx-bar lpbar"><div class="fill green" id="vFill"></div><div class="gloss"></div></div>
-              </div>
-              <div id="pName">vantaa &middot; Master</div>
-              <div id="pLine">Game 6 &middot; 31 min &middot; +22 LP</div>
-            </div>
-          </div>
-        </div>
-        <div id="pLabel" class="abs">And you watch it, <i>live on your phone</i></div>
+        <div id="cap" class="abs">The same rank came out.<small>exactly where you finished last year</small></div>
+        <div id="rank" class="abs"><div id="rankN">Diamond IV</div><div id="rankS">in about a day</div></div>
+        <div id="terms" class="abs">Verified booster<i>&middot;</i>your account<i>&middot;</i>your region<i>&middot;</i>your hours</div>
         <div id="title" class="abs">
-          <div class="fx-m" data-layout-allow-overflow data-layout-allow-occlusion><div id="t1">Do you play</div></div>
-          <div class="fx-m" data-layout-allow-overflow data-layout-allow-occlusion><div id="t2" class="fx-rgb" data-fx-rgb>LEAGUE &middot; VALORANT</div></div>
-          <div class="fx-m" data-layout-allow-overflow data-layout-allow-occlusion><div id="t3">or any other ranked game?</div></div>
+          <div class="fx-m"><div id="t1">Do you play</div></div>
+          <div class="fx-m"><div id="t2">LEAGUE &middot; VALORANT</div></div>
+          <div class="fx-m"><div id="t3">or any other ranked game?</div></div>
         </div>
       </div>
-      <!-- The grade and the hard cuts. Outside #stage on purpose: the stage fades at
-           the close, and the ground, the vignette and the scan lines belong to the frame,
-           not the scene. The glow in particular HAS to live out here — inside #stage it
-           faded with it, and the brand lockup and the button spent the last three seconds
-           of every film on flat black. -->
-      <div id="ground" class="fx-bloom" data-layout-ignore></div>
+      <!-- ⚠ data-hold: the motion pass reads the DOM, and a WebGL canvas is one element
+           whose attributes never change — so a continuously moving 3D shot reports as a
+           four-second dead stretch. The stillness is in the markup, not in the frame.
+           Do NOT "fix" that warning by adding DOM animation this film does not want. -->
+      <canvas id="gl" width="1080" height="1920" data-layout-ignore data-hold></canvas>
+      <div id="grade" data-layout-ignore></div>
       <div id="flash" class="fx-flash"></div>
-      <!-- The bars rest off-frame (translateY ±100%) and slam in on an impact, which
-           reads to the layout checker as escaping their parent — hence the markers. -->
-      <div id="bars" class="fx-bars"><i data-layout-allow-overflow></i><i data-layout-allow-overflow></i></div>
-      <div class="fx-scan" data-layout-ignore></div>
-      <div class="fx-vig" data-layout-ignore></div>
-      <!-- THE BRAND LOCKUP, redrawn from the site's own header (.hd-brand + .shard in site.css):
-           the ember shard, then "esports" in the text colour and "boost" in the ember, uppercase.
-           The green bird in assets/logo-wide.png is a Google Ads export of an older mark and is
-           NOT what the site shows. -->
       <div id="endLogo" class="abs">
         <div id="lockup"><span id="shard"></span><span id="wordmark">esports<b>boost</b></span></div>
-        <div class="fx-m"><div id="endSub" class="logo-sub">PICK YOUR RANK</div></div>
+        <div class="fx-m"><div id="endSub">PICK YOUR RANK</div></div>
       </div>
       <div id="cta" class="abs"><div class="btn"><span>Get my rank</span><div id="ctaShine" data-layout-allow-overflow></div></div></div>
       <div id="endNote" class="abs"><div id="enSub">About a day, on your own account</div></div>
-      <div id="chev" class="abs"><svg id="chevIn" width="100" height="90" viewBox="0 0 60 54"><path d="M14 10l16 13 16-13M14 27l16 13 16-13" stroke="var(--ember)" stroke-width="6" fill="none" stroke-linecap="round" stroke-linejoin="round" /></svg></div>
-
-      <!-- Soundtrack (voice + music + cues), written by ../build_film.py; the duration is copied in. -->
+      <div id="chev" class="abs"><svg id="chevIn" width="100" height="90" viewBox="0 0 60 54"><path d="M14 10l16 13 16-13M14 27l16 13 16-13" stroke="currentColor" stroke-width="6" fill="none" stroke-linecap="round" stroke-linejoin="round" /></svg></div>
+      <script type="module" src="assets/scene3d.js"></script>
+      <!-- Soundtrack (voice + music + cues), written by ../build_film.py. -->
       <audio id="bande-son" class="clip" data-start="0" data-duration="32.68" data-track-index="9" data-volume="1" src="assets/bande-son.wav"></audio>
     </div>
+
     <script>
       window.__timelines = window.__timelines || {};
       /* Expand the kit's [data-fx-*] markers into real DOM, synchronously, before
-         anything measures or renders: a burst assembled later is a burst the first
-         frame does not have, and the layout checker would see an empty box. */
+         anything measures: a burst assembled later is a burst the first frame does
+         not have, and the layout checker would see an empty box. */
       FX.build(document);
-      Promise.all(["700 100px Inter", "600 60px Inter", "400 40px Inter"].map((f) => document.fonts.load(f))).then(() => {
-        /* Long headings shrink until they fit on one line (class .fit). */
+      Promise.all(["700 100px Inter", "600 46px Inter"].map((f) => document.fonts.load(f))).then(() => {
         for (const el of document.querySelectorAll(".fit")) {
           let fs = parseFloat(getComputedStyle(el).fontSize);
           while (el.scrollWidth > el.clientWidth + 1 && fs > 28) { fs -= 2; el.style.fontSize = fs + "px"; }
@@ -252,72 +165,48 @@
         const tl = gsap.timeline({ paused: true });
         const F = FX.bind(tl);
         const Ls = VO.lines.map((l) => l.start), Le = VO.lines.map((l) => l.end), T = VO.total;
+        const tEnd = Ls[Ls.length - 2], tCta = Ls[Ls.length - 1];
 
-        /* ── the hook, shared by the whole campaign ───────────────────────── */
+        /* ── the hook ─────────────────────────────────────────────────────── */
         tl.fromTo("#t1", { scale: 1.075 }, { scale: 1, duration: 0.8, ease: "power3.out", immediateRender: true }, 0);
         F.rise("#t2", W("league") - 0.14, 0.52);
-        F.rgb("#t2", W("valorant") - 0.05, { amp: 22, n: 4, d: 0.52 });
         F.rise("#t3", W("valorant") + 0.42, 0.5);
         F.out("#title", Ls[1] - 0.34, { d: 0.42, y: -52 });
 
-        /* ── the crate lands ─────────────────────────────────────────────── */
-        F.slam("#crate", W("box") - 0.16, { from: 2.4, d: 0.42 });
-        F.shake("#stage", W("box") - 0.1, 20, 0.44, 2);
+        /* One tween drives the whole 3D scene. onUpdate fires on a SEEK, where a
+           .call() would not, so the shot is correct at any frame the renderer asks
+           for. The scene itself is a pure function of this clock. */
+        const clock3d = { t: 0 };
+        tl.fromTo(clock3d, { t: 0 }, { t: T, duration: T, ease: "none",
+          onUpdate: () => window.__renderAt && window.__renderAt(clock3d.t) }, 0);
 
-        /* ── last year: it opens on the rank you already had ──────────────── */
-        F.crate("#crate", W("opened") - 0.1, { stage: "#stage" });
-        tl.fromTo("#outOld", { opacity: 0, y: 70, scale: 0.8 },
-          { opacity: 1, y: 0, scale: 1, duration: 0.5, ease: "back.out(1.7)", immediateRender: false },
-          W("same") - 0.16);
-        /* It deflates rather than leaving: the disappointment IS the beat. */
-        tl.to("#outOld", { opacity: 0.3, scale: 0.94, duration: 0.6, ease: "power2.inOut",
-          immediateRender: false }, W("out", 9.4) + 0.1);
+        /* ── last year's rank ────────────────────────────────────────────── */
+        F.up("#cap", W("same") - 0.16, { d: 0.5, y: 28 });
+        tl.to("#cap", { opacity: 0, y: -30, duration: 0.4, ease: "power2.in",
+          immediateRender: false }, W("somebody") - 0.3);
 
-        /* ── the lid comes back on. A tween, so a seek backwards restores it. ── */
-        tl.to("#crate .lid", { y: 0, rotate: 0, opacity: 1, duration: 0.42, ease: "power3.inOut",
-          immediateRender: false }, W("somebody") - 0.2);
-        tl.to("#outOld", { opacity: 0, y: 40, duration: 0.3, ease: "power2.in",
-          immediateRender: false }, W("somebody") - 0.2);
+        /* ── and the one you were going for ──────────────────────────────── */
+        F.flash("#flash", W("rank", 13.0) - 0.14, { peak: 0.72, d: 0.4 });
+        tl.fromTo("#rank", { opacity: 0, y: 54, scale: 0.92 },
+          { opacity: 1, y: 0, scale: 1, duration: 0.62, ease: "power3.out",
+            immediateRender: false }, W("rank", 13.0) + 0.22);
+        F.punch("#rankN", W("day") - 0.08, { to: 1.05, d: 0.42 });
 
-        /* ── and opens properly ───────────────────────────────────────────── */
-        F.flash("#flash", W("rank", 13.0) - 0.14, { peak: 0.9, d: 0.3 });
-        F.crate("#crate", W("rank", 13.0) - 0.12, { stage: "#stage" });
-        F.ring("#crateRing", W("rank", 13.0) - 0.06, { to: 3.6, d: 0.8 });
-        F.burst("#crateBurst", W("rank", 13.0) - 0.04, { dist: 420, d: 1.1, grav: 120, seed: 5 });
-        F.speed("#speed", W("rank", 13.0) - 0.06, { d: 0.6, peak: 0.6 });
-        tl.fromTo("#outNew", { opacity: 0, y: 110, scale: 0.72 },
-          { opacity: 1, y: 0, scale: 1, duration: 0.56, ease: "back.out(1.9)", immediateRender: false },
-          W("rank", 13.0) + 0.04);
-        F.punch("#outNew", W("day") - 0.1, { to: 1.07, d: 0.4 });
+        /* ── the terms ───────────────────────────────────────────────────── */
+        F.up("#terms", W("verified") - 0.14, { d: 0.46, y: 24 });
+        tl.to(["#rank", "#terms"], { opacity: 0, y: -40, duration: 0.45, ease: "power2.in",
+          immediateRender: false }, W("watch") - 0.3);
 
-        /* ── the terms ────────────────────────────────────────────────────── */
-        F.pop("#c1", W("verified") - 0.12, { from: 0.6, back: 2.4, d: 0.38 });
-        F.pop("#c2", W("account") - 0.12, { from: 0.6, back: 2.4, d: 0.38 });
-        F.pop("#c3", W("region") - 0.12, { from: 0.6, back: 2.4, d: 0.38 });
-        F.pop("#c4", W("hours") - 0.12, { from: 0.6, back: 2.4, d: 0.38 });
-
-        /* ── the screen share ─────────────────────────────────────────────── */
-        tl.to(["#crate", "#out", "#terms"], { opacity: 0, y: -190, duration: 0.5,
-          ease: "power2.inOut", immediateRender: false }, W("watch") - 0.34);
-        F.up("#phone", W("watch") - 0.12, { d: 0.56, y: 72, scale: 0.94 });
-        F.pop("#liveChip", W("live") - 0.1, { from: 0.55, back: 2.6 });
-        F.pulse("#liveDot", W("live") - 0.1 + 0.1, { reps: 4, d: 0.42 });
-        F.fill("#vFill", W("live") - 0.1 - 0.1, 0.72, { d: 1.6, ease: "power1.inOut" });
-        F.up("#pLabel", W("watch") + 0.12, { d: 0.45, y: 24 });
-
-        /* ── the close, shared by the whole campaign ──────────────────────── */
-        const tEnd = Ls[Ls.length - 2], tCta = Ls[Ls.length - 1];
+        /* ── the close ────────────────────────────────────────────────────── */
         tl.to("#stage", { opacity: 0, duration: 0.46, ease: "power2.in", immediateRender: false }, tEnd - 0.26);
-        tl.fromTo("#endLogo", { opacity: 0, scale: 0.88 },
-          { opacity: 1, scale: 1, duration: 0.5, ease: "back.out(1.8)", immediateRender: false }, tEnd);
-        F.rise("#endSub", tEnd + 0.16, 0.44);
+        tl.fromTo("#endLogo", { opacity: 0, y: 40, scale: 0.94 },
+          { opacity: 1, y: 0, scale: 1, duration: 0.6, ease: "power3.out", immediateRender: false }, tEnd);
+        F.rise("#endSub", tEnd + 0.18, 0.44);
         tl.fromTo("#endNote", { opacity: 0 }, { opacity: 1, duration: 0.45, immediateRender: false }, tEnd + 1.1);
         tl.fromTo("#cta", { opacity: 0, y: 44, scale: 0.9 },
           { opacity: 1, y: 0, scale: 1, duration: 0.5, ease: "back.out(1.8)", immediateRender: false }, tCta - 0.28);
         F.shine("#ctaShine", tCta + 0.55);
         tl.fromTo("#chev", { opacity: 0 }, { opacity: 1, duration: 0.3, immediateRender: false }, tCta + 0.46);
-        /* The chevrons nod a WHOLE number of times, so the loop ends on the resting
-           state rather than wherever the last frame happens to fall. */
         tl.fromTo("#chevIn", { y: -6 }, { y: 10, duration: 0.32, ease: "sine.inOut", yoyo: true,
           repeat: Math.max(1, 2 * Math.floor((T - tCta - 1.0) / 0.64) - 1), immediateRender: false }, tCta + 0.76);
 
