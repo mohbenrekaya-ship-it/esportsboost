@@ -70,7 +70,7 @@ renderer.setClearColor(%(bg)s, 1);
 const scene = new THREE.Scene();
 /* ⚠ FogExp2 density is distance-squared. This is tuned for a camera ~20 units
    out, which is what framing a 9:16 shot needs; a closer camera wants more. */
-scene.fog = new THREE.FogExp2(0x070710, %(fog)s);
+scene.fog = new THREE.FogExp2(0x120c12, %(fog)s);
 /* ⚠ fov is VERTICAL — at 0.5625 aspect the horizontal field is about half of it,
    so portrait needs roughly twice the distance landscape would. */
 const camera = new THREE.PerspectiveCamera(42, W / H, 0.1, 220);
@@ -130,6 +130,29 @@ function glow(col, size) {
    environment, and no envMap is loaded, so a "metal" renders as one flat tone. */
 const mat = (col, o) => new THREE.MeshStandardMaterial(Object.assign(
   { color: col, roughness: 0.42, metalness: 0.2, flatShading: true }, o || {}));
+
+/* ⚠ AN ENVIRONMENT, NOT JUST A VOID. Without this the frame is literally black
+   wherever a film's scene has not started or has cleared — chat ran 4.9s of black
+   before its swarm arrived, queue 4.8s between beats, and the close of several
+   films went black once the stage faded. A sphere rather than a backdrop plane
+   because the cameras orbit: a plane is edge-on half the time. It also gives the
+   brand's ember a presence in every shot, which is what the site's own bloom does. */
+const skyTex = (() => {
+  const c = document.createElement("canvas");
+  c.width = 8; c.height = 256;
+  const x = c.getContext("2d");
+  const g = x.createLinearGradient(0, 256, 0, 0);
+  g.addColorStop(0, "#07070e");
+  g.addColorStop(0.42, "#120c12");
+  g.addColorStop(0.72, "#2a1410");
+  g.addColorStop(1, "#3a1a0e");
+  x.fillStyle = g; x.fillRect(0, 0, 8, 256);
+  return new THREE.CanvasTexture(c);
+})();
+scene.add(new THREE.Mesh(
+  new THREE.SphereGeometry(95, 24, 16),
+  new THREE.MeshBasicMaterial({ map: skyTex, side: THREE.BackSide, fog: false, depthWrite: false })
+));
 
 /* Embers, placed deterministically and recycled upward. */
 const N = %(n)s, epos = new Float32Array(N * 3), eseed = new Float32Array(N);
@@ -211,8 +234,9 @@ STYLE = """
          — which is a real legibility fault, not a taste call. */
       #grade { position: absolute; inset: 0; z-index: 3; pointer-events: none;
                background: radial-gradient(130% 86% at 50% 42%, transparent 42%, rgba(0,0,0,.62) 100%),
-                           linear-gradient(180deg, rgba(4,4,10,.88) 0%, rgba(4,4,10,.5) 16%, transparent 34%,
-                                       transparent 52%, rgba(4,4,10,.86) 76%, rgba(4,4,10,.96) 100%); }
+                           linear-gradient(180deg, rgba(4,4,10,.9) 0%, rgba(4,4,10,.54) 16%, transparent 34%,
+                                       transparent 44%, rgba(4,4,10,.74) 60%, rgba(4,4,10,.92) 78%,
+                                       rgba(4,4,10,.97) 100%); }
       #cap, #big, #terms { text-shadow: 0 2px 20px rgba(0,0,0,.9), 0 0 54px rgba(0,0,0,.7); }
 
       #title { left: 70px; right: 70px; top: 300px; z-index: 30; text-align: center; }

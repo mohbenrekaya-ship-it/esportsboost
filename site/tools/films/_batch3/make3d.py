@@ -933,11 +933,11 @@ for (let i = 0; i < 90; i++) {
 }
 const gMute = glow(ACC, 22);
 const T_START = at("minute"), T_MUTE = at("mute");''',
-    update='''  const flow = seg(t, T_START - 0.3, 10);
+    update='''  const flow = seg(t, L[1] - 0.7, 8);
   const wipe = ease(seg(t, T_MUTE, 0.55));
   msgs.forEach((m, i) => {
     const on = i / msgs.length < flow;
-    const z = m.userData.z0 + ((t - T_START) * m.userData.sp) % 90;
+    const z = m.userData.z0 + ((t + 6) * m.userData.sp) % 90;
     m.visible = on && wipe < 0.98 && z < 14;
     m.position.set(m.userData.x + wipe * (m.userData.x > 0 ? 34 : -34), m.userData.y, z);
     m.rotation.z = Math.sin(t * 0.6 + i) * 0.1 + wipe * 0.6;
