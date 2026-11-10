@@ -1,0 +1,271 @@
+<!doctype html>
+<html lang="en" data-resolution="portrait">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1080, height=1920" />
+    <!-- eSports Boost film "Your account". Timing: assets/timing.js (../build_film.py).
+         Built by ../_batch5/make5.py — do not hand-edit, it is overwritten.
+
+         ⚠ THIS FILM IS IN TWO MEDIA AND THE SPLIT IS THE ARGUMENT. Shots 1-4 and 5-6 are
+         licensed stock footage of a man at a screen (Pixabay Content License: commercial
+         use, no attribution, which is why it can run in a paid ad where publisher gameplay
+         cannot). The act between them is a WebGL scene — "shard" — because what is
+         being sold there is a RANK MOVING, and that is the one subject no camera can be
+         pointed at. The cutaway lands on line 3, the word where the script stops describing
+         the problem and starts selling the shop.
+
+         ⚠ THE 3D IS LIT BY THE BRAND, NOT BY ITSELF. Key is --ember-lit, rim is --diamond,
+         ground is --bg; see _batch3/stage3d.py. A batch that gave each film its own neon
+         palette was rejected for exactly that — the scene changes, the colours never do.
+
+         ⚠ Clips are object-fit: cover, so a landscape source is CROPPED to 9:16 —
+         HORIZONTALLY, because it scales by height. That is why the shot list prefers close
+         subjects, and why CROP in make5.py anchors the ones whose subject is off-centre.
+         SAFE ZONE: y 180-1550. -->
+    <script src="assets/vendor/gsap.min.js"></script>
+    <script src="assets/timing.js"></script>
+    <script src="assets/fx.js"></script>
+    <script>
+      window.__hf = window.__hf || {};
+      window.__hf.buildReady = window.__hf.buildReady || {};
+      const norm = (s) => s.toLowerCase().replace(/[^\p{L}\p{N}']/gu, "");
+      window.W = (w, after = 0, end = false) => {
+        for (const x of VO.words) if (x.s >= after - 1e-6 && norm(x.w) === w) return end ? x.e : x.s;
+        throw new Error("word not found: " + w);
+      };
+    </script>
+    <script type="importmap">
+      { "imports": { "three": "./assets/vendor/three.module.js" } }
+    </script>
+    <script>
+      /* The render must not start until the scene exists, or the first frames are
+         an empty canvas over the footage. */
+      window.__hf.buildReady.scene3d = new Promise((r) => (window.__scene3dReady = r));
+    </script>
+    <link rel="stylesheet" href="assets/fx.css" />
+    <style>
+      @font-face { font-family: "Inter"; src: url("assets/fonts/inter-400-latin.woff2") format("woff2"); font-weight: 400; font-display: block; }
+      @font-face { font-family: "Inter"; src: url("assets/fonts/inter-500-latin.woff2") format("woff2"); font-weight: 500; font-display: block; }
+      @font-face { font-family: "Inter"; src: url("assets/fonts/inter-600-latin.woff2") format("woff2"); font-weight: 600; font-display: block; }
+      @font-face { font-family: "Inter"; src: url("assets/fonts/inter-700-latin.woff2") format("woff2"); font-weight: 700; font-display: block; }
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { width: 1080px; height: 1920px; overflow: hidden; background: #06060a; }
+      #root { position: relative; width: 1080px; height: 1920px; overflow: hidden;
+              font-family: Inter, sans-serif; color: #f4f1ec; }
+      .abs { position: absolute; }
+      /* Every shot fills the frame and is cropped to it. */
+      .shot { position: absolute; inset: 0; width: 1080px; height: 1920px; object-fit: cover;
+              opacity: 0; z-index: 1; }
+      /* ⚠ A 16:9 source in a 9:16 frame is cropped HORIZONTALLY — it scales by height,
+         so a 1920-wide frame keeps only its middle ~607px and object-position's Y does
+         nothing. The hook's subject is one lens with the screen in it, which sits off to
+         the side; the default centre crop lands on the bridge of the nose. */
+      #s4 { object-position: 50% 50%; }
+      /* ⚠ THE 3D SITS ABOVE THE FOOTAGE AND IS OPAQUE WHEN LIT. It clears to --bg at
+         full alpha, so at opacity 1 it replaces the picture rather than overlaying it —
+         which is what makes the middle act read as a cutaway and not as a filter. It is
+         the ONE transition in the film that dissolves instead of cutting: a cut between
+         two media reads as a glitch, where a 0.24s dissolve under a flash reads as the
+         turn the script is making at that exact word.
+         data-hold: the motion pass reads the DOM, and a canvas is one element whose
+         attributes never change — without it a moving 3D act reports as a dead stretch. */
+      #gl { position: absolute; inset: 0; width: 1080px; height: 1920px; z-index: 2;
+            opacity: 0; pointer-events: none; }
+
+      /* The grade: the brand's warmth pushed into real footage, plus a scrim so type reads. */
+      #grade { position: absolute; inset: 0; z-index: 4; pointer-events: none;
+               background: radial-gradient(120% 78% at 50% 42%, transparent 38%, rgba(4,4,10,.72) 100%),
+                           linear-gradient(180deg, rgba(4,4,10,.86) 0%, rgba(4,4,10,.5) 21%, transparent 40%,
+                                       transparent 48%, rgba(4,4,10,.8) 74%, rgba(4,4,10,.95) 100%); }
+      #warm { position: absolute; inset: 0; z-index: 3; pointer-events: none; opacity: .3;
+              background: linear-gradient(180deg, rgba(255,74,31,.26), rgba(10,6,20,.3) 60%, rgba(255,106,61,.2));
+              mix-blend-mode: overlay; }
+
+      #title { left: 70px; right: 70px; top: 286px; z-index: 30; text-align: center; }
+      #t1 { font-size: 52px; font-weight: 500; letter-spacing: .02em; }
+      #t2 { font-size: 114px; font-weight: 700; letter-spacing: -.02em; line-height: 1.02;
+            text-transform: uppercase;
+            background: linear-gradient(180deg, #fff 8%, #ffb046 58%, #ff4a1f 100%);
+            -webkit-background-clip: text; background-clip: text; color: transparent; }
+      #t3 { font-size: 42px; font-weight: 500; letter-spacing: .04em; margin-top: 16px;
+            color: rgba(244,241,236,.88); }
+      #title .fx-m { padding: 24px 0 14px; margin: -24px 0 -14px; }
+
+      .cap { left: 70px; right: 70px; z-index: 30; text-align: center; opacity: 0;
+             font-size: 62px; font-weight: 600; letter-spacing: -.012em; line-height: 1.12;
+             text-shadow: 0 2px 22px rgba(0,0,0,.92), 0 0 60px rgba(0,0,0,.72); }
+      /* A long line is set smaller rather than allowed to run to four rows: the
+         card sits over footage, and every extra row is another row of moving
+         picture the type has to beat. make4.py applies it off the character count. */
+      .cap.long { font-size: 50px; line-height: 1.16; }
+      .cap.long small { font-size: 34px; }
+      .cap small { display: block; margin-top: 14px; font-size: 38px; font-weight: 500;
+                   letter-spacing: .03em; color: rgba(244,241,236,.84); }
+      #c1 { top: 1172px; } #c2 { top: 1150px; } #c3 { top: 1150px; }
+      #c4 { top: 1172px; } #c5 { top: 1150px; } #c6 { top: 1150px; }
+
+      /* The close takes the city down to a ground so the lockup reads. Not opaque:
+         the footage still moves behind it, which is what keeps the last 6s alive. */
+      #endDim { inset: 0; z-index: 40; opacity: 0; pointer-events: none;
+                background: radial-gradient(76% 46% at 50% 44%, rgba(6,6,10,.93), rgba(6,6,10,.82) 58%, rgba(6,6,10,.9)); }
+      #endLogo { left: 0; right: 0; top: 690px; text-align: center; z-index: 50; opacity: 0; }
+      #lockup { display: inline-flex; align-items: center; gap: 22px; }
+      #shard { width: 46px; height: 102px; flex: none; background: linear-gradient(#ffb046, #ff3d0f);
+               clip-path: polygon(0 0, 100% 18%, 62% 100%, 18% 62%); }
+      #wordmark { font-size: 78px; font-weight: 700; letter-spacing: .02em; text-transform: uppercase; color: #f2efec; }
+      #wordmark b { color: #ff5a1f; }
+      #endSub { display: inline-flex; margin-top: 16px; font-size: 30px; font-weight: 600;
+                letter-spacing: .15em; color: rgba(244,241,236,.84); }
+      #cta { left: 120px; top: 1110px; width: 840px; height: 140px; z-index: 50; opacity: 0; }
+      .btn { position: relative; width: 100%; height: 100%; border-radius: 70px;
+             background: linear-gradient(90deg, #ff6a3d, #ff4a1f); overflow: hidden; color: #06060a;
+             font-size: 46px; font-weight: 700; display: flex; align-items: center;
+             justify-content: center; box-shadow: 0 20px 60px rgba(255,74,31,.46); }
+      #ctaShine { position: absolute; top: -30%; left: 0; width: 150px; height: 160%;
+                  background: linear-gradient(90deg, rgba(255,255,255,0), rgba(255,255,255,.55), rgba(255,255,255,0)); }
+      #endNote { left: 0; right: 0; top: 1286px; text-align: center; z-index: 50; opacity: 0;
+                 font-size: 30px; font-weight: 500; color: rgba(244,241,236,.8); }
+      #chev { left: 490px; top: 1390px; width: 100px; height: 90px; z-index: 50; opacity: 0; color: #ff4a1f; }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="26.68" data-film data-width="1080" data-height="1920">
+      <!-- The shot list. Silent b-roll, so every clip is muted per the render contract. -->
+      <video id="s1" class="shot clip" src="assets/fx/face.mp4"          muted data-start="0.0" data-duration="2.92"></video>
+      <video id="s2" class="shot clip" src="assets/fx/tired.mp4"         muted data-start="2.12" data-duration="2.36"></video>
+      <video id="s3" class="shot clip" src="assets/fx/kb-dark.mp4"       muted data-start="3.68" data-duration="3.32"></video>
+      <video id="s4" class="shot clip" src="assets/fx/cold-stare.mp4"    muted data-start="6.2" data-duration="3.04"></video>
+      <video id="s5" class="shot clip" src="assets/fx/fan.mp4"           muted data-start="17.16" data-duration="2.9"></video>
+      <video id="s6" class="shot clip" src="assets/fx/corridor.mp4"      muted data-start="19.26" data-duration="7.42"></video>
+
+      <canvas id="gl" width="1080" height="1920" data-layout-ignore data-hold></canvas>
+      <div id="warm"></div>
+      <div id="grade"></div>
+      <div id="flash" class="fx-flash"></div>
+
+      <div id="title" class="abs">
+        <div class="fx-m"><div id="t1">Do you play</div></div>
+        <div class="fx-m"><div id="t2">League &middot; Valorant</div></div>
+        <div class="fx-m"><div id="t3">or any other ranked game?</div></div>
+      </div>
+
+      <div id="c1" class="cap abs">Years on one account.</div>
+      <div id="c2" class="cap abs">Not handing it over.</div>
+      <div id="c3" class="cap abs">It never leaves your hands.</div>
+      <div id="c4" class="cap abs">Your region. Your hours.</div>
+      <div id="c5" class="cap abs">Change the password after.</div>
+      <div id="c6" class="cap abs">Keep it. Move it.</div>
+      <div id="endDim" class="abs"></div>
+      <div id="endLogo" class="abs">
+        <div id="lockup"><span id="shard"></span><span id="wordmark">esports<b>boost</b></span></div>
+        <div class="fx-m"><div id="endSub">PICK YOUR RANK</div></div>
+      </div>
+      <div id="cta" class="abs"><div class="btn"><span>Get my rank</span><div id="ctaShine" data-layout-allow-overflow></div></div></div>
+      <div id="endNote" class="abs">Money back until a booster takes it</div>
+      <div id="chev" class="abs"><svg id="chevIn" width="100" height="90" viewBox="0 0 60 54"><path d="M14 10l16 13 16-13M14 27l16 13 16-13" stroke="currentColor" stroke-width="6" fill="none" stroke-linecap="round" stroke-linejoin="round" /></svg></div>
+
+      <script type="module" src="assets/scene3d.js"></script>
+      <audio id="bande-son" class="clip" data-start="0" data-duration="26.68" data-track-index="9" data-volume="1" src="assets/bande-son.wav"></audio>
+    </div>
+
+    <script>
+      window.__timelines = window.__timelines || {};
+      FX.build(document);
+      Promise.all(["700 100px Inter", "600 46px Inter"].map((f) => document.fonts.load(f))).then(() => {
+        const tl = gsap.timeline({ paused: true });
+        const F = FX.bind(tl);
+        const Ls = VO.lines.map((l) => l.start), T = VO.total;
+        const tEnd = Ls[7], tCta = Ls[8];
+
+        /* The cut times, written by make4.py off the take. ⚠ NOT recomputed here
+           from the same rule: these are the exact moments the <video> windows in
+           the markup were sized around, and two copies of one derivation is what
+           put three seconds of black frame under a caption the first time. */
+        /* The FOOTAGE cuts only — six of them, s1..s6. The 3D act is not in this
+           list; it has no <video> and is driven by T3IN/T3OUT below. CUTS[4] and
+           T3OUT are deliberately the same instant: the canvas dissolving out and
+           the next shot cutting in are one transition. */
+        const CUTS = [0.000, 2.620, 4.180, 6.700, 17.660, 19.760];
+        /* A hard cut: the outgoing shot is gone in two frames. Footage does not
+           cross-dissolve here — the edit lands on the voice, so a dissolve would
+           put two rooms on screen across the word that matters. */
+        gsap.set("#s1", { opacity: 1 });
+        CUTS.forEach((at, i) => {
+          const sel = "#s" + (i + 1);
+          if (i) {
+            tl.to("#s" + i, { opacity: 0, duration: 0.07, ease: "none", immediateRender: false }, at);
+            tl.to(sel, { opacity: 1, duration: 0.07, ease: "none", immediateRender: false }, at);
+          }
+          /* A slow push, so no frame of footage is static. Scale only — `top`
+             and width are layout and snap to device pixels mid-render. */
+          tl.fromTo(sel, { scale: 1.03 }, { scale: 1.13, duration: 8.5, ease: "none",
+            immediateRender: i === 0 }, Math.max(0, at - 0.5));
+        });
+
+
+        tl.fromTo("#t1", { scale: 1.06 }, { scale: 1, duration: 0.8, ease: "power3.out", immediateRender: true }, 0);
+        F.rise("#t2", W("league") - 0.14, 0.52);
+        F.rise("#t3", W("valorant") + 0.42, 0.5);
+        F.out("#title", Ls[1] - 0.34, { d: 0.42, y: -52 });
+
+        const cap = (sel, tin, tout) => {
+          F.up(sel, tin, { d: 0.5, y: 26 });
+          tl.to(sel, { opacity: 0, y: -22, duration: 0.26, ease: "power2.in",
+            immediateRender: false }, tout);
+        };
+        /* The cards, written by make4.py: text, in and out. ⚠ Not a loop over the
+           lines any more — a card may cover TWO of them where a line is spoken too
+           fast to be read on its own, and make4 fails the build rather than let one
+           leave mid-sentence. */
+        const CAPTIMES = [["#c1", 4.2, 6.52], ["#c2", 6.72, 8.76], ["#c3", 9.2, 11.92], ["#c4", 12.12, 15.16], ["#c5", 15.36, 17.48], ["#c6", 17.92, 19.76]];
+        CAPTIMES.forEach(([sel, tin, tout]) => cap(sel, tin, tout));
+
+        /* ── the 3D act ──────────────────────────────────────────────────────
+           ⚠ ONE TWEEN DRIVES THE SCENE, and it drives it through onUpdate — which
+           fires on a SEEK, where .call() would not. renderAt(t) derives every
+           position, light and material value from t and accumulates nothing, so a
+           seek lands on the same frame as a play-through. It runs for the WHOLE
+           film, not just the act: the canvas is simply transparent either side, and
+           a renderer started at the cut would show its first frame un-posed. */
+        const T3IN = 8.940, T3OUT = 17.660;
+        const clock3d = { t: 0 };
+        tl.fromTo(clock3d, { t: 0 }, { t: T, duration: T, ease: "none",
+          onUpdate: () => window.__renderAt && window.__renderAt(clock3d.t) }, 0);
+        tl.fromTo("#gl", { opacity: 0 }, { opacity: 1, duration: 0.24, ease: "power2.out",
+          immediateRender: false }, T3IN);
+        tl.to("#gl", { opacity: 0, duration: 0.24, ease: "power2.in",
+          immediateRender: false }, T3OUT);
+        /* The two flashes are the two media changes, and nothing else in the film
+           gets one. ⚠ Hung on the cut times, never on a word: a word that exists in
+           one film's take throws in the other twenty-nine, and only the hook line is
+           shared across the batch.
+           ⚠ PEAK 0.26, NOT 0.52. A flash is a white overlay, and a caption rises on
+           the same instant the media changes — at 0.52 over the pale 3D ground the
+           frame washed to light grey with white type on it, which is unreadable and
+           which the contrast pass does not sample. The caption is also held back
+           past the flash in make5.py; both halves are needed, because weakening it
+           alone leaves type moving through a lift and strengthening the hold alone
+           leaves a blown frame. */
+        F.flash("#flash", T3IN, { peak: 0.26, d: 0.22 });
+        F.flash("#flash", T3OUT, { peak: 0.22, d: 0.2 });
+
+        tl.fromTo("#endDim", { opacity: 0 }, { opacity: 1, duration: 0.5,
+          ease: "power2.out", immediateRender: false }, tEnd - 0.36);
+        tl.fromTo("#endLogo", { opacity: 0, y: 40, scale: 0.94 },
+          { opacity: 1, y: 0, scale: 1, duration: 0.6, ease: "power3.out", immediateRender: false }, tEnd);
+        F.rise("#endSub", tEnd + 0.18, 0.44);
+        tl.fromTo("#endNote", { opacity: 0 }, { opacity: 1, duration: 0.45, immediateRender: false }, tEnd + 1.1);
+        tl.fromTo("#cta", { opacity: 0, y: 44, scale: 0.9 },
+          { opacity: 1, y: 0, scale: 1, duration: 0.5, ease: "back.out(1.8)", immediateRender: false }, tCta - 0.28);
+        F.shine("#ctaShine", tCta + 0.55);
+        tl.fromTo("#chev", { opacity: 0 }, { opacity: 1, duration: 0.3, immediateRender: false }, tCta + 0.46);
+        tl.fromTo("#chevIn", { y: -6 }, { y: 10, duration: 0.32, ease: "sine.inOut", yoyo: true,
+          repeat: Math.max(1, 2 * Math.floor((T - tCta - 1.0) / 0.64) - 1), immediateRender: false }, tCta + 0.76);
+
+        const film = gsap.timeline({ paused: true });
+        film.add(tl.paused(false).timeScale(VO.speed || 1), 0);
+        window.__timelines["main"] = film;
+      });
+    </script>
+  </body>
+</html>

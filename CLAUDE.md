@@ -3871,6 +3871,105 @@ Things that are load-bearing:
   targeting line.
 
 
+### Batch 5 — thirty hybrid films, `_batch5/` + `scenes3d.py`
+
+⚠ **TWO MEDIA IN ONE FILM, AND THE SPLIT IS THE ARGUMENT RATHER THAN A STYLE.**
+Footage shows the PERSON — a man at a screen, losing — because that is what a
+camera is for and what a drawn frame never gets right. 3D shows the RANK, because
+the one thing no camera on earth can be pointed at is a ladder being climbed. So
+the cutaway lands on **line 3** of every script, the exact word where the film
+stops describing the problem and starts selling the shop, and it cuts back to
+footage for the payoff. Put the 3D anywhere else and it is decoration; take it
+out and the solution half is a stock clip of a keyboard pretending to be a
+product. Batches 1–2 were motion graphics, 3 was pure 3D, 4 was pure footage —
+this is the first that needs both, and the reason it needs both is the sentence
+above, not variety.
+
+⚠ **ONE SPINE, THIRTY ISSUES.** The business's structure: IDENTIFY THE TARGET,
+NAME THE ISSUE, ANSWER IT WITH THE SHOP, ASK FOR THE CLICK. Lines 1–2 are the
+issue, 3–5 the answer, 6 the payoff, 7 the brand, 8 the CTA. The only thing that
+varies across the thirty is **which** issue — stuck rank, teammates, no hours, a
+lose streak, tilt, queue time, placements, a duo who quit, smurfs, the season
+clock, the promo game, the MMR wall, friends who moved up, playing at 2 a.m.,
+burnout, the wrong server, one division short, a fresh account, what the hours
+are worth, safety, watching it happen, the login, the refund, speed, who plays
+it, choosing him, pausing, net wins, coaching, and naming the rank. No two argue
+the same one, because thirty ads that argue one thing are one ad.
+
+```bash
+cd site/tools/films
+V=~/Claude/"Enevie lp"/outils/.venv/bin/python
+export PATH="$PWD/bin:$PATH"            # hyperframes' audio pass needs ffprobe
+$V build_film.py <name> --new           # the take -> assets/timing.js + soundtrack
+$V _batch5/make5.py                     # all thirty, or name them
+cd <name> && npx hyperframes check      # 0 errors AND 0 warnings
+$V build_film.py <name> --render
+```
+
+**`_batch5/scenes3d.py` holds six scenes and every one of them is the rank**:
+`ladder` (rungs igniting bottom to top), `meter` (a column filling and going over
+the top), `run` (gates coming at the camera, accelerating), `roster` (a ring of
+players, one lifting out), `wall` (a wall of blocks with a shard through it) and
+`shard` (the mark assembling out of the dark). Which one a film gets is decided
+by **what it sells** — net wins get the meter, picking your booster gets the
+roster — in `make5.py`'s `PLAN`. They set GEOMETRY and a CAMERA and nothing else:
+key is `--ember-lit`, rim is `--diamond`, ground is `--bg`, all inherited from
+`_batch3/stage3d.py`. The batch that gave each film its own neon palette was
+rejected for exactly that — **the scene changes, the colours never do.**
+
+⚠ **EVERY FACE IN THE FOOTAGE LIBRARY IS A MAN, AND THAT IS TARGETING, NOT
+CASTING.** Batch 4 opened all twenty of its films on a close-up of a WOMAN's
+eyes, and seven more of its clips were women — because a stock library answers
+"person at a screen" that way far more often than not, and no measurement in
+`harvest_footage.py`'s `screen()` can see gender any more than it can see a
+church tower. Nine clips were dropped (listed under `KEEPERS`) and 19 added from
+a second pass whose every query names a man, names hardware, or names an act that
+is unmistakably play. The library is 46 clips. **A clip is added only after a
+frame of it has been looked at, and the test is: is this the person the ad is
+addressed to.**
+
+**Four guards, all of them silent failures in a render if they are removed:**
+- A clip **shorter than its slot** fails the build. A held last frame reads as a
+  stall and is indistinguishable from a broken render.
+- A caption that **cannot be read in its slot** fails the build (0.5s + 0.3s a
+  word). `SHORT` in make5.py carries a headline for every line; a caption is not
+  a transcript, the voice carries the sentence.
+- A **payoff slot under 1.5s gets no card at all**, and only line 6 may take that
+  exit. On the fastest takes it is 1.2s, under the floor for even a three-word
+  phrase, and a stub nobody can finish is worse than clean footage.
+- The cut times are emitted into the JS as a **literal**, never recomputed there
+  from the same rule — the defect that put three seconds of black frame under a
+  caption in batch 4.
+
+**Traps paid for in this batch, on top of batch 3's:**
+- ⚠ **A scene's code is substituted as a VALUE and is never %-formatted.**
+  `stage3d.module()` inserts it into its own template and Python does not rescan
+  what it substitutes, so a JS modulo is a plain `%`. An early `build()` tried to
+  un-double `%%` and crashed on the first scene that used one.
+- ⚠ **Frame a 3D shot at the CLOSEST point of its camera move, not the widest.**
+  fov is vertical, so at 0.5625 aspect the frame is only ~0.43 × the camera
+  distance wide. The roster ring was sized against the start of its push and ran
+  off both edges as an arc by the time the pick landed; the ladder's rungs were
+  wider than the frame for its whole act and rendered as orange bars with no
+  ladder in them.
+- ⚠ **A thing that breaks has to be visible before it breaks.** The wall's blocks
+  were near-black and spaced 0.12 apart, so the shot opened on a flat slab with
+  hairlines on it and the shard hit nothing.
+- ⚠ **The videos are numbered contiguously and the 3D act is not in their cut
+  list.** Numbering by SLOT leaves a hole where the act sits, and the cut loop
+  then reaches for a `#s5` that does not exist — which leaves the previous shot
+  lit and decoding under the whole second half.
+- The media change is the **one transition that dissolves** (0.24s, under a
+  flash). Footage-to-footage is always a hard cut; a dissolve there puts two
+  rooms on screen across the word that matters.
+
+⚠ **NO FILM QUOTES A PRICE**, for batch 4's reason: the voice spells figures out,
+so a priced film must be re-recorded on every re-price, and what these sell is
+the offer. **ONE** of the thirty sells the live screen share (`watch-every-game`)
+where batch 4 put it in three — `streams.py` still does not exist, so every order
+it wins is a promise ops keeps by hand. See [Watch live](#watch-live--the-boosters-screen-share--watch_panel).
+
+
 ## CRO audit constraints
 
 `CRO-AUDIT.md` (+ `.fr.md` translation) is the audit this build answers; the README lists which

@@ -46,7 +46,18 @@ UA = "esportsboost-ads/1.0 (+https://www.esportsboost.com)"
 # Queries aimed at the ONE place every film in this campaign is set: a dark room,
 # at night, with a screen in it. Generic single words ("clock", "neon") are what
 # produced the church tower and the galaxy, so every query here is a scene.
-QUERIES = [
+# ⚠ PASS 1's QUERIES ARE KEPT BELOW AND ARE NOT WHAT RUNS. They asked for "a dark
+# room with a screen in it" and got one: rain on glass, alarm clocks, bedrooms, and
+# — because a stock library answers "person" with a woman far more often than not —
+# eight clips of WOMEN out of eleven showing a face. The audience for these ads is
+# men, so half the library was unusable the moment anyone looked at it as a set
+# rather than clip by clip, and the campaign had almost no GAMING in it at all.
+#
+# A screen cannot test for either fault: gender and "is this a gamer" are both
+# subject, and subject is what the contact sheet is for. What the queries CAN do is
+# stop asking for the wrong thing. Every query below names a man, or names hardware,
+# or names an act that is unmistakably play.
+QUERIES_PASS1 = [
     "gaming setup rgb dark", "gamer playing computer night", "esports player",
     "rgb keyboard typing dark", "gaming mouse rgb dark", "gaming headset dark",
     "computer monitor dark room", "pc gaming room neon", "gaming chair desk setup",
@@ -57,6 +68,27 @@ QUERIES = [
     "teenager computer night", "screen reflection glasses", "led strip light dark",
     "alarm clock night bedroom", "person sleeping bed night",
 ]
+
+QUERIES = [
+    # The man at the machine — the hook of every film, and the thing pass 1 lacked.
+    "man playing video games", "young man gaming computer", "man gaming headset",
+    "boy playing computer game", "man playing video game night",
+    "guy gaming pc setup", "man wearing headphones computer",
+    "male gamer screen", "man esports gaming",
+    # Losing. The problem half: the face and the body language of a bad night.
+    "frustrated man computer", "angry gamer", "man stressed computer night",
+    "man head in hands desk", "tired man working late night",
+    "man rubbing eyes computer", "man disappointed screen",
+    # Play, with no face in it — hands and hardware carry the act.
+    "hands game controller dark", "playing video game controller close up",
+    "gaming keyboard wasd hands", "esports tournament arena",
+    "gaming pc rgb build", "graphics card rgb computer",
+    "gaming monitor ultrawide dark", "headset microphone gaming desk",
+    # The clock running out, and the way back to the machine.
+    "man walking night city alone", "man looking at phone street night",
+    "man sleeping alarm morning tired",
+]
+
 PER_Q = 6                 # candidates pulled per query, before screening
 MAX_BYTES = 90 * 1024**2  # a clip bigger than this is a 4K 60s plate, not a shot
 
@@ -144,49 +176,76 @@ def screen(path):
 # half nobody would think to search for — a face lit from below by a monitor —
 # rather than the hardware, which any ad can buy.
 KEEPERS = {
-    # Faces lit by a screen. The campaign's centre of gravity.
-    "eyes":        "screen-303927",   # extreme close-up, the screen in the glasses
-    "tired":       "screen-345077",   # rubbing an eye at the monitor
-    "her-screen":  "screen-346178",   # at a screen at night, head on hand
-    "face":        "screen-344923",   # vertical, lit from below
-    "face2":       "screen-346879",   # vertical, the same room, a beat later
-    "coder":       "screen-348042",   # vertical, a terminal
-    "thinking":    "man-61702",       # awake in the dark, not at a screen
-    "thinking2":   "man-61706",
-    # Hands and hardware.
-    "kb-rgb":      "gaming-180776",   # vertical, purple RGB
-    "kb-blue":     "gaming-31806",
-    "kb-dark":     "late-90453",      # a hand reaching over keys in the dark
-    "kb-type":     "rgb-24527",
-    "mouse-rgb":   "gaming-46688",
-    "mouse-warm":  "game-336228",
-    "fan":         "pc-8064",
-    # Phones, which is where the product is watched.
-    "phone-glow":  "phone-169445",    # a thumb on a bright screen, dark room
-    "phone-hands": "phone-202987",
-    "bed-phone":   "person-233390",   # in bed, lamplit, past midnight
-    "bed-phone2":  "man-61704",
-    "bed-lying":   "person-34474",
-    # Sleep, and the clock that ends the night.
-    "asleep":      "person-200882",
-    "clock-late":  "alarm-19044",     # a small screen reading the hour, in the dark
-    "clock-moon":  "alarm-8897",
-    # Places.
-    "lan":         "gaming-150883",   # a room of machines, teal
-    "desk":        "gaming-223892",   # vertical, an empty chair at a lit desk
-    "old-tv":      "city-337120",
-    "train":       "city-363703",     # neon through a window, headphones on the seat
-    "corridor":    "led-84938",
-    "tokyo":       "neon-24603",
-    "street":      "pc-21116",
-    "city-above":  "gaming-3134",
-    "racks":       "server-14906",
-    "night-lake":  "teenager-10339",
-    # Textures, for the cuts between.
-    "rain-glass":  "gaming-28236",
-    "rain-bokeh":  "neon-11722",
-    "rain-grey":   "city-74585",
+    # ── THE MAN AT THE MACHINE ───────────────────────────────────────────────
+    # ⚠ EVERY FACE IN THIS LIBRARY IS A MAN, AND THAT IS A TARGETING DECISION,
+    # not a casting preference. The audience for these ads is men who play ranked;
+    # a woman on screen in the first second tells that viewer the ad is not for
+    # him, and the first second is all an ad gets. Pass 1 shipped eight clips of
+    # women out of the eleven that showed a face — including the one used as the
+    # HOOK of all twenty films — because "person"/"someone at a screen" is
+    # answered that way by the library, and no measurement in screen() can see it.
+    # A clip added here has to have been LOOKED at, and the test is the same one
+    # that catches a church tower: is this the person the ad is addressed to.
+    "gamer-blue":   "frustrated-232663",  # glasses, screen-blue, looking up at it
+    "gamer-glasses":"frustrated-243460",  # the same man, the monitor in the lens
+    "gamer-side":   "frustrated-243459",  # profile, the screen itself in frame
+    "headset-man":  "man-171598",         # a gaming headset, lit, cinematic
+    "purple-man":   "man-36702",          # head down under a purple key
+    "hud-face":     "man-83284",          # a face behind a glitching interface
+    "coder":        "screen-348042",      # vertical, a terminal
+    "face":         "screen-344923",      # vertical, lit from below
+    "face2":        "screen-346879",      # the same room, a beat later
+    "tired":        "screen-345077",      # rubbing an eye at the monitor
+    # ── LOSING ───────────────────────────────────────────────────────────────
+    # The problem half of every film. Bought as performance, not as atmosphere:
+    # a man putting his hands over his face is the shot the copy is written to.
+    "defeat":       "frustrated-345611",  # at the desk, then both hands up
+    "defeat2":      "frustrated-345996",  # the same beat, held longer
+    "exhausted":    "man-348275",         # rubbing the eyes, hands down
+    "rage":         "angry-61294",        # black ground, shouting
+    "rage2":        "angry-61299",        # the same man, teeth
+    "cold-stare":   "angry-61300",        # the same man, gone quiet
+    # ── HANDS AND HARDWARE ───────────────────────────────────────────────────
+    "typing":       "gaming-44857",       # macro, hands crossing the keys
+    "rig":          "gaming-33093",       # inside the case, a lit fan
+    "monitors":     "young-26533",        # a wall of screens in a dark room
+    "phone-man":    "man-142641",         # a man's hands on a phone, standing
+    "wireframe":    "man-42670",          # a turning wireframe head
+    "kb-rgb":       "gaming-180776",      # vertical, purple RGB
+    "kb-blue":      "gaming-31806",
+    "kb-dark":      "late-90453",         # a hand reaching over keys in the dark
+    "kb-type":      "rgb-24527",
+    "mouse-rgb":    "gaming-46688",
+    "mouse-warm":   "game-336228",
+    "fan":          "pc-8064",
+    "phone-glow":   "phone-169445",       # a thumb on a bright screen, dark room
+    # ── PLACES ───────────────────────────────────────────────────────────────
+    "lan":          "gaming-150883",      # a room of machines, teal
+    "desk":         "gaming-223892",      # vertical, an empty chair at a lit desk
+    "old-tv":       "city-337120",
+    "train":        "city-363703",        # neon through a window
+    "corridor":     "led-84938",
+    "tokyo":        "neon-24603",
+    "street":       "pc-21116",
+    "city-above":   "gaming-3134",
+    "racks":        "server-14906",
+    "night-lake":   "teenager-10339",
+    "neon-rain":    "man-5278",           # reflected neon, figures crossing
+    "night-drive":  "man-12126",          # a street at speed, long lens
+    "clock-late":   "alarm-19044",        # a small screen reading the hour
+    "clock-moon":   "alarm-8897",
+    # ── TEXTURES, for the cuts between ───────────────────────────────────────
+    "rain-glass":   "gaming-28236",
+    "rain-bokeh":   "neon-11722",
+    "rain-grey":    "city-74585",
 }
+
+# ⚠ DROPPED ON 2026-11-10, and recorded rather than silently deleted so the same
+# clips are not re-promoted by the next pass. All but one are a woman on screen;
+# the exception is `phone-hands`, where the hands and the bracelet read as one.
+#   eyes, her-screen, thinking, thinking2, bed-phone, bed-phone2, bed-lying,
+#   asleep, phone-hands
+# `eyes` was the HOOK of all twenty batch-4 films.
 
 
 def promote():
@@ -242,13 +301,21 @@ def main():
                     print("  ! download %s: %s" % (hit["id"], e)); continue
             ok, why = screen(dst)
             if not ok:
-                os.remove(dst); seen.add(hit["id"])
+                # ⚠ A half-written or failed download leaves NO file, and screen()
+                # reports that as "unreadable" like any other reject — so the
+                # cleanup here must tolerate a path that is already gone, or one
+                # dead URL ends the whole harvest and loses every candidate
+                # gathered since the last write.
+                if os.path.exists(dst):
+                    os.remove(dst)
+                seen.add(hit["id"])
                 print("  - %-22s %s" % (slug, why)); continue
             seen.add(hit["id"]); got += 1
             kept[slug] = {"id": hit["id"], "q": q, "page": hit.get("pageURL", ""),
                           "author": hit.get("user", ""), "w": v["width"], "h": v["height"],
                           "licence": "Pixabay Content License", "note": why}
             print("  + %-22s %dx%d  %s" % (slug, v["width"], v["height"], why))
+        json.dump(kept, open(cp, "w", encoding="utf-8"), indent=2, sort_keys=True)
     json.dump(kept, open(cp, "w", encoding="utf-8"), indent=2, sort_keys=True)
     print("\n%d candidates in %s" % (len(kept), CAND))
 
