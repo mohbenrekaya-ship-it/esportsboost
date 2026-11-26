@@ -14,12 +14,21 @@ orders.log
 .env.*
 site/.env
 
-# Local analytics store — production writes to Upstash, never to a file
-site/analytics.ndjson
-analytics.ndjson
+# Every local store — production writes to Upstash, never to a file. These hold
+# real addresses (carts), sent mail bodies with live discount codes (maillog)
+# and, where it exists, account credentials (stock), so they must never ride in
+# an upload. `git push` never carried them because they are gitignored; a
+# `vercel` CLI deploy uploads the working tree, which is why this is a glob.
+*.ndjson
+site/*.ndjson
 
 # Developer scripts, not part of the build or the runtime
 site/tools/
+
+# Rendered ad films — 1.2 GB of MP4s that nothing serves. A `vercel` CLI deploy
+# walks the working tree, so without this it uploads the lot and never finishes;
+# `git push` is unaffected because the renders are gitignored.
+site/assets-out/videos/
 
 # Docs not needed at runtime
 CRO-AUDIT.md
