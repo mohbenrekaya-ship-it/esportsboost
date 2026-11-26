@@ -99,6 +99,95 @@ def logo_layer(slug, x, y, w, h, filter_id=None, preserve="xMidYMid meet"):
             f'preserveAspectRatio="{preserve}"{filt}/>')
 
 
+# ── Wordmarks, for the games with no real logo ────────────────────────────
+#
+# A game with a file in assets-in/_logos/ gets its real mark inlined by
+# `scene()`. Every other game got only a 15px mono caption in the bottom
+# corner at 30% opacity — and `band-<slug>.svg` is the same scene rendered at
+# 1200x300, so that caption fell outside the crop the catalogue card and the
+# game-page hero actually show. 32 of the 41 games therefore rendered as an
+# anonymous gradient on the one surface a visitor scans to find their game.
+#
+# So a game with no logo gets a wordmark instead: its own name, in the slot
+# the logo would occupy, with the same whitening and the same ember bloom
+# behind it. `_logos/<slug>.svg` still overrides it, so a real mark stays one
+# file per game and no code change.
+#
+# It is set in the platform's own bold sans deliberately. An SVG served as an
+# <img> cannot load a webfont, and inlining the vendored Inter would put
+# ~34 KB of base64 into each of 64 generated files. So the rendered width of
+# the type is not knowable here, which is what `_wm_em` is for: it
+# over-estimates, because under-filling the box reads as deliberate where
+# overflowing it gets sliced off at the edge.
+WM_FONT = "'Helvetica Neue', Helvetica, Arial, 'Liberation Sans', sans-serif"
+WM_TRACK = 0.055          # em, and it is part of every width estimate below
+_WM_NARROW = set("IJ1lij.,:;'!|()[]")
+_WM_WIDE = set("MWQ@&")
+
+
+def _wm_esc(s):
+    return s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+
+
+def _wm_em(s, tracking=WM_TRACK):
+    """Width of `s` in em, set uppercase in a bold sans. An over-estimate."""
+    w = 0.0
+    for ch in s:
+        if ch == " ":
+            w += 0.32
+        elif ch in _WM_NARROW:
+            w += 0.36
+        elif ch in _WM_WIDE:
+            w += 0.95
+        else:
+            w += 0.66
+    return w + max(0, len(s) - 1) * tracking
+
+
+def _wm_split(name):
+    """The most balanced two-line break, or None for a single word."""
+    words = name.split()
+    if len(words) < 2:
+        return None
+    best = None
+    for i in range(1, len(words)):
+        a, b = " ".join(words[:i]), " ".join(words[i:])
+        cost = abs(_wm_em(a) - _wm_em(b))
+        if best is None or cost < best[0]:
+            best = (cost, [a, b])
+    return best[1]
+
+
+def wordmark(name, cx, cy, bw, bh):
+    """`name` centred on (cx, cy) and fitted inside bw x bh. Takes whichever of
+    one line or two yields the larger type, so a long name breaks rather than
+    shrinking to nothing: "Heroes of the Storm" sets at 90px over two lines
+    where one line would be 54."""
+    best = None
+    for lines in ([name], _wm_split(name)):
+        if not lines:
+            continue
+        widest = max(_wm_em(l) for l in lines)
+        size = min(bw / widest, bh / (len(lines) * 1.16))
+        if best is None or size > best[0]:
+            best = (size, lines)
+    size, lines = best
+    lh = size * 1.16
+    top = cy - (len(lines) * lh) / 2.0
+    # text-anchor centres the advance width, which includes the trailing
+    # letter-space, so the run sits half a tracking unit left without this.
+    dx = size * WM_TRACK / 2.0
+    out = []
+    for i, line in enumerate(lines):
+        y = top + lh * i + size * 0.80
+        out.append(
+            f'<text x="{cx + dx:.1f}" y="{y:.1f}" text-anchor="middle" '
+            f'font-family="{WM_FONT}" font-size="{size:.1f}" font-weight="700" '
+            f'letter-spacing="{size * WM_TRACK:.2f}" '
+            f'fill="#ffffff">{_wm_esc(line)}</text>')
+    return "".join(out)
+
+
 def _logo_image(uri, x, y, bw, bh):
     """A logo fitted (meet, centred) into a box, with a soft dark plate behind
     it so a light logo stays legible over the ember glow."""
@@ -391,9 +480,26 @@ def scene(uid, kind, hue, w, h, seed, label=None, heat=(0.62, 0.44), ha=0.85, hb
   {logo_layer(logo_slug, lx, ly + 8, bw, bh, filter_id="lg" + uid)}
   {logo_layer(logo_slug, lx, ly, bw, bh, filter_id="lw" + uid)}"""
     elif label:
-        cap = (f'<text x="{w * 0.035:.0f}" y="{h - h * 0.055:.0f}" font-family="{mono}" '
-               f'font-size="{max(9, w // 78)}" letter-spacing="{max(2, w // 260)}" '
-               f'fill="#ffffff" fill-opacity="0.30">{label}</text>')
+        # No real logo, so the name IS the mark. Same box, same whitening and
+        # same bloom as the logo branch above, so a game reads the same way
+        # whichever of the two it has — and so dropping a real logo in later
+        # changes the art without moving anything around it.
+        # Wider than the logo box's 0.46: a logo is a compact mark and a name
+        # is a line of type, and the extra width is what lets "MAGIC: THE
+        # GATHERING ARENA" set at 52px on the band instead of 40.
+        bw = w * 0.74
+        bh = h * 0.30
+        cy = h * 0.36
+        blur = max(4, w // 90)
+        overlay = f"""<filter id="lw{uid}" x="-10%" y="-10%" width="120%" height="120%" color-interpolation-filters="sRGB">
+    <feColorMatrix type="matrix" values="0 0 0 0 0.97  0 0 0 0 0.95  0 0 0 0 0.90  0 0 0 1 0"/>
+  </filter>
+  <filter id="lg{uid}" x="-60%" y="-60%" width="220%" height="220%" color-interpolation-filters="sRGB">
+    <feColorMatrix type="matrix" values="0 0 0 0 1  0 0 0 0 0.5  0 0 0 0 0.16  0 0 0 0.85 0"/>
+    <feGaussianBlur stdDeviation="{blur}"/>
+  </filter>
+  <g filter="url(#lg{uid})">{wordmark(label, w / 2, cy + 8, bw, bh)}</g>
+  <g filter="url(#lw{uid})">{wordmark(label, w / 2, cy, bw, bh)}</g>"""
     return f"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {w} {h}" width="{w}" height="{h}" role="img" aria-hidden="true" preserveAspectRatio="xMidYMid slice">
 <defs>{_defs(uid, hue, w, h, ha, hb)}</defs>
   <rect width="{w}" height="{h}" fill="url(#sky{uid})"/>
@@ -421,9 +527,14 @@ def keyart(slug, name, w=1200, h=700, hue=None):
     r = Rng(seed_of(slug + "heat"))
     heat = (r.rng(0.42, 0.80), r.rng(0.26, 0.46))
     lg = logo_uri(slug)
-    # a real logo carries the branding, so pull the heat centre behind it
+    # The mark carries the branding, so pull the heat centre behind it. A real
+    # logo gets it dead centre; a wordmark keeps a little drift, because that
+    # drift is what stops six tiles in one mosaic reading as one picture six
+    # times over, and the type is legible off-centre where a logo is not.
     if lg:
         heat = (0.5, 0.32)
+    else:
+        heat = (r.rng(0.42, 0.58), r.rng(0.28, 0.38))
     return scene("k" + slug.replace("-", ""), kind, hue, w, h, seed_of(slug),
                  label=name.upper(), heat=heat, ha=0.72, hb=0.24, logo_slug=slug)
 
