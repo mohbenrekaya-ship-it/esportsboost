@@ -564,6 +564,10 @@ HD_GAME_LETTER = {
 # How many games get their own card before the catalogue tile takes the last
 # slot. Five + "All nine ladders" is the handoff's grid.
 HD_GAME_CARDS = 5
+# How many of the remaining short codes the overflow card names before it gives
+# up and lets its own "+N" tag carry the number. Eight fits two lines of the
+# card's note at 1440 and one line of the sheet's accordion row at 390.
+HD_REST_SHORTS = 8
 
 
 def _hd_services(g, n=4):
@@ -626,13 +630,22 @@ def hd_games_cards():
     )
     rest = [g["short"] for g in D.GAMES[HD_GAME_CARDS:]]
     if rest:
-        # "+4" — how many ladders the five cards above don't name. The short
+        # "+75" — how many ladders the five cards above don't name. The short
         # names are data and stay in their own node, so "are live too" survives
         # as a whole translatable phrase beside them.
+        #
+        # ⚠ The list is CAPPED. It used to print every remaining short code,
+        # which read fine at nine games (four codes) and is a wall of seventy-
+        # five inside a 280px menu card. The count in the tag is the figure that
+        # matters; the codes are there to show the kind of thing behind the link,
+        # so a handful does that job and the rest are the tag's business.
+        shown = rest[:HD_REST_SHORTS]
+        more = len(rest) - len(shown)
+        codes = ", ".join(shown) + (" +%d" % more if more else "")
         cards += hd_card("/games", "grid", "All %s games" % spell(len(D.GAMES)),
                          tag="+%d" % len(rest),
                          note_html='<b class="hd-card-fig">%s</b><span>are live too</span>'
-                                   % esc(", ".join(rest)))
+                                   % esc(codes))
     return cards
 
 
@@ -2410,6 +2423,11 @@ def services_of(g):
             for s in g["services"].split("·") if s.strip()]
 
 
+# How many games the mosaic's overflow tile names before it defers to its own
+# "+N". Three is what fits the tile's two lines at every width.
+GG_MORE_NAMES = 3
+
+
 def games_grid():
     """The catalogue section — the "Games grid" handoff.
 
@@ -2476,14 +2494,25 @@ def games_grid():
     # catalogue is exactly how this tile goes stale.
     rest = [g for g in D.GAMES if g["slug"] not in dict(D.TILE_ORDER)]
     if rest:
-        names = [g["name"] for g in rest]
-        joined = names[0] if len(names) == 1 else ", ".join(names[:-1]) + " and " + names[-1]
+        # ⚠ CAPPED, for the reason the header's overflow card is. The tile
+        # already states the figure in `.gg-more-n`; this line names a few so
+        # the link reads as "more ladders like these" rather than as a number.
+        # Spelling out all seventy-one was a paragraph inside a 300px tile.
+        names = [g["name"] for g in rest[:GG_MORE_NAMES]]
+        tail = len(rest) - len(names)
+        joined = (", ".join(names) if tail else
+                  (names[0] if len(names) == 1 else
+                   ", ".join(names[:-1]) + " and " + names[-1]))
+        # The "and more" rides in its OWN node rather than inside the names:
+        # i18n.js matches whole text nodes, so "and 20 more" appended to a
+        # generated list would render in English on the French and German pages.
+        more_line = "and more are live too." if tail else "are live too."
         # Names outside the translatable node — i18n.js matches whole text nodes,
         # so a generated list interpolated into the sentence could never match.
         tiles.append(f"""<a class="gg-tile gg-more" href="/games">
       <span class="gg-more-top">
         <span class="gg-more-n">+{len(rest)}</span>
-        <span class="gg-more-t"><b>{esc(joined)}</b> <span>are live too.</span></span>
+        <span class="gg-more-t"><b>{esc(joined)}</b> <span>{esc(more_line)}</span></span>
       </span>
       <span class="gg-more-btn"><span>All games</span>{_ico("arrow", 14, "ico", stroke=True)}</span>
     </a>""")
@@ -3595,7 +3624,11 @@ def booster_history(b, n=12):
         lo, hi = pool[rot(i * 7 + 1, len(pool))]
         frm = g["divmap"][lo][rot(i * 11 + 3, len(g["divmap"][lo]))]
         to = g["divmap"][hi][rot(i * 13 + 5, len(g["divmap"][hi]))]
-        mode = "Duo" if rot(i * 17 + 7, 3) == 0 else "Solo"
+        # One in three orders is a duo — except on a ladder with no duo seat,
+        # where every order is solo and the profile's Solo/Duo filter has one
+        # value. Reading it off the game rather than the dice is what stops a
+        # Hearthstone booster's history listing duo climbs.
+        mode = "Duo" if (offers_duo(g) and rot(i * 17 + 7, 3) == 0) else "Solo"
         q = pricing.quote({"game": g["name"], "service": "division", "from": frm,
                            "to": to, "mode": mode, "addons": []})
         if q["invalid"]:            # a band whose ends overlap on this ladder
@@ -4449,6 +4482,54 @@ def offers_coaching(g):
     return "coaching" in (g.get("services") or "").lower()
 
 
+# The nine the site launched with are exempt from the three product gates
+# below — see the ⚠ on D.ORIGINAL_SLUGS. Their `services` strings are marketing
+# prose, so reading products out of them is how CS2 (which sells duo) lost its
+# queue control and Apex and TFT lost the Net wins tab. Narrowing what one of
+# the nine sells is the owner's call; make it in data.py, not here.
+LAUNCH_NINE = frozenset(D.ORIGINAL_SLUGS)
+
+
+def offers_placements(g):
+    """True when this ladder actually has a placement or calibration run.
+
+    Gated for exactly the reason `offers_coaching()` is, and it only became
+    load-bearing with the wider catalogue: the Placements tab used to render on
+    every game, which is true of all nine originals and false of a great many
+    others. Clash Royale, EA FC's Rivals and the card ladders have no placement
+    matches at all, and a priced tab offering a product the game does not have
+    is the one claim on a game page a player disproves in a second.
+
+    `pageServices()` reads the tabs off the DOM, so a game that does not ship
+    the tab also drops it from the service clamp — no second list to keep in
+    step. "calibration" counts, because that is what Dota and Deadlock call it.
+    """
+    if g["slug"] in LAUNCH_NINE:
+        return True
+    sv = (g.get("services") or "").lower()
+    return "placement" in sv or "calibration" in sv
+
+
+def offers_wins(g):
+    """True when this ladder sells a per-win order. Same rule as placements —
+    read off the game's own service list, never assumed."""
+    return g["slug"] in LAUNCH_NINE or "wins" in (g.get("services") or "").lower()
+
+
+def offers_duo(g):
+    """True when a booster can play ALONGSIDE the customer on this ladder.
+
+    A 1v1 game has no duo queue — there is no second seat on the team — so
+    Street Fighter, Tekken, Hearthstone, MTG Arena and Clash Royale are solo
+    only, and the queue control comes off the card entirely rather than offering
+    a +55% option nobody can deliver. `state.mode` then stays "Solo", which is
+    the DEFAULT and what `quote()` prices when no control ever writes it, so
+    this needs no pricing change and no new state: the mode-conditional add-on
+    pair still resolves, because `data-when-mode="Solo"` is the side that shows.
+    """
+    return g["slug"] in LAUNCH_NINE or "duo" in (g.get("services") or "").lower()
+
+
 def coaching_panel(g):
     """The Coaching tab — a booking flow, not a boost. Coach rows, hour packs,
     focus chips, a first-session slot and server, and the format line.
@@ -4636,6 +4717,14 @@ def unit_grid(kind, label, note):
 # is a screen rather than a control: a visitor who searched "buy lol wins" has
 # to be able to tell "Net wins" from "Placements" without buying one to find
 # out. Both are new copy — see the i18n note in service_cards().
+def _offers(g, sid):
+    """Whether this game sells one of the four products. Division always; the
+    other three are read off the game's own service list — see offers_wins()."""
+    return {"division": True, "wins": offers_wins(g),
+            "placements": offers_placements(g),
+            "coaching": offers_coaching(g)}[sid]
+
+
 SERVICES = [
     ("division", "Division boost", "Climb from where you are to the rank you want."),
     ("wins", "Net wins", "One win above your losses, at your current rank."),
@@ -4681,7 +4770,7 @@ def service_cards(g):
     """
     out = []
     for i, (sid, label, blurb) in enumerate(SERVICES):
-        if sid == "coaching" and not offers_coaching(g):
+        if not _offers(g, sid):
             continue
         floor = service_floor(g, sid)
         # A service the engine cannot price states no figure rather than "$0".
@@ -4696,6 +4785,35 @@ def service_cards(g):
                _ico("arrow", 12, "ico", stroke=True)))
     return ('<div class="ob-svcs" role="tablist" aria-label="Service" data-count="%d">%s</div>'
             % (len(out), "".join(out)))
+
+
+def _panel_wins(g):
+    """The Net wins tab. A function rather than inline markup so a ladder that
+    does not sell per-win orders ships no panel for one — see offers_wins()."""
+    return f"""<div data-panel="wins" hidden>
+        {rank_plate(g, "from", "-wins", unit=True)}
+        {unit_grid("wins", "How many net wins",
+                   "A net win means one win above your losses — five is the cap per order.")}
+      </div>"""
+
+
+def _panel_placements(g):
+    """The Placements tab, same reason. Opens on "I have a rank / Unranked",
+    because a fresh account has no MMR to read and prices at the ladder floor."""
+    return f"""<div data-panel="placements" hidden>
+        <div class="ob-ranked" role="group" aria-label="Do you have a rank">
+          <button type="button" class="ob-ranked-opt" data-ranked="1" aria-pressed="true">I have a rank</button>
+          <button type="button" class="ob-ranked-opt" data-ranked="0" aria-pressed="false">Unranked</button>
+        </div>
+        <div data-when-ranked>{rank_plate(g, "from", "-pl", unit=True)}</div>
+        <div class="ob-unranked" data-when-unranked hidden>
+          {_ico("question", 18, "ob-unranked-ico", stroke=True)}
+          <span>Fresh account or a new season — no MMR to read yet. Your booster plays all five and
+          the rank you land is the rank you keep.</span>
+        </div>
+        {unit_grid("placements", "How many placement games",
+                   "A placement game sets or resets your rank — five is the cap per order.")}
+      </div>"""
 
 
 def wizard(game=None):
@@ -4770,8 +4888,8 @@ def wizard(game=None):
             <span class="ob-bar-tick">{_ico("check", 13, "ico", stroke=True)}</span>
             <span class="ob-bar-n">
               <span data-when-service="division">Division boost</span>
-              <span data-when-service="wins" hidden>Net wins</span>
-              <span data-when-service="placements" hidden>Placements</span>
+              {'<span data-when-service="wins" hidden>Net wins</span>' if offers_wins(g) else ''}
+              {'<span data-when-service="placements" hidden>Placements</span>' if offers_placements(g) else ''}
               {'<span data-when-service="coaching" hidden>Coaching</span>' if offers_coaching(g) else ''}
             </span>
           </span>
@@ -4818,26 +4936,9 @@ def wizard(game=None):
         {ladder_strip(g)}
       </div>
 
-      <div data-panel="wins" hidden>
-        {rank_plate(g, "from", "-wins", unit=True)}
-        {unit_grid("wins", "How many net wins",
-                   "A net win means one win above your losses — five is the cap per order.")}
-      </div>
+      {_panel_wins(g) if offers_wins(g) else ''}
 
-      <div data-panel="placements" hidden>
-        <div class="ob-ranked" role="group" aria-label="Do you have a rank">
-          <button type="button" class="ob-ranked-opt" data-ranked="1" aria-pressed="true">I have a rank</button>
-          <button type="button" class="ob-ranked-opt" data-ranked="0" aria-pressed="false">Unranked</button>
-        </div>
-        <div data-when-ranked>{rank_plate(g, "from", "-pl", unit=True)}</div>
-        <div class="ob-unranked" data-when-unranked hidden>
-          {_ico("question", 18, "ob-unranked-ico", stroke=True)}
-          <span>Fresh account or a new season — no MMR to read yet. Your booster plays all five and
-          the rank you land is the rank you keep.</span>
-        </div>
-        {unit_grid("placements", "How many placement games",
-                   "A placement game sets or resets your rank — five is the cap per order.")}
-      </div>
+      {_panel_placements(g) if offers_placements(g) else ''}
 
       {coaching_panel(g) if offers_coaching(g) else ''}
 
@@ -4867,10 +4968,10 @@ def wizard(game=None):
            along with the add-ons is still in the left column, and coaching
            carries its own server select inside its panel. -->
       <div class="ob-opts" data-hide-service="coaching">
-        <div class="ob-cell">
+        {f'''<div class="ob-cell">
           <span class="ob-lab">How it's played</span>
           {mode_seg("w-mode", icons=True, pct=True)}
-        </div>
+        </div>''' if offers_duo(g) else ""}
         <div class="ob-cell">
           <label class="ob-lab" for="w-region">Server</label>
           <div class="ob-field">
@@ -5411,14 +5512,46 @@ def gc_facts():
 # its count, and none of them can return zero or the whole catalogue: that is the
 # property that makes the row worth having (see the "Duo available" note above).
 GC_FILTERS = [
-    ("all", "All titles", lambda g: True),
-    ("riot", "Riot titles", lambda g: D.publisher(g) == "Riot"),
-    ("valve", "Valve titles", lambda g: D.publisher(g) == "Valve"),
+    ("all", "All games", lambda g: True),
+    ("riot", "Riot games", lambda g: D.publisher(g) == "Riot"),
+    ("valve", "Valve games", lambda g: D.publisher(g) == "Valve"),
     ("coaching", "With coaching", offers_coaching),
 ]
 
-# (key, label). "Featured" is the catalogue's own order — see the deviation note.
-GC_SORTS = [("featured", "Featured"), ("price", "Lowest price"), ("az", "A–Z")]
+# (key, label). A–Z IS THE DEFAULT, and the grid is server-rendered in that
+# order — see gc_catalog(). "Featured" is the catalogue's own editorial order
+# (D.GAMES) and stays available; it led the list while there were nine games and
+# the lead tile was the argument. At eighty it is not how anybody arrives: they
+# come knowing which game they play, so the page's job is to let them find it.
+GC_SORTS = [("az", "A–Z"), ("featured", "Featured"), ("price", "Lowest price")]
+
+
+def gc_letter(name):
+    """The alphabetical group a game's name falls under.
+
+    Mirrored by `letterOf()` in app.js, and it has to be: the dividers are
+    server-rendered inside the grid and JS re-places them every time the feed is
+    filtered, so both sides must agree on where a group starts. Anything outside
+    A–Z groups under `#`, which is what a name opening on a digit needs — and
+    the fold is deliberate, so a lower-case or accented first letter can never
+    open a group of its own.
+    """
+    c = (name or "#").strip()[:1].upper()
+    return c if "A" <= c <= "Z" else "#"
+
+
+def _gc_keys(g):
+    """The haystack `[data-gc-q]` searches: the name, the short code, the tab
+    label and the publisher, lower-cased.
+
+    So "lol", "cs", "mlbb" and "riot" all land somewhere sensible — a visitor
+    types what they call the game, which is very often not its full name. It
+    rides on the card rather than being rebuilt in JS from the name alone for
+    the same reason every other filter here reads a `data-*` off its row: the
+    grid keeps working the day it is paged or rendered from a store.
+    """
+    bits = [g["name"], g.get("short") or "", g.get("tab") or "", D.publisher(g)]
+    return " ".join(b for b in bits if b).lower()
 
 
 def gc_card(g, i, featured=False):
@@ -5442,6 +5575,7 @@ def gc_card(g, i, featured=False):
       data-gc-valve="{1 if D.publisher(g) == 'Valve' else 0}"
       data-gc-coaching="{1 if offers_coaching(g) else 0}"
       data-gc-order="{i}" data-gc-price="{_gc_price_cents(g)}" data-gc-name="{esc(g['name'])}"
+      data-gc-letter="{gc_letter(g['name'])}" data-gc-keys="{esc(_gc_keys(g))}"
       style="--h: {g['hue']}">
       <span class="gc-art">
         <img src="{img('/assets/img/band-%s.svg' % g['slug'])}" alt="" width="1200" height="300" loading="lazy">
@@ -5469,7 +5603,7 @@ def gc_card(g, i, featured=False):
 
 
 def gc_count(cls=""):
-    """"Showing N of M titles." — the figures in their own nodes so the words
+    """"Showing N of M games." — the figures in their own nodes so the words
     around them stay whole translatable text nodes.
 
     Rendered twice, deliberately: on the phone it belongs beside the sort control
@@ -5478,7 +5612,65 @@ def gc_count(cls=""):
     """
     return (f'<span class="gc-count{(" " + cls) if cls else ""}"><span>Showing</span> '
             f'<b data-gc-shown>{len(D.GAMES)}</b> <span>of</span> <b>{len(D.GAMES)}</b> '
-            f'<span>titles.</span></span>')
+            f'<span>games.</span></span>')
+
+
+def gc_search():
+    """The find-your-game field.
+
+    The catalogue is eighty ladders. Three publisher chips over an A–Z grid is
+    not a way to find one in it: the chips answer "whose games do you sell?",
+    and the only question this page is actually asked is "do you sell mine?".
+    So the field is the primary control here and the chips are secondary, which
+    is the reverse of how the band shipped at nine games.
+
+    It is a plain substring match over `data-gc-keys` — name, short code, tab
+    label, publisher — done in the browser over cards that are all already in
+    the document. No index, no fetch, no debounce needed at this size.
+
+    `type="search"` rather than `text` so iOS offers a clear affordance and the
+    keyboard's return key reads "search"; the explicit clear button is there
+    because that native affordance does not exist on every platform, and a
+    filter you cannot see how to undo is the empty state's whole problem.
+    """
+    return f"""<div class="gc-search">
+      {_ico("list-search", 15, "gc-search-i", stroke=True)}
+      <input type="search" class="gc-q" data-gc-q placeholder="Find your game"
+             aria-label="Search games" autocomplete="off" spellcheck="false"
+             enterkeyhint="search">
+      <button type="button" class="gc-qx" data-gc-qclear data-gc-q-x
+              aria-label="Clear search" hidden>
+        {_ico("x", 11, "ico", stroke=True)}
+      </button>
+    </div>"""
+
+
+def gc_empty():
+    """What the grid says when nothing matches.
+
+    Required rather than optional: the page's own rule is that a filter which
+    can return nothing needs a designed empty state, and the chips were built
+    so none of them could — a search box can, on the first keystroke of a game
+    we do not sell. Both actions are real destinations, per the no-dead-controls
+    rule: the reset puts the grid back, and the support page is where a request
+    for a ladder we have not got actually lands.
+
+    The query is echoed in its own node, so the sentence around it stays a whole
+    translatable text node.
+    """
+    return f"""<div class="gc-empty" data-gc-empty hidden>
+      {_ico("crosshair", 22, "gc-empty-i", stroke=True)}
+      <p class="gc-empty-t"><span>No game matches</span> <b data-gc-echo></b></p>
+      <p class="gc-empty-p">We boost ranked ladders — if your game has one and it
+      is not here, ask and we will look at adding it.</p>
+      <span class="gc-empty-row">
+        <button type="button" class="gc-empty-x" data-gc-qclear>
+          {_ico("undo", 13, "ico gc-reset-i", stroke=True)}<span>Show all games</span>
+        </button>
+        <a class="gc-empty-a" href="/support.html"><span>Ask for a game</span>
+        {_ico("arrow", 13, "ico", stroke=True)}</a>
+      </span>
+    </div>"""
 
 
 def gc_toolbar():
@@ -5489,8 +5681,9 @@ def gc_toolbar():
                   f'data-gc-filter="{key}" aria-pressed="{"true" if on else "false"}">'
                   f'<span>{esc(label)}</span>'
                   f'<b class="gc-chip-n">{sum(1 for g in D.GAMES if pred(g))}</b></button>')
-    segs = "".join(f'<button type="button" class="gc-seg-o{" is-on" if k == "featured" else ""}" '
-                   f'data-gc-sort="{k}" aria-pressed="{"true" if k == "featured" else "false"}">'
+    first = GC_SORTS[0][0]
+    segs = "".join(f'<button type="button" class="gc-seg-o{" is-on" if k == first else ""}" '
+                   f'data-gc-sort="{k}" aria-pressed="{"true" if k == first else "false"}">'
                    f'{esc(lab)}</button>' for k, lab in GC_SORTS)
     opts = "".join('<option value="%s">%s</option>' % (k, esc(lab)) for k, lab in GC_SORTS)
     # Both controls are always in the DOM and CSS picks one — the same technique
@@ -5498,16 +5691,17 @@ def gc_toolbar():
     # the same reason: a three-option segmented control does not fit beside the
     # count at 390px. They write one state; initCatalog() re-marks both.
     return f"""<div class="gc-tools">
-      <div class="gc-chips" role="group" aria-label="Filter titles">{chips}</div>
+      {gc_search()}
+      <div class="gc-chips" role="group" aria-label="Filter games">{chips}</div>
       <div class="gc-sortwrap">
         {gc_count("gc-count-sm")}
         <span class="gc-sort-l">Sort</span>
-        <div class="gc-seg" role="group" aria-label="Sort titles">{segs}</div>
+        <div class="gc-seg" role="group" aria-label="Sort games">{segs}</div>
         <div class="gc-sortsel">
           {_ico("filter", 14, "gc-sortsel-i", stroke=True)}
           <span class="gc-sortsel-t" data-gc-sortlabel>{esc(GC_SORTS[0][1])}</span>
           {_CARET}
-          <select class="gc-sortsel-s" data-gc-sortsel aria-label="Sort titles">{opts}</select>
+          <select class="gc-sortsel-s" data-gc-sortsel aria-label="Sort games">{opts}</select>
         </div>
       </div>
     </div>"""
@@ -5516,14 +5710,41 @@ def gc_toolbar():
 def gc_catalog():
     """The catalogue band: head, toolbar, grid, and the filtered footer.
 
-    Every card is server-rendered in catalogue order, so the grid is complete and
-    correctly ordered with no JS and legible to a crawler; initCatalog() only
-    hides and re-orders what is already there. Same trade-off the roster board
-    and the reviews feed make, and the same reason: this is the page a search
-    engine reads to learn which titles exist.
+    Every card is server-rendered in A–Z order with its letter divider, so the
+    grid is complete, ordered and findable with no JS and legible to a crawler;
+    initCatalog() only hides and re-orders what is already there. Same trade-off
+    the roster board and the reviews feed make, and the same reason: this is the
+    page a search engine reads to learn which games exist.
     """
     lead = D.GAMES[0]
-    cards = "".join(gc_card(g, i, featured=(g is lead)) for i, g in enumerate(D.GAMES))
+    # SERVER-RENDERED IN A–Z ORDER, with the letter dividers in the markup.
+    #
+    # The grid used to ship in catalogue order with "Featured" as the default
+    # sort, which was right at nine games: the lead tile carried the argument
+    # and the whole board fitted on one screen. At eighty it is wrong twice
+    # over — nobody browses eighty ladders looking for something to buy, they
+    # arrive knowing which game they play; and with no JS the page was an
+    # unordered wall of eighty cards, which is what a crawler and anybody on a
+    # blocked-script connection actually gets.
+    #
+    # So A–Z is the order in the HTML, not a sort JS applies on load: the page
+    # is findable before a single byte of script runs, and `initCatalog()` only
+    # re-orders when the visitor asks for a different sort. `data-gc-order`
+    # still carries the catalogue index, so "Featured" remains one click away.
+    order = {g["slug"]: i for i, g in enumerate(D.GAMES)}
+    cards, letter = [], ""
+    for g in sorted(D.GAMES, key=lambda x: x["name"].lower()):
+        this = gc_letter(g["name"])
+        if this != letter:
+            letter = this
+            # `role="separator"`, deliberately not a heading: twenty-six <h2>s
+            # ahead of the page's real section headings would wreck the outline
+            # the CRO audit asks this page to keep, and a letter is a divider
+            # rather than a section of content.
+            cards.append('<span class="gc-letter" data-gc-letter="%s" role="separator" '
+                         'aria-label="%s"><b>%s</b></span>' % (this, this, this))
+        cards.append(gc_card(g, order[g["slug"]], featured=(g is lead)))
+    cards = "".join(cards)
     return f"""<section class="gc-band gc-cat">
   <div class="gc-glow" aria-hidden="true"></div>
   <div class="wrap gc-inner">
@@ -5532,12 +5753,21 @@ def gc_catalog():
         <span class="gc-kicker">{esc(spell(len(D.GAMES)).capitalize())} games</span>
         <h1 class="gc-h1">Pick your game.</h1>
       </div>
+      <!-- One whole text node, and deliberately carrying no figure. It used to
+           say placements, net wins and duo were on "every title", which was
+           true of the nine originals and is false across the wider catalogue —
+           a card ladder has no placement run and a 1v1 game has no duo seat.
+           The honest version is per game, and the card is where that belongs,
+           so the sentence points at the card instead of counting for it.
+           Fragmenting it into four spans around three counts would also leave
+           French and German translating "of them, placements on" as a phrase. -->
       <p class="gc-head-p"><span>Prices are per division and shown before you sign in.
-      Placements, net wins and duo on every title, coaching on</span>
-      <b>{len(gc_facts()['coach'])}</b> <span>of them.</span></p>
+      Placements, net wins, duo and coaching are offered on the ladders that have
+      them — each card says which.</span></p>
     </div>
     {gc_toolbar()}
     <div class="gc-grid" data-gc-grid>{cards}</div>
+    {gc_empty()}
     <div class="gc-foot" data-gc-foot hidden>
       {gc_count()}
       <button type="button" class="gc-reset" data-gc-reset>
@@ -5587,8 +5817,13 @@ def gc_services():
         {gc_eyebrow("01", "Which service")}
         <h2 class="gc-h2">Four ways to buy a climb.</h2>
       </div>
-      <p class="gc-head-p">Every title sells the first three. If you are not sure which one you
-      want, read the "best for" line — it is usually the whole answer.</p>
+      <!-- "Every title sells the first three" was true of the nine originals and
+           is not true of the catalogue: a card ladder has no placement run, a
+           1v1 game has no duo seat, and the configurator now ships only the
+           tabs a game actually has (see offers_wins / offers_placements). -->
+      <p class="gc-head-p">Every game sells a division climb; the rest depend on the
+      ladder. If you are not sure which one you want, read the "best for" line — it
+      is usually the whole answer.</p>
     </div>
     <div class="gc-svcs-grid">{cards}</div>
   </div>
@@ -5779,7 +6014,38 @@ def _ago_days(days):
     return "1 week ago" if w == 1 else "%d weeks ago" % w
 
 
+def gp_bands(g, roster, revs, faq):
+    """The six proof bands, numbered over the ones that actually render.
+
+    A band that returns "" takes no number with it: `gp_who()` renders nothing
+    on a ladder with nobody on the roster, and a hardcoded sequence then left
+    "01 · 02 · 04" on that page. Numbering here keeps the reading order
+    contiguous whatever a game has behind it, and is the one place to add or
+    drop a band.
+    """
+    out, n = [], 0
+    for render in (lambda i: gp_how(g, i),
+                   lambda i: gp_while(g, i),
+                   lambda i: gp_who(g, roster, i),
+                   lambda i: gp_safety(g, i),
+                   lambda i: gp_reviews(g, revs, i),
+                   lambda i: gp_faq(g, faq, i)):
+        html = render(n + 1)
+        if html and html.strip():
+            n += 1
+            out.append(html)
+    return "\n".join(out)
+
+
 def gp_eyebrow(num, label):
+    """The numbered marker on a game-page band.
+
+    ⚠ `num` is passed in by `page_game()` and is NOT the band's fixed position.
+    A game with nobody on the roster drops band 03 entirely (see `gp_who()`),
+    and while these were literals that page printed "01 · 02 · 04" with a
+    visible hole where the band had been. The numbers are a reading order, so
+    they are assigned over the bands that actually render.
+    """
     return (f'<div class="gp-eyebrow"><span class="gp-eyebrow-n">{num}</span>'
             f'<span class="gp-eyebrow-bar" aria-hidden="true"></span>'
             f'<span class="gp-eyebrow-l">{esc(label)}</span></div>')
@@ -5809,7 +6075,7 @@ def gp_steps(g):
     ]
 
 
-def gp_how(g):
+def gp_how(g, num=1):
     cards = ""
     for i, (icon, title, body, proof) in enumerate(gp_steps(g)):
         cards += f"""<div class="gp-step">
@@ -5825,7 +6091,7 @@ def gp_how(g):
       <div class="wrap gp-inner">
         <div class="gp-head">
           <div class="gp-head-l">
-            {gp_eyebrow("01", "How it runs")}
+            {gp_eyebrow("%02d" % num, "How it runs")}
             <h2 class="gp-h2">Four steps, and you can see all of them.</h2>
           </div>
         </div>
@@ -5852,7 +6118,7 @@ GP_WHILE_POINTS = [
 ]
 
 
-def gp_while(g):
+def gp_while(g, num=2):
     order, gobj = game_demo_order(g)
     unit = order["unit"]
     points = ""
@@ -5866,7 +6132,7 @@ def gp_while(g):
       <div class="gp-while-glow" aria-hidden="true"></div>
       <div class="wrap gp-inner gp-while">
         <div class="gp-while-copy">
-          {gp_eyebrow("02", "While it runs")}
+          {gp_eyebrow("%02d" % num, "While it runs")}
           <h2 class="gp-h2 gp-h2-tight">Watch every game land.</h2>
           <p class="gp-p">The order page opens from the link we email you — no password, no app. It
           updates as games finish, so you never have to ask where things are.</p>
@@ -5907,12 +6173,28 @@ def gp_brow(g, b, top=False):
     </div>"""
 
 
-def gp_who(g, roster):
-    n = len([b for b in D.BOOSTERS if b["slug"] == g["slug"]]) or len(roster)
+def gp_who(g, roster, num=3):
+    """Band 03 — the people who cover this ladder.
+
+    ⚠ **A game with nobody on the roster renders NOTHING here**, and that is the
+    honest state rather than a missing feature. Every sentence in this band is a
+    claim about named individuals and the rank floor they hold, so with no
+    boosters of its own it used to fall back to the wider roster and attribute
+    League players — and League's "Challenger or above" floor — to a card game.
+    The band is proof; with nothing to prove it, it comes off.
+
+    The 32 games added in the catalogue expansion have no boosters at all, so
+    this is currently the state on all of them. Seeding the roster per game is
+    the fix; inventing a hundred more personnel records is not (see the
+    placeholder-data note).
+    """
+    own = [b for b in D.BOOSTERS if b["slug"] == g["slug"]]
+    if not own or not roster:
+        return ""
+    n = len(own)
     tab = g.get("tab") or g["short"]
     # The floor the board is held to, read off the roster rather than typed:
     # the lowest peak tier any booster on this ladder holds.
-    own = [b for b in D.BOOSTERS if b["slug"] == g["slug"]] or roster
     floor_tier = min((b["tier"] for b in own),
                      key=lambda t: g["tiers"].index(t) if t in g["tiers"] else 99)
     shown = roster[:3]
@@ -5929,7 +6211,7 @@ def gp_who(g, roster):
     return f"""<section class="gp-sec">
       <div class="wrap gp-inner gp-who">
         <div class="gp-who-copy">
-          {gp_eyebrow("03", "Who plays it")}
+          {gp_eyebrow("%02d" % num, "Who plays it")}
           <h2 class="gp-h2 gp-h2-sm">Our {esc(tab)} boosters.</h2>
           <p class="gp-p gp-p-sm">{spell(n).capitalize()} of them, {esc(tab)} only — {esc(floor_tier)}
           or above, with a clean account history and a name you can look up. Order without naming
@@ -5963,9 +6245,15 @@ GP_MEASURES = [
 ]
 
 
-def gp_safety(g):
+def gp_safety(g, num=4):
     rows = ""
+    # The fifth measure is a claim about the duo queue. On a one-against-one
+    # ladder there is no duo seat and the card does not offer one, so stating
+    # the promise would describe an option the buyer cannot pick — the same
+    # reason the FAQ drops its duo answer there.
     for icon, name, note in GP_MEASURES:
+        if icon == "users" and not offers_duo(g):
+            continue
         rows += f"""<div class="gp-measure">
           {_ico(icon, 19, "gp-dp-ico", stroke=True)}
           <span class="gp-dp-txt"><span class="gp-dp-name">{esc(name)}</span>
@@ -5983,7 +6271,7 @@ def gp_safety(g):
     return f"""<section class="gp-sec">
       <div class="wrap gp-inner gp-safety">
         <div class="gp-safety-copy">
-          {gp_eyebrow("04", "Safety")}
+          {gp_eyebrow("%02d" % num, "Safety")}
           <h2 class="gp-h2 gp-h2-safe">Why this doesn't get you banned.</h2>
           <p class="gp-p">{esc(pub)} flags accounts on patterns, not accusations: a login from the
           other side of the world, a sudden change in hours, a win rate that doesn't look human. So
@@ -6005,7 +6293,7 @@ def gp_safety(g):
     </section>"""
 
 
-def gp_reviews(g, revs):
+def gp_reviews(g, revs, num=5):
     if not revs:
         return ""
     cards = ""
@@ -6048,7 +6336,7 @@ def gp_reviews(g, revs):
       <div class="wrap gp-inner">
         <div class="gp-head">
           <div class="gp-head-l">
-            {gp_eyebrow("05", "Reviews")}
+            {gp_eyebrow("%02d" % num, "Reviews")}
             <h2 class="gp-h2 gp-h2-sm">From {esc(tab)} orders this month.</h2>
           </div>
           {aside}
@@ -6063,6 +6351,7 @@ def gp_faq_items(g):
     read off the engine, never typed: the duo uplift from pricing.DUO_MULT, the
     champions add-on from a real quote difference, the claim time from STATS."""
     duo = round((pricing.DUO_MULT - 1) * 100)
+    duo_ok = offers_duo(g)
     champ = next((a for a in D.ADDONS if a["id"] == "champ"), None)
     # What the picks add-on costs on this page's default order — read off the
     # engine, never typed. It is free today, so the answer says so; give it a
@@ -6089,9 +6378,13 @@ def gp_faq_items(g):
                       "thread." % D.picks_label(g["name"]))
     return [
         ("Do you need my account login?",
-         "For solo, yes — your booster signs in and plays, through a VPN in your region and inside "
-         "your normal hours. For duo, no: they queue beside you from their own account and never "
-         "see your login at all. Either way we never ask for your email password or your 2FA codes."),
+         ("For solo, yes — your booster signs in and plays, through a VPN in your region and inside "
+          "your normal hours. For duo, no: they queue beside you from their own account and never "
+          "see your login at all. Either way we never ask for your email password or your 2FA codes."
+          ) if duo_ok else
+         ("Yes — your booster signs in and plays, through a VPN in your region and inside your "
+          "normal hours. This is a one-against-one ladder, so there is no duo queue to sit beside "
+          "you instead. We never ask for your email password or your 2FA codes.")),
         ("Can I play while the order is running?",
          "Pause it first, from the order page. Pausing is free and resumes the same night if a slot "
          "is open. What you should not do is queue ranked alongside an unpaused solo order — two "
@@ -6101,10 +6394,12 @@ def gp_faq_items(g):
          "the order page without anyone asking. If it is badly over, we move it to a booster who "
          "is free."),
         ("Can I choose the %s they play?" % D.picks_noun(g["name"]), "Yes — " + champ_line),
-        ("Why is duo more expensive?",
-         "It takes longer. Your booster carries a live player rather than playing every role "
-         "freely, so the same climb costs %d%% more and takes longer. It is the safer option and "
-         "we would rather price it honestly than hide the difference." % duo),
+        # Dropped entirely on a ladder with no duo seat — an answer explaining
+        # the price of an option the card does not offer is worse than no answer.
+        *([("Why is duo more expensive?",
+            "It takes longer. Your booster carries a live player rather than playing every role "
+            "freely, so the same climb costs %d%% more and takes longer. It is the safer option and "
+            "we would rather price it honestly than hide the difference." % duo)] if duo_ok else []),
         ("How do I follow the order without an account?",
          "The confirmation email carries a link that is the login. It never expires, works on any "
          "device, and opens the same dashboard shown above. Lost it? The demo page resends it to "
@@ -6112,7 +6407,7 @@ def gp_faq_items(g):
     ]
 
 
-def gp_faq(g, items):
+def gp_faq(g, items, num=6):
     """Single-open accordion, item 1 open on load, numbered, with a +/− toggle.
 
     Native <details>/<summary> so every answer is in the DOM (the FAQPage JSON-LD
@@ -6130,7 +6425,7 @@ def gp_faq(g, items):
     return f"""<section class="gp-sec">
       <div class="wrap gp-inner gp-faq">
         <div class="gp-faq-copy">
-          {gp_eyebrow("06", "FAQ")}
+          {gp_eyebrow("%02d" % num, "FAQ")}
           <h2 class="gp-h2 gp-h2-sm">Asked before every {esc(tab)} order</h2>
           <p class="gp-p gp-p-sm">If yours isn't here, Discord answers in about four minutes and you
           don't need an order to ask.</p>
@@ -6535,7 +6830,13 @@ def page_game(g):
     # This game's own boosters, capped: the board is 50 and League alone has 22,
     # which is a page of table inside a section that only has to establish that
     # real people cover this ladder. The full list is /boosters/.
-    roster = [b for b in D.BOOSTERS if b["slug"] == g["slug"]][:6] or D.BOOSTERS[:4]
+    # ⚠ NO FALLBACK TO THE WIDER ROSTER. It used to end `or D.BOOSTERS[:4]`,
+    # which was invisible while every game had boosters of its own and became a
+    # false claim the moment the catalogue grew past them: Hearthstone's page
+    # rendered a League booster and told the reader our Hearthstone players are
+    # "Challenger or above", which is a rank Hearthstone has not got. A game
+    # with nobody on it drops the band instead — see gp_who().
+    roster = [b for b in D.BOOSTERS if b["slug"] == g["slug"]][:6]
     def _for_game(r):
         token = r["game"].split(" · ")[0].strip().lower()
         return token in (g["name"].lower(), g["short"].lower()) or g["name"].lower().startswith(token)
@@ -6601,12 +6902,7 @@ def page_game(g):
 </section>
 
 <div class="gp">
-{gp_how(g)}
-{gp_while(g)}
-{gp_who(g, roster)}
-{gp_safety(g)}
-{gp_reviews(g, revs)}
-{gp_faq(g, faq)}
+{gp_bands(g, roster, revs, faq)}
 {gp_accounts_strip(g)}
 </div>
 {cta_band(live=True, cta=("Continue your order", "/checkout.html"))}
@@ -8827,7 +9123,7 @@ def _demo_lookup(O):
 # ⚠ That is also the whole risk. Listing a game here is a claim that a booster
 # on it will actually stream, and the live half is NOT BUILT (see CLAUDE.md's
 # "Watch live" section — streams.py, the gated /api/stream, the Discord channel
-# per order). Nine titles is nine rosters that have to be briefed, not one.
+# per order). A game on the list is a roster that has to be briefed, not one.
 WATCH_GAMES = tuple(g["slug"] for g in D.GAMES)
 
 
@@ -10947,7 +11243,7 @@ def emit_art():
     place("/assets/img/dashboard.svg", "dashboard", art.dashboard()); n += 1
     for g in D.GAMES:
         place("/assets/img/keyart-%s.svg" % g["slug"], "keyart/" + g["slug"],
-              art.keyart(g["slug"], g["name"])); n += 1
+              art.keyart(g["slug"], g["name"], hue=g["hue"])); n += 1
         # Band crop of the same art, for the games grid's 78px art zones. A
         # 700-tall source cropped to 78px shows a fifth of its height, and the
         # wordmarks run from 60px (Overwatch) to 238px (Valorant) — no single
@@ -10955,9 +11251,9 @@ def emit_art():
         # logo inside the band instead. The handoff asks for exactly this:
         # "art that crops to a wide band".
         place("/assets/img/band-%s.svg" % g["slug"], "band/" + g["slug"],
-              art.keyart(g["slug"], g["name"], 1200, 300)); n += 1
+              art.keyart(g["slug"], g["name"], 1200, 300, hue=g["hue"])); n += 1
         place("/assets/img/emblem-%s.svg" % g["slug"], "emblem/" + g["slug"],
-              art.emblem(g["slug"], g["short"])); n += 1
+              art.emblem(g["slug"], g["short"], hue=g["hue"])); n += 1
     for b in D.BOOSTERS:
         place("/assets/img/avatar-%s.svg" % b["handle"], "avatar/" + b["handle"],
               art.avatar(b["handle"], b["hue"])); n += 1

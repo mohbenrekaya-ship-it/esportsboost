@@ -8262,6 +8262,84 @@ body.gc-page { background: #0b0a09; }
 .gc-count b { font-weight: 600; color: var(--g-body-2); }
 .gc-count-sm { display: none; }
 
+/* ── find your game ─────────────────────────────────────────────────────────
+   The primary control on this band, and it takes the row ABOVE the chips
+   rather than a slot inside it. The chips answer "whose games do you sell?";
+   at eighty ladders the only question this page is actually asked is "do you
+   sell mine?", and that one deserves the first control and the first row.
+
+   `flex: 1 1 100%` + `order: -1` is what puts it on its own line inside the
+   existing `.gc-tools` flex row without re-authoring that row — `.gc-chips`
+   and `.gc-sortwrap` keep the line below it and their own space-between.
+   Capped at 420px: a field as wide as the band reads as a page, not an input. */
+.gc-search {
+  position: relative; display: flex; align-items: center; gap: 9px;
+  flex: 1 1 100%; order: -1; max-width: 420px; margin-right: auto;
+  height: 44px; padding: 0 12px; border-radius: 10px;
+  background: rgba(255, 255, 255, .035); border: 1px solid var(--g-line-5);
+  transition: border-color .16s ease, background .16s ease;
+}
+.gc-search:focus-within {
+  border-color: rgba(255, 90, 31, .55); background: rgba(255, 255, 255, .055);
+}
+.gc-search-i { color: var(--g-muted); flex: none; }
+.gc-q {
+  flex: 1; min-width: 0; height: 100%; border: 0; background: none; outline: none;
+  font: 500 14px/1 var(--body); color: var(--g-text);
+  -webkit-appearance: none; appearance: none;
+}
+.gc-q::placeholder { color: var(--g-faint-2); }
+/* The platform's own clear control is suppressed and the row draws its own:
+   WebKit's is unstyleable, Android has none at all, and an affordance that
+   exists on one phone and not the other is worse than one we draw. */
+.gc-q::-webkit-search-cancel-button,
+.gc-q::-webkit-search-decoration { -webkit-appearance: none; display: none; }
+.gc-qx {
+  display: flex; align-items: center; justify-content: center; flex: none;
+  width: 24px; height: 24px; padding: 0; border-radius: 999px; cursor: pointer;
+  border: 1px solid var(--g-line-5); background: rgba(255, 255, 255, .04);
+  color: var(--g-muted);
+}
+.gc-qx:hover { color: var(--g-text); border-color: var(--g-line-6); }
+
+/* ── the A–Z dividers ───────────────────────────────────────────────────────
+   `grid-column: 1 / -1` so a divider takes the whole row whatever the column
+   count is — the grid goes 3 → 2 → 1 across the breakpoints and these must not
+   need a rule at each. They are `role="separator"`, not headings, so nothing
+   here is sized as one. */
+.gc-letter { grid-column: 1 / -1; display: flex; align-items: center; gap: 12px; margin: 16px 0 2px; }
+.gc-letter:first-child { margin-top: 0; }
+.gc-letter b {
+  font: 700 13px/1 var(--display); letter-spacing: .16em; color: var(--g-tint);
+}
+.gc-letter::after {
+  content: ""; flex: 1; height: 1px;
+  background: linear-gradient(90deg, var(--g-line-4), transparent);
+}
+
+/* ── nothing matched ────────────────────────────────────────────────────────
+   Required, not decorative: the chips were built so none of them could return
+   zero, and the search can on the first keystroke of a game we do not sell.
+   Dashed rather than filled, so it reads as an absence and not as a card. */
+.gc-empty {
+  display: flex; flex-direction: column; align-items: center; text-align: center;
+  gap: 10px; margin-top: 22px; padding: 38px 20px; border-radius: 14px;
+  border: 1px dashed var(--g-line-5); background: rgba(255, 255, 255, .02);
+}
+.gc-empty-i { color: var(--g-muted); }
+.gc-empty-t { margin: 0; font: 600 17px/1.35 var(--body); color: var(--g-text); }
+.gc-empty-t b { font-weight: 700; color: var(--g-tint); }
+.gc-empty-p { margin: 0; max-width: 46ch; font-size: 13.5px; line-height: 1.6; color: var(--g-muted); }
+.gc-empty-row { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 10px; margin-top: 6px; }
+.gc-empty-x, .gc-empty-a {
+  display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 15px;
+  border-radius: 9px; cursor: pointer; text-decoration: none;
+  border: 1px solid var(--g-line-6); background: transparent; color: var(--g-body-2);
+  font: 700 11px/1 var(--body); letter-spacing: .13em; text-transform: uppercase;
+  transition: color .16s ease, border-color .16s ease;
+}
+.gc-empty-x:hover, .gc-empty-a:hover { color: var(--g-text); border-color: rgba(255, 90, 31, .5); }
+
 /* ── the grid ───────────────────────────────────────────────────────────── */
 .gc-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 20px; }
 .gc-card {
@@ -8447,6 +8525,11 @@ body.gc-page { background: #0b0a09; }
     position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0;
     border: 0; outline: none; font-size: 16px; cursor: pointer;
   }
+
+  .gc-search { max-width: none; height: 46px; }
+  .gc-letter { margin: 12px 0 0; }
+  .gc-empty { padding: 30px 16px; }
+  .gc-empty-x, .gc-empty-a { width: 100%; justify-content: center; height: 44px; }
 
   .gc-grid { grid-template-columns: minmax(0, 1fr); gap: 8px; }
   .gc-art { height: 76px; }
@@ -9575,6 +9658,7 @@ html.myd-open .mobile-bar { display: none; }
   .sp-input, .sp-textarea,
   .tk-in, .tk-in-code,
   .gd-email, .gd-email-2,
+  .gc-q,
   .myd-input,
   .input, textarea.input, select.input {
     font-size: 16px;

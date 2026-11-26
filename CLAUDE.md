@@ -5,9 +5,17 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ## What this is
 
 A static-site generator for the `esportsboost.com` redesign, written in **plain Python 3 with no
-dependencies** (no Node on this machine, no package manager, no lockfile). `python3 site/build.py`
-generates every page of `site/dist/` from `site/src/data.py` — 25 pages of shop plus one profile per
-booster (88 today, so 115 in total).
+dependencies** (no package manager, no lockfile — there IS a local `node` at
+`~/.local/node/bin/node`, which is useful for `node --check` on the client scripts and nothing else;
+the build itself never touches it). `python3 site/build.py` generates every page of `site/dist/`
+from `site/src/data.py` — the shop plus one page per game plus one profile per booster (41 games
+and 88 boosters today, so 147 in total).
+
+⚠ **"nine games" throughout this document means the NINE THE SITE LAUNCHED WITH**
+(`D.ORIGINAL_SLUGS`). The catalogue is 41 — see
+[The wider catalogue](#the-wider-catalogue--41-games-and-the-rules-that-got-them-in). The nine
+originals are still the ones with the hand-set price tables, the roster and the ad spend, and
+several rules below apply only to them.
 
 Not a git repository. The README is in French; the site copy and the design handoffs are in English.
 
@@ -38,7 +46,7 @@ and rebuild after every source edit; there is no watcher and no HMR.
 like production. It also hosts the **Stripe payment API** the checkout page calls — see
 [Payments](#payments-stripe) below. With no `STRIPE_SECRET_KEY` set it stays a plain static preview.
 
-Verification is: the five test files pass — `python3 site/tests/test_pricing.py` (the pricing engine,
+Verification is: the seven test files pass — `python3 site/tests/test_pricing.py` (the pricing engine,
 the bundle rules, the JS/Python mirror, the currency charge, the checkout payload and the
 accounts shop — its per-shard price, the cents invariant that stops a $77.99 card being charged as
 $78, the single stock derivation behind its on-screen figures, and what
@@ -54,9 +62,16 @@ site/tests/test_mystery.py` (the mystery-discount token, its hour, one-card-per-
 rule that keeps the flat deck honest, and the follow-up: revive-not-reissue, one chase ever, and the
 per-hour claim that drops itself when it stops arguing for the order, the halfway
 warning's window, the config beacon's allowlist and the figures the mails are
-built from) — the build succeeds (prints `built 115 pages + 207 images …
-(+ /ops console)`), then load the affected pages and check the browser console. There is no linter
-or formatter.
+built from) and `python3 site/tests/test_catalog.py` (the games catalogue: that the grid is
+server-rendered A–Z with its letter dividers, that `gc_letter()` and app.js's `letterOf()` fold the
+same way, that every card is searchable, that the empty state exists, that a game ships only the
+product tabs its ladder has — and that the original nine still ship all of them) — the build
+succeeds (prints `built 147 pages + 303 images … (+ /ops console)`), then load the affected pages
+and check the browser console. There is no linter or formatter.
+
+`node --check site/public/assets/js/app.js` (and `i18n.js`) is worth running after touching either:
+it catches a syntax error that the Python build is blind to, because the build only copies those
+files. It is not a test and it is not in the list above.
 
 **The build has three environment switches**, all optional locally:
 
@@ -256,7 +271,7 @@ reuse these rather than inventing new hooks:
 | `data-ts` / `data-mins` | A relative timestamp, on any `.lf-ago` — the feed's rows and the demo page's order-card footer. `data-ts` (epoch seconds) is what a feed wired to the orders table emits and wins; `data-mins` counts back from page load and is the placeholder stand-in. `initFeed()` selects on the attribute, not on `.lf-row`, and re-derives the relative label and the clock from whichever is present |
 | `data-rst-*` | The roster board. `data-rst-row` carries `data-game` / `data-free` / `data-win` — the filter reads only these, so a server-rendered board keeps working. `data-rst-game\|avail\|sort` are the three controls, `data-rst-body\|shown\|fgame\|ffree\|more\|reset\|empty*` the things `initRoster()` rewrites |
 | `data-bp-*` | A profile's completed orders: `data-bp-row` (+ `data-mode`), `data-bp-filter`, `data-bp-body\|shown\|total\|more` |
-| `data-gc-*` | The catalogue grid on `/games/`. `data-gc-card` carries `data-gc-riot\|valve\|coaching` (the filter reads only these, so a filter is one attribute) plus `data-gc-order\|price\|name` (the three sorts). `data-gc-filter\|sort\|sortsel` are the controls — the segment and the native select write one state and `initCatalog()` re-marks both — and `data-gc-grid\|foot\|shown\|reset\|sortlabel\|dots\|dot` are what it rewrites |
+| `data-gc-*` | The catalogue grid on `/games/`. `data-gc-card` carries `data-gc-riot\|valve\|coaching` (the filter reads only these, so a filter is one attribute), `data-gc-order\|price\|name` (the three sorts), `data-gc-letter` (its A–Z group, folded by `gc_letter()`) and `data-gc-keys` (the search haystack: name + short + tab + publisher, lower-cased server-side). `data-gc-filter\|sort\|sortsel` are the controls, `data-gc-q` the search field with `data-gc-qclear` on both ways out of it (`data-gc-q-x` marks the one that hides itself when the field is empty), and `data-gc-grid\|foot\|shown\|reset\|sortlabel\|dots\|dot` are what `initCatalog()` rewrites. `data-gc-empty` is the no-match state and `data-gc-echo` the node the query is written back into. A `[data-gc-letter][role=separator]` is a divider the grid re-places; a `[data-gc-card]` with the same attribute is a card |
 | `data-ac-*` | The accounts shop (`/accounts.html`). `data-ac-shop` is the root and `data-ac-step="server\|tiers"` the two steps, switched by `hidden`. `data-ac-server="<region>"` is a server card and `data-ac-change` returns to step 1; `data-ac-server-name\|code\|stock` are the bar's readouts. `data-ac-kind="all\|unranked\|ranked"` are the three filters, with `data-ac-kindmeta` and `data-ac-pagelabel` beside them. `data-ac-track\|prev\|next\|dots` are the carousel. Each `data-ac-card` carries `data-ac-id` / `data-ac-kind`, and the nodes that move with the shard are `data-ac-price` (a `money_parts()` span), `data-ac-was`, `data-ac-code`, `data-ac-shard-name`, `data-ac-stock` and `data-ac-cta`. ⚠ The CTA keys are the STOCK STATES — `ok\|out` — and both CTAs and both `data-ac-sv` lines ride in the DOM with one of each hidden, per the whole-text-node rule (a third, `low`, drew a Reserve button on a scarce listing and was removed with the state itself — a state the DOM has no CTA for hides every CTA on the card); those lines state the warranty window and the delivery, not a unit count (`data-ac-units` is gone from the card, and `data-ac-sv-units` is step 1's). `data-ac-nojs` is the line JS removes |
 | `data-rv-stars` / `data-rv-game` | The two facts the reviews page filters and sorts a card on, emitted by `review_card(filterable=True)`. The whole feed reads only these, so a server-paged feed keeps working |
 | `data-rvp-*` | The reviews feed's controls: `data-rvp-game\|rating\|sort` (three radio groups) and `data-rvp-dist` (the distribution rows, `aria-pressed` toggles). Both rating controls write one state — `initReviews()` re-marks both whenever either fires. `data-rvp-grid\|shown\|total\|crumb\|clear\|empty\|more\|more-label` are what it rewrites; `data-rvp-worst` is the hero's "Read the worst first" |
@@ -1206,6 +1221,139 @@ authoritative for the whole site, not adopt the handoff's separate PER_TIER mode
   ladders (CS2: one slot per rung) as well as LoL's divisions. Captions (`data-tier-caps`) are now
   tinted per tier when in-span. The old `data-ticks` render hook is dead but left in place.
 
+## The wider catalogue — 41 games, and the rules that got them in
+
+The site launched with nine ladders and ran paid search against them. It sells 41 now. The nine
+originals are `D.ORIGINAL_SLUGS` and are unchanged; everything else was added in one pass
+(2026-11-25) under the rules below, and the rules are the point — a game page is read by somebody
+who already knows the ladder by heart, so a wrong rung is not a typo, it is the page telling a
+player we do not play their game.
+
+- ⚠ **EVERY LADDER WAS READ OFF A CURRENT SOURCE, AND THE SOURCE SITS IN A `# source:` COMMENT
+  DIRECTLY ABOVE THAT GAME IN `data.py`** — the one place somebody about to edit a rung will be
+  looking. The bar was: two independent current sources agreeing on the WHOLE ordered ladder, or one
+  publisher page. That bar is why things that look obviously missing are missing — see the deferred
+  list below. **Keep the comment in step with the ladder**: a rung changed without its source
+  updated is worse than no comment, because the next reader trusts it.
+- **Ranks move, and the ones that moved recently are exactly the ones a stale guide gets wrong.**
+  Found and corrected in this pass: PUBG cut every tier from five divisions to four and added
+  **Crystal** between Platinum and Diamond and **Survivor** in place of the old Top 500 (Season 36);
+  Deadlock renamed **Alchemist to Acolyte** and has no "Arcanist" at all; Wild Rift added
+  **Sovereign** above Challenger; Tekken 8 **dropped Tekken 7's seven Kyu ranks**; Rainbow Six gave
+  **Champion its own five divisions** in Ranked 3.0; Legends of Runeterra has **no Emerald** (that is
+  League's ladder). Re-read the publisher's page before editing one of these.
+- **What qualifies a game at all: an ORDERED competitive ladder `quote()` can price `from → to`.**
+  Games whose boosting market is *progression* rather than rank are not here and cannot be, because
+  the engine has no service for them — World of Warcraft's raids and Mythic+ keys, Escape from
+  Tarkov, Diablo, Path of Exile. Adding those means a new service branch in `pricing.py` and its
+  app.js mirror, not a catalogue row.
+- ⚠ **A ladder that is too SHORT does not fit either, and the tell is the ETA.** `days` is
+  `0.5 + rungs × 0.18`, so a five-rung ladder quotes about a day. iRacing (Rookie → Class A) and
+  Gran Turismo 7 (Driver Rating E → S) were both built and then **removed** for this: a rung there
+  is a season of clean racing behind a Safety Rating gate, and "about 1 day" on it is a promise the
+  guarantee page pays a 15% credit against. ⚠ **The same strain already exists on the short ladders
+  that ARE shipped** — Call of Duty (8 rungs), CS2 (9, and pre-existing), Clash Royale (10), EA FC
+  (11) all quote a full climb at 2 days. The honest fix is a per-game day multiplier in
+  `pricing.py` plus its app.js mirror; it is not built, and it is a business decision because the
+  ETA is a contractual promise.
+- **`tiered()` in data.py is new, and it is what most of the catalogue needed.** `subdivide()`
+  describes a ladder where one `labels` list fits every tier, which is true of the nine originals
+  and false of a great many games: Mobile Legends runs 3 · 3 · 4 · 5 · 5 · 5 before four star
+  ranks, Pokémon Unite 3 · 4 · 5 · 5 · 5 before a points rating, PUBG and CoD Mobile keep their top
+  ranks whole above divided tiers. `Ladder.divs` carries the per-tier map and `_attach_structure()`
+  reads it in preference to re-deriving. Flattening those to a bare list would price correctly and
+  throw the tier → division picker away; forcing one `labels` list on them would invent divisions
+  the game has not got, which is the one thing a rank control may not do.
+- **New games carry NO per-tier price table.** They price off `PER_STEP` / `PER_DIVISION` × their
+  own `factor`, exactly as seven of the nine originals do. Only League and Valorant have hand-set
+  tables. ⚠ So every new game's prices are a **plausible default, not a business decision** — same
+  standing as the accounts shop's price list. They want owning before they take real spend.
+- **Generated art needed no new table.** `art.motif_for()` falls back to one of the nine existing
+  scene kinds, chosen off the slug, and to the game's OWN `hue` from data.py — the number the
+  catalogue card's art wash and hover edge already read. `MOTIFS` keeps the nine originals' hand-
+  picked pairs. A per-game art colour table is the drift the catalogue page's own note warns about.
+- ⚠ **The per-game prose is ENGLISH ONLY on the French and German pages.** Each new game carries a
+  `GAME_SUBS` line, a `blurb`, a `meta` and a `note`, and none of the 32 × 4 is in `i18n.js`. The
+  framework strings around them (the search field, the empty state, the chips, the count line) ARE
+  translated in both. This is deliberate triage, not an oversight: the catalogue copy is new and
+  still settling, the site opens in English for everybody (see the ⚠ in the i18n section), and
+  `fr`/`de` parity is preserved because neither language has any of it. It is real debt — about 128
+  strings per language — and it is listed here so the next pass does not discover it.
+
+### The games this pass deliberately did NOT add
+
+Each failed the sourcing bar, and each line says what would clear it. Do not add one from memory.
+Two that nearly joined it were rescued by a second, domain-targeted search and ARE in the
+catalogue: **Marvel Snap** (12 named ranks over levels 1–100) and **Splitgate 2** (whose sixth tier
+is **Proelium** on the official support page — a guide's "Battle" is a translation of it). When a
+game on this list matters commercially, a sharper query at the publisher's own domain is the move.
+
+| Game | Why not |
+| --- | --- |
+| World of Warcraft | Retail's rating cutoffs disagree between Blizzard's own leaderboard pages and its season notes, AND *WoW: Forever* (2026-11-04) ships a different 14-rank system. Also progression, not ladder. |
+| Final Fantasy XIV | Bronze→Crystal confirmed, but Bronze–Diamond divide into "risers" whose COUNT VARIES PER TIER and no source gives the counts. |
+| Guild Wars 2 | Amber/Emerald/Sapphire/Ruby/Diamond/Legendary is the RETIRED system; the current Bronze→Legendary one has no confirmed sub-tier count. |
+| Smite 2 | Three different readings of the apex (Grandmasters / Masters / Obsidian…Deity). Needs Hi-Rez's current page. |
+| Honor of Kings | Sources split on Bronze/Silver division counts and on whether the top rank is Grandmaster, King or Legends. Guides are 500–1,900 days old. |
+| Mortal Kombat 1 | Nine tiers Apprentice→Elder God confirmed by WB's own guide; the seven between are named nowhere. |
+| Guilty Gear Strive | Floors 1–10 + Celestial is the original tower; one source says a rework demoted it to casual and moved the ladder per-character. |
+| Yu-Gi-Oh! Master Duel | Sources disagree on whether Diamond exists and whether Master is a rank or a tier; all are 4+ years old. |
+| Clash of Clans | 2026 sources say the classic trophy ladder was replaced by a new Ranked Battle league system; names unconfirmed. |
+| Free Fire | Seven tiers vs eight (a disputed "Master"), and sub-tier counts differ per guide. |
+| Arena of Valor | Sources disagree on whether "Veteran" exists and on division counts. |
+| Age of Empires IV | Official post gives "three tiers" per division and names Conqueror; the full sequence is not published. |
+| Naraka: Bladepoint | The eight-rank list looks right but the only guides found are 2+ years old on a live NetEase game. |
+| Delta Force | Single source for the Operations ladder; Warfare is a second, separate ladder. |
+| Rematch | Six tiers officially confirmed by Sloclap, but sources split 3 vs 5 divisions and on the top tier's name. |
+| 2XKO | Riot's own support page is titled "Ranked Mode Retired". Not a ranked product. |
+
+### Two things the expansion broke, and how they are held shut now
+
+Both were invisible while every game had boosters and reviews of its own, and
+both became false claims the moment the catalogue grew past them. `test_catalog.py`
+locks each.
+
+- ⚠ **A game page must not borrow another ladder's boosters.** `page_game()`'s
+  roster ended `or D.BOOSTERS[:4]`, so Hearthstone's "Who plays it" band rendered
+  **vantaa, a League booster**, and told the reader our Hearthstone players are
+  **"Challenger or above"** — a rank Hearthstone has not got. The fallback is gone
+  and `gp_who()` returns nothing when the game has nobody of its own. The band is
+  proof; with nothing to prove, it comes off. (The header's "This month's #1" is
+  `D.SPOTLIGHT` and is site-wide chrome, not a claim about the page's game — that
+  one correctly stays.)
+- ⚠ **The band numbers are assigned at RENDER time, not hardcoded.** With band 03
+  dropped, a literal sequence printed **"01 · 02 · 04"** — a visible hole. `gp_bands()`
+  renders the six in order and numbers only the ones that come back non-empty, so
+  the reading order stays contiguous whatever a game has behind it. It is also the
+  one place to add or drop a band. On the 32 new games both "Who plays it" (no
+  roster) and "Reviews" (no reviews for that ladder) drop, leaving four numbered
+  bands: How it runs · While it runs · Safety · FAQ.
+
+### The product gates — a game ships only the tabs its ladder has
+
+`offers_wins()` / `offers_placements()` / `offers_duo()` sit beside `offers_coaching()` in build.py
+and read the game's own `services` list, the same way coaching always has. They exist because the
+configurator used to ship all four products on every ladder, which is true of the nine originals
+and false across the catalogue: **a card game has no placement run, and a 1v1 game has no duo
+seat.** A priced tab offering a product the game has not got is the one claim on a game page a
+player disproves instantly.
+
+- `pageServices()` reads the tabs off the DOM, so a game that does not ship a tab also drops it
+  from the service clamp — there is no second list to keep in step. `_panel_wins()` /
+  `_panel_placements()` are functions for the same reason: no tab, no panel, no dead control.
+- **Dropping the duo control drops the duo CLAIMS with it**, and that is three places, not one: the
+  FAQ's "why is duo more expensive" answer is omitted, its login answer switches to a variant that
+  explains there is no duo queue (translated in both languages), and `gp_safety()` drops the fifth
+  measure ("Duo never touches your login"). `test_catalog.py` holds all three.
+- No pricing change was needed. With no queue control, `state.mode` stays `"Solo"`, which is the
+  default `quote()` prices, and `data-when-mode="Solo"` is the side of the mode-conditional add-on
+  pair that shows.
+- ⚠ **THE GATES DO NOT APPLY TO THE ORIGINAL NINE** (`LAUNCH_NINE` in build.py). Their `services`
+  strings were written as marketing prose, not as a product manifest, so inferring from them took
+  the duo control off **CS2**, which sells duo, and the Net wins tab off **Apex** and **TFT**.
+  Which products those nine sell is the owner's decision; make it by editing `D.ORIGINAL_SLUGS`
+  deliberately, not by rewording a `services` line.
+
 ## The games catalogue (`/games/`)
 
 `page_games_index()` is the **"Games catalog"** handoff (`design_handoff_games_page`), two screens
@@ -1239,11 +1387,50 @@ trust · 04 FAQ · close.
   are All / Riot / Valve / With coaching, single-select with `all` as the reset, each carrying its
   count; none can return zero or all nine. **If a filter is ever added that can return nothing, that
   empty state has to be designed** — the grid must not just collapse.
-- **The default sort is "Featured", not the handoff's "Most ordered".** Nothing in this build
-  measures order volume, and the handoff's nine order counts — which are what its default sort reads
-  — are invented. Featured is the catalogue's own editorial order (`D.GAMES`), which is what it
-  actually is. The lead card still carries the **"Most ordered"** badge: one claim, said once, in the
-  same words `games_grid()`'s lead tile uses, with the standing `STATS` has.
+- ⚠ **THE DEFAULT SORT IS A–Z NOW, AND THE GRID IS SERVER-RENDERED IN THAT ORDER** (2026-11-25,
+  with the catalogue expansion). Not a sort JS applies on load: the cards ship alphabetically with
+  their letter dividers in the markup, so the page is an ordered, findable board **before a byte of
+  script runs** — which is also what a crawler and a blocked-script connection get. A regression
+  here looks like a working page, which is why `test_catalog.py` asserts the document order.
+  - **"Featured" survives as a sort** and is still `D.GAMES`' editorial order, carried on each card
+    as `data-gc-order`. It led the list while there were nine games and the lead tile was the
+    argument; at 41 it is not how anybody arrives. They come knowing which game they play.
+  - **The letter dividers are `role="separator"`, deliberately not headings** — forty-odd `<h2>`s
+    ahead of the page's real section headings would wreck the heading outline the CRO audit asks
+    this page to keep, and a letter is a divider, not a section of content. `grid-column: 1 / -1`
+    so one rule covers all three column counts.
+  - **`gc_letter()` in build.py and `letterOf()` in app.js must fold identically** — anything
+    outside A–Z groups under `#`. The dividers are server-rendered and JS only re-places them, so a
+    disagreement puts a card under the wrong letter. Mirrored pair, same standing as `DAYS_*`.
+  - The dividers are drawn **only under the A–Z sort and only with no query**: a letter heading over
+    a price-sorted grid labels a group it does not describe, and over three search hits it is noise
+    around the thing found.
+- **The search field is the band's primary control** (`gc_search()` → `[data-gc-q]`), and the chips
+  are secondary — the reverse of how this handoff shipped at nine games. The chips answer "whose
+  games do you sell?"; the only question the page is actually asked is "do you sell mine?".
+  - It matches a substring against `data-gc-keys`, built server-side from the name, the short code,
+    the tab label and the publisher — so "lol", "cs", "mlbb" and "riot" all land somewhere sensible.
+    On the card rather than rebuilt in JS, for the reason every other filter here reads a `data-*`
+    off its row: the grid keeps working the day it is paged or rendered from a store.
+  - No debounce and no index. Forty-one cards are already in the document and the test is a
+    substring; filtering on every keystroke is cheaper than the timer that would defer it.
+  - `type="search"`, with the platform's own clear control suppressed and the row drawing its own:
+    WebKit's is unstyleable and Android has none, and an affordance that exists on one phone and not
+    the other is worse than one we draw.
+  - ⚠ **`.gc-q` is in the MOBILE PASS 16px list.** A new field under 16px zooms mobile Safari and
+    does not zoom back — see that block.
+- ⚠ **The empty state is REQUIRED, and this is the filter that made it so.** The chips were built so
+  none of them could return nothing; a search returns nothing on the first keystroke of a game we do
+  not sell. `gc_empty()` echoes the query in its own node (so the sentence around it stays a whole
+  translatable text node) and offers two REAL destinations per the no-dead-controls rule: the reset,
+  and `/support.html` for a ladder we have not got. The band's `.gc [hidden]` guard is what keeps it
+  hidden, as with every other row here.
+- **They are "games", not "titles".** The chips, the count line, the aria-labels and the services
+  band were reworded, and the `fr`/`de` keys were renamed with them — a changed English key falls
+  back to English silently. The kicker and the reset carry a SPELLED count now, so both are `{}`
+  patterns (`"{} games"`, `"Show all {}"`) rather than fixed keys that go stale on the next game.
+- **The lead card still carries the "Most ordered" badge**: one claim, said once, in the same words
+  `games_grid()`'s lead tile uses, with the standing `STATS` has.
 - **Everything is server-rendered; JS only hides and re-orders.** All nine cards ship in catalogue
   order, so the page is correct with no JS and legible to a crawler — this is the page a search
   engine reads to learn which titles exist. `initCatalog()` filters, sorts and counts through the
@@ -2521,7 +2708,25 @@ admission. That is a design constraint, not just a copy one:
 
 `data.py`'s `STATS`, `REVIEW_DIST`, `BOOSTERS`, `VETTING`, `LIVE_FEED`, `REVIEWS`, `DEMO_ORDER` and
 every game except League of Legends are **invented placeholders** carried over from the handoff, as is
-the key art (`keyart()` generates labelled SVG placeholders). Three of these read most like live data
+the key art (`keyart()` generates labelled SVG placeholders).
+
+⚠ **The 32 games added in the catalogue expansion are a different kind of unverified, and the
+distinction matters.** Their **ladders are sourced** — every rung was read off a current publisher
+page or two agreeing guides, and the source is recorded per game (see
+[The wider catalogue](#the-wider-catalogue--41-games-and-the-rules-that-got-them-in)). What is NOT
+verified is everything around them:
+
+- **their prices are plausible defaults**, `PER_STEP` × a hand-picked `factor`, with no per-tier
+  table and nobody's sign-off — same standing as the accounts price list;
+- ⚠ **each one is a claim that the roster covers that game.** The nine originals have 88 invented
+  boosters between them and the new 32 have **none**: a new game page's "Who plays it" band and the
+  roster filter both read `BOOSTERS`, so those pages argue the ladder is covered by people who do
+  not exist in the store at all. That is 32 rosters to brief, not one, and it is the single largest
+  operational commitment the expansion makes. It is also the thing a buyer finds out about after
+  paying;
+- **their copy is English-only on the `fr`/`de` pages** (the ⚠ in the catalogue section);
+- **`WATCH_GAMES` is every catalogue game**, so all 32 now advertise the live screen share that
+  `streams.py` does not implement — see [Watch live](#watch-live--the-boosters-screen-share--watch_panel). Three of these read most like live data
 and are not:
 the homepage feed renders exactly the four rows in `LIVE_FEED` and nothing on the page ever adds a
 fifth; `DEMO_ORDER` is one invented order drawn as a product screenshot in the dashboard section and as

@@ -289,6 +289,31 @@ MOTIFS = {
     "rocket-league": ("field", 224),
 }
 
+MOTIF_KINDS = ("arcs", "shards", "grid", "hex", "burst", "ridges", "chevrons",
+               "rings", "field")
+
+
+def motif_for(slug, hue=None):
+    """The scene kind and the hue a game's generated art is drawn with.
+
+    The nine originals keep their hand-picked pairs above. Every game added to
+    the catalogue since falls back to one of those same nine kinds, chosen off
+    the slug so it is stable across builds and across machines, and to the
+    game's OWN hue out of `data.py` — the number the catalogue card's art wash
+    and hover edge already read.
+
+    Deliberately NOT a second hue table. `page_games_index()`'s note says a
+    per-game colour list drifts from the art the moment a game is re-tinted;
+    the way to not have that happen is to have one number, and data.py has it.
+    A slug with no hue passed falls back to one derived from the slug, so this
+    can never raise — art is generated for every game in the catalogue, and a
+    KeyError here is a build that fails on a game added correctly.
+    """
+    if slug in MOTIFS:
+        return MOTIFS[slug]
+    h = seed_of(slug + "motif")
+    return MOTIF_KINDS[h % len(MOTIF_KINDS)], (hue if hue is not None else h % 360)
+
 
 def _sparks(r, w, h, n=14):
     out = []
@@ -389,10 +414,10 @@ def scene(uid, kind, hue, w, h, seed, label=None, heat=(0.62, 0.44), ha=0.85, hb
 
 
 # ── public generators ─────────────────────────────────────────────────────
-def keyart(slug, name, w=1200, h=700):
-    """Tile art: the heat sits lower and drifts per title so six tiles in one
+def keyart(slug, name, w=1200, h=700, hue=None):
+    """Tile art: the heat sits lower and drifts per game so six tiles in one
     mosaic don't read as the same picture six times."""
-    kind, hue = MOTIFS[slug]
+    kind, hue = motif_for(slug, hue)
     r = Rng(seed_of(slug + "heat"))
     heat = (r.rng(0.42, 0.80), r.rng(0.26, 0.46))
     lg = logo_uri(slug)
@@ -452,11 +477,11 @@ def avatar(handle, hue, size=240):
 """
 
 
-def emblem(slug, short, size=160):
+def emblem(slug, short, size=160, hue=None):
     """Per-game mark for the feed thumbnails and list rows. Uses the real game
     logo (whitened) when one is present in assets-in/_logos/, else an original
     abstract glyph."""
-    kind, hue = MOTIFS[slug]
+    kind, hue = motif_for(slug, hue)
     r = Rng(seed_of(slug + "emblem"))
     uid = "e" + slug.replace("-", "")
     s = size

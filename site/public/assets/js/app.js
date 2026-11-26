@@ -3368,31 +3368,77 @@
     var foot = document.querySelector("[data-gc-foot]");
     var shown = [].slice.call(document.querySelectorAll("[data-gc-shown]"));
     var sortLabel = document.querySelector("[data-gc-sortlabel]");
-    var st = { filter: "all", sort: "featured" };
+    var dividers = [].slice.call(grid.querySelectorAll("[data-gc-letter][role=separator]"));
+    var qbox = document.querySelector("[data-gc-q]");
+    var empty = document.querySelector("[data-gc-empty]");
+    var echo = document.querySelector("[data-gc-echo]");
+    // A–Z is the state the SERVER rendered, so the page is already in this
+    // order before any of this runs — see gc_catalog(). Starting the object on
+    // anything else would re-order eighty cards on load for no reason.
+    var st = { filter: "all", sort: "az", q: "", raw: "" };
+
+    /* The alphabetical group a name falls under — the mirror of build.py's
+       `gc_letter()`. The dividers are server-rendered and this only re-places
+       them, so the two have to fold the same way: anything outside A–Z groups
+       under `#`. */
+    function letterOf(name) {
+      var c = (name || "#").trim().charAt(0).toUpperCase();
+      return (c >= "A" && c <= "Z") ? c : "#";
+    }
+
+    var byLetter = {};
+    dividers.forEach(function (el) {
+      byLetter[el.getAttribute("data-gc-letter")] = el;
+    });
 
     cards.forEach(function (el) {
       el._order = parseInt(el.getAttribute("data-gc-order"), 10) || 0;
       el._price = parseInt(el.getAttribute("data-gc-price"), 10) || 0;
       el._name = el.getAttribute("data-gc-name") || "";
+      // The haystack the search reads: name + short code + tab label +
+      // publisher, built server-side. Falling back to the name alone keeps a
+      // cached card from before this shipped searchable.
+      el._keys = (el.getAttribute("data-gc-keys") || el._name).toLowerCase();
+      el._letter = el.getAttribute("data-gc-letter") || letterOf(el._name);
     });
 
     function matches(el) {
-      return st.filter === "all" || el.getAttribute("data-gc-" + st.filter) === "1";
+      if (st.filter !== "all" && el.getAttribute("data-gc-" + st.filter) !== "1") return false;
+      return !st.q || el._keys.indexOf(st.q) >= 0;
     }
 
     function draw() {
       var hits = cards.filter(matches);
       hits.sort(function (a, b) {
         if (st.sort === "price") return a._price - b._price || a._order - b._order;
-        if (st.sort === "az") return a._name.localeCompare(b._name);
-        return a._order - b._order;              // Featured — the catalogue's order
+        if (st.sort === "featured") return a._order - b._order;   // the catalogue's order
+        return a._name.localeCompare(b._name);                    // A–Z, the default
       });
       cards.forEach(function (el) { el.hidden = true; });
-      hits.forEach(function (el) { grid.appendChild(el); el.hidden = false; });
+      dividers.forEach(function (el) { el.hidden = true; });
+      // The dividers belong to the A–Z order and nothing else: under "Lowest
+      // price" a letter heading would label a group it does not describe, and
+      // over a handful of search hits it is noise around the thing found.
+      var withLetters = st.sort === "az" && !st.q;
+      var seen = "";
+      hits.forEach(function (el) {
+        if (withLetters && el._letter !== seen) {
+          seen = el._letter;
+          var head = byLetter[el._letter];
+          if (head) { grid.appendChild(head); head.hidden = false; }
+        }
+        grid.appendChild(el);
+        el.hidden = false;
+      });
       shown.forEach(function (el) { el.textContent = hits.length; });
-      // The footer only exists while a filter is on: an unfiltered page has
-      // nothing to say there and no reset to offer.
-      if (foot) foot.hidden = st.filter === "all";
+      // A search can return nothing, which no chip could — so this page now
+      // needs the designed empty state its own rules ask for.
+      if (empty) empty.hidden = hits.length > 0;
+      if (echo) echo.textContent = st.raw ? "\u201c" + st.raw + "\u201d" : "";
+      // The footer exists while the board is narrowed and there is something
+      // left to show: an unnarrowed page has nothing to say there, and an empty
+      // one is already saying it louder.
+      if (foot) foot.hidden = (st.filter === "all" && !st.q) || !hits.length;
     }
 
     // One state, two controls per dimension — the segmented control and the
@@ -3427,14 +3473,42 @@
     each("[data-gc-sortsel]", function (sel) {
       sel.addEventListener("change", function () { set("sort", sel.value); });
     });
-    // Reset through the chip itself, so the pressed state can never fall out of
-    // step with the grid — the same wiring the roster's "Show everyone" uses.
-    var reset = document.querySelector("[data-gc-reset]");
-    if (reset) reset.addEventListener("click", function () {
+
+    /* The search field. No debounce and no index: eighty cards are already in
+       the document and the match is a substring test, so filtering on every
+       keystroke is cheaper than the timer that would defer it. */
+    function setQuery(value) {
+      st.raw = (value || "").trim();
+      st.q = st.raw.toLowerCase();
+      each("[data-gc-qclear]", function (b) {
+        if (b.hasAttribute("data-gc-q-x")) b.hidden = !st.q;
+      });
+      draw();
+    }
+    if (qbox) {
+      qbox.addEventListener("input", function () { setQuery(qbox.value); });
+      // `type=search`'s own clear control fires `search`, not `input`, in Safari.
+      qbox.addEventListener("search", function () { setQuery(qbox.value); });
+    }
+
+    // Everything that puts the board back goes through one function, so the
+    // chip's pressed state, the field and the grid can never disagree — the
+    // same reason the reset was routed through the chip in the first place.
+    function resetAll(scroll) {
+      if (qbox) qbox.value = "";
+      setQuery("");
       var all = document.querySelector('[data-gc-filter="all"]');
-      if (all) all.click();
-      grid.scrollIntoView({ block: "start" });
+      if (all && st.filter !== "all") all.click();
+      if (scroll) grid.scrollIntoView({ block: "start" });
+    }
+    each("[data-gc-qclear]", function (b) {
+      b.addEventListener("click", function () {
+        resetAll(false);
+        if (qbox) qbox.focus();
+      });
     });
+    var reset = document.querySelector("[data-gc-reset]");
+    if (reset) reset.addEventListener("click", function () { resetAll(true); });
 
     initCatalogRail();
     draw();

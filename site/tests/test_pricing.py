@@ -707,9 +707,25 @@ def test_eta_is_never_a_bare_long_figure():
                     bad.append("%s %s→%s: %s" % (g["name"], L[i], L[j], q["eta"]))
     check(not bad, "no bare figure over %d days (%s)"
           % (pricing.ETA_EXACT, bad[0] if bad else "none"))
-    # The old schedule quoted a full ladder at 12 days; the cut is the point of
-    # this change, so fail if a re-tune quietly puts it back.
-    check(longest <= 9, "slowest climb on the site is %d days (was 12)" % longest)
+    # The old schedule quoted a full ladder at 12 days, and the 2026-09-09 cut
+    # is the point of that change — so the rate itself is pinned here. It used
+    # to be guarded by capping the slowest climb ON THE WHOLE SITE at 9 days,
+    # which stopped meaning what it said the moment the catalogue grew ladders
+    # longer than League's: Deadlock is 66 rungs and Hearthstone 51, and those
+    # honestly taking longer than a 29-rung climb is not the regression this
+    # guard is for. The rate is the thing that must not move quietly, and the
+    # commitment is stated against the ladder it was measured on.
+    check((pricing.DAYS_SETUP, pricing.DAYS_PER_RUNG, pricing.DAYS_PER_CLIMB)
+          == (0.5, 0.18, 0.045),
+          "the division schedule is still 0.5 setup + 0.18/rung + 0.045/climb "
+          "(got %r)" % ((pricing.DAYS_SETUP, pricing.DAYS_PER_RUNG,
+                         pricing.DAYS_PER_CLIMB),))
+    lol = next(g for g in D.GAMES if g["slug"] == "league-of-legends")
+    full = pricing.quote({"game": lol["name"], "service": "division",
+                          "from": lol["ladder"][0], "to": lol["ladder"][-1],
+                          "mode": "Solo", "addons": []})["days"]
+    check(full <= 7, "a full League climb is %d days (the cut put it at 7)" % full)
+    print("     longest climb in the catalogue: %d days" % longest)
 
 
 # ── the payload fix: the browser must send the price-affecting state ────────

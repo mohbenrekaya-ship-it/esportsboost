@@ -668,6 +668,10 @@
       "Configure": "Configurer",
       "All games": "Tous les jeux",
       "are live too.": "sont aussi en ligne.",
+      /* The overflow tile names three games and defers the rest to its own
+         "+N", so the trailing phrase is its OWN node — "and 20 more" baked
+         into the generated name list could never match a key. */
+      "and more are live too.": "et bien d’autres encore.",
       "Elo boost": "Boost d’elo",
       "Rank boost": "Boost de rang",
       "MMR boost": "Boost de MMR",
@@ -847,23 +851,42 @@
          <b> nodes, so the sentences around them stay whole keys; the two answers
          quoting a price or a percentage bake the current one in, like every
          other figure-bearing answer in this file. */
-      "Nine titles": "Neuf jeux",
+      /* The kicker and the reset both carry a SPELLED count now that the
+         catalogue is not nine games, so both are {} patterns: the capture
+         gets its own dictionary lookup on the way out, which is how
+         "Twenty-nine" lands as "Vingt-neuf". A fixed "Nine titles" key went
+         stale the moment a game was added, and went stale SILENTLY. */
+      "{} games": "{} jeux",
       "Pick your battlefield.": "Choisissez votre champ de bataille.",
-      "Prices are per division and shown before you sign in. Placements, net wins and duo on every title, coaching on":
-        "Les prix sont à la division et affichés avant toute connexion. Placements, victoires nettes et duo sur chaque jeu, coaching sur",
+      "Prices are per division and shown before you sign in. Placements, net wins, duo and coaching are offered on the ladders that have them — each card says which.":
+        "Les prix sont à la division et affichés avant toute connexion. Placements, victoires nettes, duo et coaching sont proposés sur les ladders qui les ont — chaque carte le précise.",
       "of them.": "d’entre eux.",
-      "All titles": "Tous les jeux",
-      "Riot titles": "Jeux Riot",
-      "Valve titles": "Jeux Valve",
+      "All games": "Tous les jeux",
+      "Riot games": "Jeux Riot",
+      "Valve games": "Jeux Valve",
       "With coaching": "Avec coaching",
-      "titles.": "jeux.",
+      "games.": "jeux.",
       "Sort": "Trier",
+      /* the search field, the empty state and the A–Z dividers — the catalogue
+         expansion. The field is the band's primary control now (see
+         gc_search()), and the empty state is required rather than optional:
+         the chips could never return nothing and a search can. */
+      "Find your game": "Trouve ton jeu",
+      "Search games": "Rechercher un jeu",
+      "Clear search": "Effacer la recherche",
+      "Filter games": "Filtrer les jeux",
+      "Sort games": "Trier les jeux",
+      "No game matches": "Aucun jeu ne correspond à",
+      "We boost ranked ladders — if your game has one and it is not here, ask and we will look at adding it.":
+        "On boost les ladders classés — si ton jeu en a un et qu’il n’est pas là, demande et on regarde pour l’ajouter.",
+      "Show all games": "Afficher tous les jeux",
+      "Ask for a game": "Demander un jeu",
       "Featured": "Sélection",
       "Lowest price": "Prix le plus bas",
-      "Show all nine": "Afficher les neuf",
+      "Show all {}": "Afficher les {}",
       "Which service": "Quel service",
       "Four ways to buy a climb.": "Quatre façons d’acheter une montée.",
-      "Every title sells the first three. If you are not sure which one you want, read the \"best for\" line — it is usually the whole answer.":
+      "Every game sells a division climb; the rest depend on the ladder. If you are not sure which one you want, read the \"best for\" line — it is usually the whole answer.":
         "Chaque jeu propose les trois premiers. Si tu hésites, lis la ligne « idéal pour » — c’est en général toute la réponse.",
       "Best for": "Idéal pour",
       "Two ranks, one price. Your booster climbs from where you are to where you want to be, and the number never moves after checkout.":
@@ -1529,6 +1552,8 @@
       "Do you need my account login?": "Avez-vous besoin de mes identifiants ?",
       "For solo, yes — your booster signs in and plays, through a VPN in your region and inside your normal hours. For duo, no: they queue beside you from their own account and never see your login at all. Either way we never ask for your email password or your 2FA codes.":
         "En solo, oui — ton booster se connecte et joue, via un VPN dans ta région et dans tes horaires habituels. En duo, non : il lance la file à côté de toi depuis son propre compte et ne voit jamais tes identifiants. Dans les deux cas, on ne demande jamais le mot de passe de ta boîte mail ni tes codes 2FA.",
+      "Yes — your booster signs in and plays, through a VPN in your region and inside your normal hours. This is a one-against-one ladder, so there is no duo queue to sit beside you instead. We never ask for your email password or your 2FA codes.":
+        "Oui — ton booster se connecte et joue, via un VPN dans ta région et à tes horaires habituels. C’est un ladder en un contre un : il n’y a donc pas de file duo pour jouer à côté de toi. On ne demande jamais le mot de passe de ta boîte mail ni tes codes 2FA.",
       "Can I play while the order is running?": "Puis-je jouer pendant la commande ?",
       "What happens if it goes past the estimate?": "Que se passe-t-il en cas de dépassement du délai ?",
       "A 15% credit applies automatically once the order runs past its window, and it shows on the order page without anyone asking. If it is badly over, we move it to a booster who is free.":
@@ -2460,6 +2485,7 @@
       "Configure": "Konfigurieren",
       "All games": "Alle Spiele",
       "are live too.": "sind ebenfalls live.",
+      "and more are live too.": "und viele weitere.",
       "Elo boost": "Elo-Boost",
       "Rank boost": "Rang-Boost",
       "MMR boost": "MMR-Boost",
@@ -2633,24 +2659,36 @@
       "Other games": "Weitere Spiele",
 
       /* games catalogue — design_handoff_games_page (see the fr block) */
-      "Nine titles": "Neun Titel",
+      "{} games": "{} Spiele",
       "Pick your battlefield.": "Wähle dein Schlachtfeld.",
-      "Prices are per division and shown before you sign in. Placements, net wins and duo on every title, coaching on":
-        "Die Preise gelten pro Division und stehen vor der Anmeldung fest. Platzierungen, Netto-Siege und Duo bei jedem Titel, Coaching bei",
+      "Prices are per division and shown before you sign in. Placements, net wins, duo and coaching are offered on the ladders that have them — each card says which.":
+        "Die Preise gelten pro Division und werden angezeigt, bevor du dich anmeldest. Placements, Netto-Siege, Duo und Coaching gibt es auf den Ladders, die sie haben — jede Karte sagt, welche.",
       "of them.": "davon.",
-      "All titles": "Alle Titel",
-      "Riot titles": "Riot-Titel",
-      "Valve titles": "Valve-Titel",
+      "All games": "Alle Spiele",
+      "Riot games": "Riot-Spiele",
+      "Valve games": "Valve-Spiele",
       "With coaching": "Mit Coaching",
-      "titles.": "Titeln.",
+      "games.": "Spielen.",
       "Sort": "Sortieren",
+      /* the search field, the empty state and the A–Z dividers — see the note
+         on the French block. */
+      "Find your game": "Finde dein Spiel",
+      "Search games": "Spiele suchen",
+      "Clear search": "Suche löschen",
+      "Filter games": "Spiele filtern",
+      "Sort games": "Spiele sortieren",
+      "No game matches": "Kein Spiel passt zu",
+      "We boost ranked ladders — if your game has one and it is not here, ask and we will look at adding it.":
+        "Wir boosten Ranked-Ladders — wenn dein Spiel eine hat und hier fehlt, frag nach und wir sehen uns das an.",
+      "Show all games": "Alle Spiele anzeigen",
+      "Ask for a game": "Spiel vorschlagen",
       "Featured": "Empfohlen",
       "Lowest price": "Niedrigster Preis",
-      "Show all nine": "Alle neun anzeigen",
+      "Show all {}": "Alle {} anzeigen",
       "Which service": "Welcher Service",
       "Four ways to buy a climb.": "Vier Wege, einen Aufstieg zu kaufen.",
-      "Every title sells the first three. If you are not sure which one you want, read the \"best for\" line — it is usually the whole answer.":
-        "Jeder Titel verkauft die ersten drei. Wenn du unsicher bist, lies die Zeile „Ideal für“ — sie ist meist die ganze Antwort.",
+      "Every game sells a division climb; the rest depend on the ladder. If you are not sure which one you want, read the \"best for\" line — it is usually the whole answer.":
+        "Jedes Spiel verkauft den Divisions-Aufstieg; der Rest hängt von der Ladder ab. Wenn du unsicher bist, lies die Zeile „Ideal für“ — sie ist meist die ganze Antwort.",
       "Best for": "Ideal für",
       "Two ranks, one price. Your booster climbs from where you are to where you want to be, and the number never moves after checkout.":
         "Zwei Ränge, ein Preis. Dein Booster steigt von deinem Rang zum gewünschten Rang, und die Zahl ändert sich nach dem Bezahlen nicht mehr.",
@@ -2804,6 +2842,8 @@
       "Do you need my account login?": "Braucht ihr meine Zugangsdaten?",
       "For solo, yes — your booster signs in and plays, through a VPN in your region and inside your normal hours. For duo, no: they queue beside you from their own account and never see your login at all. Either way we never ask for your email password or your 2FA codes.":
         "Bei Solo ja — dein Booster meldet sich an und spielt, über ein VPN in deiner Region und zu deinen üblichen Zeiten. Bei Duo nein: Er spielt von seinem eigenen Account aus neben dir und sieht deine Zugangsdaten nie. In beiden Fällen fragen wir nie nach dem Passwort deines E-Mail-Kontos oder deinen 2FA-Codes.",
+      "Yes — your booster signs in and plays, through a VPN in your region and inside your normal hours. This is a one-against-one ladder, so there is no duo queue to sit beside you instead. We never ask for your email password or your 2FA codes.":
+        "Ja — dein Booster loggt sich ein und spielt, über ein VPN in deiner Region und zu deinen üblichen Zeiten. Das ist eine Eins-gegen-eins-Ladder, es gibt also keine Duo-Queue, um neben dir zu spielen. Nach dem Passwort deines E-Mail-Kontos oder deinen 2FA-Codes fragen wir nie.",
       "Can I play while the order is running?": "Kann ich spielen, während die Bestellung läuft?",
       "What happens if it goes past the estimate?": "Was passiert, wenn die Lieferzeit überschritten wird?",
       "A 15% credit applies automatically once the order runs past its window, and it shows on the order page without anyone asking. If it is badly over, we move it to a booster who is free.":
