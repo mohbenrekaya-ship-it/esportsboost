@@ -41,6 +41,7 @@ import time
 import analytics                # Upstash transport for the throttle counter
 import data as D                # the game list the subject is resolved against
 import geo
+import applications
 import mailer
 
 # ── limits ────────────────────────────────────────────────────────────────
@@ -128,24 +129,17 @@ def game_label(index):
     """Resolve the game select's index against the catalogue. Out of range
     answers the first game, never the client's own string — so the subject line
     can only ever name a game the site actually sells."""
-    games = getattr(D, "GAMES", []) or []
-    if not games:
-        return "Unknown"
-    try:
-        i = int(index)
-    except (TypeError, ValueError):
-        i = 0
-    if not 0 <= i < len(games):
-        i = 0
-    return str(games[i].get("name", "Unknown"))
+    return applications.game_ref(index)[0]
 
 
 def clean_application(body):
     """Validate one submission into the fields an application is composed from,
     or an `{"error": …}` dict naming the field that failed.
 
-    Returns `{"handle", "game", "rank", "contact", "op"}` — nothing is stored,
-    so these exist only long enough to be written into a mail.
+    Returns `{"handle", "game", "game_index", "rank", "contact", "op"}`. These
+    are written into the notification mail AND kept, as one row, by
+    `applications.put()` — see that module for why the store is the record and
+    the mail only the notification.
     """
     if not isinstance(body, dict):
         return {"error": "handle"}
@@ -161,6 +155,10 @@ def clean_application(body):
     return {
         "handle": handle,
         "game": game_label(body.get("game")),
+        # The raw select index rides along so applications.row_from() can
+        # resolve the game's SLUG. The mail only ever needs the name, but
+        # promote() needs a slug clean_booster() will accept.
+        "game_index": body.get("game"),
         "rank": rank,
         "contact": contact,
         "op": _text(body.get("op"), MAX_OP),
@@ -197,11 +195,12 @@ def process_application(raw, header_get):
     `hp` is the honeypot — a field no human ever fills.
 
     Responses mirror support.process_ticket exactly:
-      · sent → `(200, {"sent": True})`
-      · mail not configured → `(503, {"error": "mail_not_configured"})`
+      · kept → `(200, {"sent": True, "mailed": bool, "stored": bool})`. The
+        application is kept whether or not the notification mail went out, so
+        an unconfigured mailbox is no longer a lost applicant.
       · missing required field → `(400, {"error": "handle"|"rank"|"contact"})`
       · too many from this client → `(429, {"error": "throttled"})`
-      · SMTP refused it → `(502, {"error": "send_failed"})`
+      · neither stored nor mailed → `(502, {"error": "send_failed"})`
       · honeypot filled → `(200, {"sent": True})`. A bot is told nothing.
       · unparseable / oversized body → `(204, None)`
     """
@@ -230,16 +229,30 @@ def process_application(raw, header_get):
         _note(key)                    # a scripted probe pays for its failures
         return 400, {"error": app["error"]}
 
-    if not mailer.configured():
-        return 503, {"error": "mail_not_configured"}
-
     edge = _s(get("x-vercel-ip-country") or "", 2).upper()
     tz, lang = _s(body.get("tz"), 64), _s(body.get("lang"), 12)
     ctx = {"co": geo.country(edge, tz, lang), "cosrc": geo.source(edge, tz, lang)}
 
+    # The store is written FIRST, and an unconfigured or refusing mailbox no
+    # longer discards the application. This used to answer 503 and drop it on
+    # the floor, which told somebody who had just filled in a form that it had
+    # failed while leaving recruiting with nothing to act on. The mail is the
+    # notification; `applications` is the record, and `mailed` is how the /ops
+    # tab shows which rows the inbox never received.
+    row = applications.row_from(app, ctx)
+    stored = applications.put(row)
+
     subject, text = compose(app, ctx)
-    ok, err = mailer.send(mailer.support_addr(), subject, text, kind="application")
+    mailed, err = False, ""
+    if mailer.configured():
+        mailed, err = mailer.send(mailer.support_addr(), subject, text,
+                                  kind="application")
+        if mailed and stored:
+            applications.mark(row["id"], mailed=1)
     _note(key)                        # successes count too — this is a rate cap
-    if not ok:
+
+    # Only a submission that reached NEITHER the store nor the inbox has
+    # actually been lost, and only that may be reported as a failure.
+    if not stored and not mailed:
         return 502, {"error": err or "send_failed"}
-    return 200, {"sent": True}
+    return 200, {"sent": True, "mailed": bool(mailed), "stored": bool(stored)}

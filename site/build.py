@@ -10744,6 +10744,7 @@ OPS_TABS = [
     ("maildiscounts", "Mail discounts"),
     ("outbox", "Outbox"),
     ("boosters", "Boosters"),
+    ("apps", "Applications"),
     ("acquisition", "Acquisition"), ("friction", "Friction"), ("abandoned", "Abandoned"),
     ("live", "Stream"),
 ]

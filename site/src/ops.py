@@ -30,6 +30,7 @@ from hashlib import sha256
 
 import accounts
 import analytics
+import applications
 import boosters
 import carts
 import guides
@@ -183,11 +184,13 @@ def dashboard_data(days=30, game=None, synthetic=False, start=None, end=None,
 
 
 def _log_write(what):
-    """Every stock write leaves a line. The store holds live credentials, so
-    "who changed what" has to be answerable from the function log — the same
-    reason a reveal is logged."""
+    """Every write the console makes leaves a line — stock, and now hiring.
+    The console is otherwise a reporting surface, so "who changed what" has to
+    be answerable from the function log afterwards: for stock because the store
+    holds live credentials, and for an application because promoting one puts a
+    named person on a public page."""
     import sys
-    sys.stderr.write("[stock] /ops write: %s (%s)\n"
+    sys.stderr.write("[ops] write: %s (%s)\n"
                      % (what, time.strftime("%Y-%m-%d %H:%M UTC", time.gmtime())))
 
 
@@ -276,6 +279,41 @@ def process_ops(raw):
         # only here. Unlike Accounts it holds no PII, but it is fetched on demand
         # the same way rather than bundled into every dashboard refresh.
         return 200, {"boosters": boosters.summary()}
+
+    if action == "apps":
+        # Booster applications. Its own store again, and it holds PII — an
+        # applicant's contact handle and whatever they typed — so like Accounts
+        # and Carts it is fetched on demand rather than bundled into a refresh.
+        return 200, {"apps": applications.summary()}
+
+    if action in ("apps_status", "apps_promote"):
+        # The console's SECOND write surface, after Stock, and for the same
+        # reason: the alternative is that recruiting needs a shell on the box to
+        # act on an application. Both write a stderr line, because a row moved
+        # or a person put on the public roster has to be answerable afterwards.
+        rid = body.get("id")
+        if not isinstance(rid, str) or not rid.startswith("APP-"):
+            return 400, {"error": "bad_id"}
+
+        if action == "apps_status":
+            want = body.get("status")
+            row = applications.set_status(
+                rid, want if isinstance(want, str) else "")
+            if row is None:
+                # set_status refuses "hired" on purpose — hiring is promote(),
+                # which is the only path that puts somebody on the board.
+                return 400, {"error": "bad_status"}
+            _log_write("application %s -> %s" % (rid, row.get("status")))
+            return 200, {"row": row, "apps": applications.summary()}
+
+        ok, res = applications.promote(rid, body.get("wr"),
+                                       region=str(body.get("region") or "")[:80],
+                                       orders=body.get("orders"))
+        if not ok:
+            return 400, {"error": res}
+        _log_write("HIRED %s (%s) onto the roster from %s"
+                   % (res.get("handle"), res.get("slug"), rid))
+        return 200, {"row": res, "apps": applications.summary()}
 
     if action == "carts":
         # The abandoned-checkout store — a separate store again, and like Accounts

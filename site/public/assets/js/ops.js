@@ -617,6 +617,8 @@
                 // The roster store — its own separate store, fetched on demand
                 // like the sign-up list and cached until refreshed.
                 boosters: null, boostersLoading: false, boostersError: null,
+                apps: null, appsLoading: false, appsError: null, appsBusy: "",
+                appsNote: "", appsDraft: {},
                 // The free-guides mailing list — another separate store, fetched
                 // on demand (it is PII) and cached until the period changes.
                 guides: null, guidesLoading: false, guidesError: null,
@@ -734,6 +736,7 @@
           if (state.tab === "accounts") loadAccounts();
           if (state.tab === "guides") loadGuides();
           if (state.tab === "boosters") loadBoosters();
+          if (state.tab === "apps") loadApps();
           if (state.tab === "orders" && !state.orderId) loadOrders();
           if (state.tab === "carts") loadCarts();
           if (state.tab === "stock") loadStock();
@@ -2778,6 +2781,284 @@
     return f;
   }
 
+  /* ── Applications: the booster intake queue ───────────────────────────────
+     The console's SECOND write surface after Stock, and the only path from an
+     application to the roster. `apps_status` moves a row through the queue;
+     `apps_promote` is the one that puts a named person on the public board,
+     which is why the win rate is TYPED IN rather than inferred: an application
+     carries a claimed rank and never a verified win rate, and
+     boosters.clean_booster() refuses anything under the floor the boosters
+     hero states out loud. Every write re-reads the summary from the server's
+     own response, so what is on screen after an action is the store's answer
+     and never a local guess — the rule the Stock tab already keeps. */
+  var APPS_ERRORS = {
+    win_rate: "That win rate is below the floor the boosters page publishes, so the roster store refuses it.",
+    already_hired: "They are already on the roster.",
+    not_added: "The roster didn't take it — that handle is most likely already on the board.",
+    rejected_by_roster: "The roster store rejected the row. Check the handle and the game.",
+    no_game: "That application names no game, so there is nothing to put them on.",
+    unknown: "No application with that id — it may have been cleared.",
+    bad_status: "Hiring goes through Hire, not a status change.",
+    bad_id: "That id isn't one this store issued."
+  };
+  var APPS_LABEL = { "new": "New", shortlisted: "In trial", hired: "Hired", rejected: "Rejected" };
+
+  function loadApps() {
+    if (state.appsLoading) return;
+    state.appsLoading = true;
+    state.appsError = null;
+    api({ action: "apps", token: state.token, days: state.days }).then(function (res) {
+      state.appsLoading = false;
+      if (res.status === 200 && res.body.apps) {
+        state.apps = res.body.apps;
+      } else if (res.status === 401) {
+        toGate();
+        return;
+      } else if (res.status === 200) {
+        state.appsError = "This server doesn't serve the applications store yet — it is running an " +
+          "older build. Restart serve.py (the /api routes only reload on restart), then Refresh.";
+      } else {
+        state.appsError = "Couldn't load applications — the server returned " + res.status + ".";
+      }
+      if (state.tab === "apps") render();
+    }).catch(function () {
+      state.appsLoading = false;
+      state.appsError = "Couldn't reach the server. Is it running?";
+      if (state.tab === "apps") render();
+    });
+  }
+
+  function appsAct(payload) {
+    payload.token = state.token;
+    state.appsBusy = payload.id || "";
+    state.appsNote = "";
+    render();
+    api(payload).then(function (res) {
+      state.appsBusy = "";
+      if (res.status === 401) { toGate(); return; }
+      if (res.status === 200 && res.body.apps) {
+        state.apps = res.body.apps;
+      } else {
+        var code = (res.body && res.body.error) || "";
+        state.appsNote = APPS_ERRORS[code] || ("The server refused that — " + res.status + ".");
+      }
+      if (state.tab === "apps") render();
+    }).catch(function () {
+      state.appsBusy = "";
+      state.appsNote = "Couldn't reach the server.";
+      if (state.tab === "apps") render();
+    });
+  }
+
+  function panelApps() {
+    var f = document.createDocumentFragment();
+    var a = state.apps;
+
+    if (state.appsError && !a) {
+      var er = document.createElement("div");
+      er.className = "card";
+      er.innerHTML = '<p class="empty">' + esc(state.appsError) + "</p>";
+      var retry = document.createElement("button");
+      retry.className = "btn btn-sm";
+      retry.type = "button";
+      retry.textContent = "Try again";
+      retry.style.margin = "0 auto 16px";
+      retry.style.display = "block";
+      retry.addEventListener("click", function () { state.appsError = null; loadApps(); render(); });
+      er.appendChild(retry);
+      f.appendChild(er);
+      return f;
+    }
+    if (!a) {
+      loadApps();
+      var wait = document.createElement("div");
+      wait.className = "card";
+      wait.innerHTML = '<p class="empty">Loading applications…</p>';
+      f.appendChild(wait);
+      return f;
+    }
+
+    // An action's result lives in appsNote, NOT in appsError, because "Live"
+    // re-runs loadApps() on a timer and that clears appsError — which made a
+    // refused Hire flash a banner for a second and vanish, i.e. look to the
+    // operator like nothing happened at all. Only the next action clears this.
+    if (state.appsNote) {
+      var warn = document.createElement("div");
+      warn.className = "banner synthetic";
+      warn.innerHTML = '<span class="ico">▲</span><div><strong>That didn\'t go through.</strong> ' +
+        esc(state.appsNote) + "</div>";
+      f.appendChild(warn);
+    }
+
+    // Applications the notification mail never carried. Non-zero means the
+    // support inbox is NOT the full picture and this tab is the only record —
+    // which is the whole reason the store is written before the mail.
+    if (a.unmailed > 0) {
+      var um = document.createElement("div");
+      um.className = "banner synthetic";
+      um.innerHTML = '<span class="ico">▲</span><div><strong>' + num(a.unmailed) +
+        " application(s) never reached the inbox.</strong> They are kept here regardless — the store is " +
+        "written before the mail. Check SMTP, and work these rows from this tab.</div>";
+      f.appendChild(um);
+    }
+
+    var kr = document.createElement("div");
+    kr.className = "kpis";
+    kr.appendChild(kpi("Applications", num(a.total), undefined, "", true));
+    kr.appendChild(kpi("Waiting on you", num(a.open)));
+    kr.appendChild(kpi("New", num((a.status || {})["new"] || 0)));
+    kr.appendChild(kpi("In trial", num((a.status || {}).shortlisted || 0)));
+    kr.appendChild(kpi("Hired", num((a.status || {}).hired || 0)));
+    kr.appendChild(kpi("Rejected", num((a.status || {}).rejected || 0)));
+    f.appendChild(kr);
+
+    // Counted beside published. D.VETTING's three figures are invented
+    // placeholders on a live page; the point of counting is to replace them,
+    // and showing them apart is how anybody notices they still differ.
+    var fn = a.funnel || {}, pub = a.published || [];
+    var fc = document.createElement("div");
+    fc.className = "card";
+    fc.innerHTML =
+      '<div class="card-hd"><h3>The funnel the boosters page publishes</h3></div>' +
+      '<p class="card-sub">Counted from this store, beside the figures data.py still prints. ' +
+      'Those three are placeholders — replace them once the counted column is the real one.</p>' +
+      '<div class="scroll-x"><table class="tbl"><thead><tr><th>Step</th><th>Counted</th><th>Published</th></tr></thead><tbody>' +
+      '<tr><td>Applied</td><td>' + num(fn.applications || 0) + '</td><td class="dim">' + esc(pub[0] || "—") + "</td></tr>" +
+      '<tr><td>Trialled</td><td>' + num(fn.trials || 0) + '</td><td class="dim">' + esc(pub[1] || "—") + "</td></tr>" +
+      '<tr><td>Added to the board</td><td>' + num(fn.hired || 0) + '</td><td class="dim">' + esc(pub[2] || "—") + "</td></tr>" +
+      "</tbody></table></div>";
+    f.appendChild(fc);
+
+    if ((a.games || []).length) {
+      var gc = document.createElement("div");
+      gc.className = "card";
+      var ghtml = '<div class="card-hd"><h3>By game</h3></div>' +
+        '<div class="scroll-x"><table class="tbl"><thead><tr><th>Game</th><th>Applications</th></tr></thead><tbody>';
+      a.games.forEach(function (row) {
+        ghtml += "<tr><td>" + esc(row[0]) + "</td><td>" + num(row[1]) + "</td></tr>";
+      });
+      gc.innerHTML = ghtml + "</tbody></table></div>";
+      f.appendChild(gc);
+    }
+
+    var rows = a.rows || [];
+    var el = document.createElement("div");
+    el.className = "card";
+    el.innerHTML =
+      '<div class="card-hd"><h3>Applications</h3><span class="spacer"></span>' +
+      '<button class="btn btn-sm" type="button" data-export-apps>Export CSV</button></div>' +
+      '<p class="card-sub">Newest first' +
+      (a.total > rows.length ? ", most recent " + num(rows.length) + " of " + num(a.total) : "") +
+      ". Hire puts them on the public roster, so it needs the win rate you verified.</p>";
+
+    if (!rows.length) {
+      el.insertAdjacentHTML("beforeend",
+        '<p class="empty">No applications yet. Open /become-a-booster, submit one, and hit Refresh.</p>');
+      f.appendChild(el);
+      return f;
+    }
+
+    var head = ["When", "Handle", "Game", "Claimed rank", "Contact", "Country", "Status", ""];
+    var html = '<div class="scroll-x"><table class="tbl"><thead><tr>' +
+      head.map(function (h) { return "<th>" + esc(h) + "</th>"; }).join("") + "</tr></thead><tbody>";
+    rows.forEach(function (r) {
+      var st = r.status || "new";
+      var busy = state.appsBusy === r.id;
+      var act = "";
+      if (busy) {
+        act = '<span class="dim">working…</span>';
+      } else if (st === "new") {
+        act = '<button class="btn btn-sm" type="button" data-app-to="shortlisted" data-app-id="' + esc(r.id) + '">Shortlist</button> ' +
+              '<button class="btn btn-sm" type="button" data-app-to="rejected" data-app-id="' + esc(r.id) + '">Reject</button>';
+      } else if (st === "shortlisted") {
+        // Seeded from the draft: "Live" re-renders this panel on a timer, and
+        // without this the operator's half-typed win rate is wiped under them.
+        var dr = state.appsDraft[r.id] || {};
+        act = '<input class="field" type="number" min="' + esc(String(a.wr_floor || 62)) + '" max="100" ' +
+              'placeholder="win %" data-app-wr="' + esc(r.id) + '" style="width:5.5em" ' +
+              'value="' + esc(dr.wr == null ? "" : String(dr.wr)) + '"> ' +
+              '<input class="field" type="text" placeholder="region" data-app-region="' + esc(r.id) + '" ' +
+              'style="width:8em" value="' + esc(dr.region || "") + '"> ' +
+              '<button class="btn btn-sm" type="button" data-app-hire="' + esc(r.id) + '">Hire</button> ' +
+              '<button class="btn btn-sm" type="button" data-app-to="rejected" data-app-id="' + esc(r.id) + '">Reject</button>';
+      } else if (st === "rejected") {
+        act = '<button class="btn btn-sm" type="button" data-app-to="new" data-app-id="' + esc(r.id) + '">Reopen</button>';
+      } else {
+        act = '<span class="dim">on the roster</span>';
+      }
+      html += "<tr>" +
+        '<td class="dim">' + esc(ago(r.at)) + "</td>" +
+        "<td>" + esc(r.handle || "—") + "</td>" +
+        "<td>" + esc(r.game || "—") + "</td>" +
+        "<td>" + esc(r.rank || "—") + "</td>" +
+        "<td>" + esc(r.contact || "—") + "</td>" +
+        "<td>" + countryCell(r.co, r.cosrc) + "</td>" +
+        '<td><span class="chip">' + esc(APPS_LABEL[st] || st) + "</span>" +
+        (r.mailed ? "" : ' <span class="chip">not mailed</span>') + "</td>" +
+        "<td>" + act + "</td>" +
+        "</tr>";
+      if (r.op) {
+        html += '<tr><td></td><td colspan="7" class="dim">' + esc(r.op) + "</td></tr>";
+      }
+    });
+    el.insertAdjacentHTML("beforeend", html + "</tbody></table></div>");
+
+    el.addEventListener("input", function (e) {
+      var it = e.target;
+      var iid = it.getAttribute && (it.getAttribute("data-app-wr") || it.getAttribute("data-app-region"));
+      if (!iid) return;
+      var d = state.appsDraft[iid] || (state.appsDraft[iid] = {});
+      if (it.getAttribute("data-app-wr")) d.wr = it.value; else d.region = it.value;
+    });
+
+    el.addEventListener("click", function (e) {
+      var t = e.target;
+      var to = t.getAttribute && t.getAttribute("data-app-to");
+      if (to) {
+        appsAct({ action: "apps_status", id: t.getAttribute("data-app-id"), status: to });
+        return;
+      }
+      var hire = t.getAttribute && t.getAttribute("data-app-hire");
+      if (hire) {
+        var wrEl = el.querySelector('[data-app-wr="' + hire + '"]');
+        var rgEl = el.querySelector('[data-app-region="' + hire + '"]');
+        var draft = state.appsDraft[hire] || {};
+        var raw = wrEl && wrEl.value !== "" ? wrEl.value : draft.wr;
+        var wr = (raw === undefined || raw === null || raw === "") ? null : Number(raw);
+        if (wr === null || isNaN(wr)) {
+          state.appsNote = "Type the win rate you verified before hiring — the roster stores it and the board publishes it.";
+          render();
+          return;
+        }
+        delete state.appsDraft[hire];
+        appsAct({ action: "apps_promote", id: hire, wr: wr,
+                  region: (rgEl && rgEl.value) || draft.region || "" });
+      }
+    });
+
+    el.querySelector("[data-export-apps]").addEventListener("click", function () {
+      var cols = ["applied", "id", "status", "handle", "game", "claimed_rank", "contact",
+                  "country_code", "country", "country_source", "mailed", "notes"];
+      var lines = [cols.join(",")];
+      rows.forEach(function (r) {
+        lines.push([new Date((r.at || 0) * 1000).toISOString(), r.id, r.status, r.handle, r.game,
+                    r.rank, r.contact, r.co, countryName(r.co), r.cosrc,
+                    r.mailed ? "yes" : "no", r.op]
+          .map(function (c) { return '"' + String(c == null ? "" : c).replace(/"/g, '""') + '"'; })
+          .join(","));
+      });
+      var blob = new Blob([lines.join("\n")], { type: "text/csv" });
+      var link = document.createElement("a");
+      link.href = URL.createObjectURL(blob);
+      link.download = "esb-applications-" + new Date().toISOString().slice(0, 10) + ".csv";
+      link.click();
+      setTimeout(function () { URL.revokeObjectURL(link.href); }, 1000);
+    });
+
+    f.appendChild(el);
+    return f;
+  }
+
   /* ── Boosters: the roster store, read-only ───────────────────────────── */
   function loadBoosters() {
     if (state.boostersLoading) return;
@@ -4699,7 +4980,7 @@
     maildiscounts: panelMailDiscounts,
     outbox: panelOutbox,
     accounts: panelAccounts,
-    guides: panelGuides, boosters: panelBoosters,
+    guides: panelGuides, boosters: panelBoosters, apps: panelApps,
     acquisition: panelAcquisition, friction: panelFriction, abandoned: panelAbandoned,
     liveview: panelLiveView, live: panelLive
   };
@@ -4921,10 +5202,11 @@
       render();
       // On a phone the nav is an overlay; picking a section closes it.
       shell.classList.remove("side-open");
-      // Entering Accounts / Guides / Boosters / Orders pulls that store fresh (each rides its own request).
+      // Entering Accounts / Guides / Boosters / Applications / Orders pulls that store fresh (each rides its own request).
       if (state.tab === "accounts") loadAccounts();
       if (state.tab === "guides") loadGuides();
       if (state.tab === "boosters") loadBoosters();
+      if (state.tab === "apps") loadApps();
       if (state.tab === "orders") loadOrders();
       if (state.tab === "carts") loadCarts();
       if (state.tab === "stock") loadStock();

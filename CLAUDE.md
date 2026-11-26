@@ -46,7 +46,7 @@ and rebuild after every source edit; there is no watcher and no HMR.
 like production. It also hosts the **Stripe payment API** the checkout page calls — see
 [Payments](#payments-stripe) below. With no `STRIPE_SECRET_KEY` set it stays a plain static preview.
 
-Verification is: the seven test files pass — `python3 site/tests/test_pricing.py` (the pricing engine,
+Verification is: the eight test files pass — `python3 site/tests/test_pricing.py` (the pricing engine,
 the bundle rules, the JS/Python mirror, the currency charge, the checkout payload and the
 accounts shop — its per-shard price, the cents invariant that stops a $77.99 card being charged as
 $78, the single stock derivation behind its on-screen figures, and what
@@ -65,7 +65,11 @@ warning's window, the config beacon's allowlist and the figures the mails are
 built from) and `python3 site/tests/test_catalog.py` (the games catalogue: that the grid is
 server-rendered A–Z with its letter dividers, that `gc_letter()` and app.js's `letterOf()` fold the
 same way, that every card is searchable, that the empty state exists, that a game ships only the
-product tabs its ladder has — and that the original nine still ship all of them) — the build
+product tabs its ladder has — and that the original nine still ship all of them) and `python3
+site/tests/test_applications.py` (the booster-application store: that an application survives a
+mailbox that is unconfigured or refusing, that the honeypot writes nothing, that a game index can
+only resolve to a real slug, that `hired` is unreachable except through `promote()`, that the roster
+floor is enforced, and that the funnel counts a step rather than a stock) — the build
 succeeds (prints `built 147 pages + 303 images … (+ /ops console)`), then load the affected pages
 and check the browser console. There is no linter or formatter.
 
@@ -2734,7 +2738,8 @@ the whole of `/demo.html`, which is why that page carries an Example pill in bot
 order code; and **the fifty booster profiles are fifty invented people** — handles,
 ranks, ratings, on-time rates, dispute counts, order histories and testimonials. A profile reads like a
 personnel record, which is exactly why none of it can go live unverified, and `VETTING`'s 1,840 / 96 /
-11 are load-bearing claims that must be wired to the applications queue (if the real numbers are less
+11 are load-bearing claims — the applications queue now exists and counts the real three beside them
+in the /ops Applications tab (see [Booster applications](#booster-applications--applicationspy-and-the-one-write-into-the-roster)), but the published figures are still the invented ones (if the real numbers are less
 flattering, ship the real numbers — the page's whole argument is that it doesn't self-report). Both
 handoffs and the README flag this as blocking for launch. Their **avatars are placeholders too**: the
 robots in `assets-in/avatar/` are generated from the handle, not photographs of anybody, which is the
@@ -3527,6 +3532,7 @@ public/assets/js/analytics.js  ──►  POST /api/collect  ──►  src/anal
 | `site/src/accounts.py` | The header sign-up list — a **separate** store, `POST /api/account` to write, `ops.py`'s `accounts` action to read. Holds name + email, never a password. The *moment* an account is made is in the analytics stream instead — see [the account flow](#the-account-flow-in-the-session-timeline). |
 | `site/src/boosters.py` | The roster store — another **separate** store (operator-write / public-read), `GET /api/boosters` to read, `ops.py`'s `boosters` action for the console. See [The roster store](#the-roster-store--boosters-in-the-backend). |
 | `site/tools/seed_boosters.py` | Fills the roster store from `data.py`'s `BOOSTERS` (tags rows `syn`). |
+| `site/src/applications.py` | **The booster-application store** — the intake queue behind `/become-a-booster`, and the one write into the roster. Its own store again (`esb:apps`), written by `/api/apply` before the notification mail goes out, read through `ops.py`'s `apps` action, and moved by `apps_status` / `apps_promote`. See [Booster applications](#booster-applications--applicationspy-and-the-one-write-into-the-roster). |
 | `site/src/stock.py` | **The account stock store** — the League credentials behind `/accounts.html`, and the handover mail sent when a payment clears. Its own store again (`esb:stock`), operator-write / public-read, and the only one holding live logins. `GET /api/stock` serves COUNTS ONLY; `ops.py`'s `stock` action → the /ops **Stock** tab, and `stock_reveal` is the one gated route that returns a credential. Filled by `tools/stock_import.py`. See [The account stock store](#the-account-stock-store--stockpy-the-credentials-and-the-handover). |
 | `site/tools/stock_import.py` | Loads `user:pass` sheets into the stock store, plus `--status` / `--reveal` / `--restock` / `--purge-sold`. |
 | `site/src/mystery.py` | The mystery-discount store — a **separate** store again, `POST /api/bingo` to capture + issue, `GET /api/bingo?token=` to resolve, `ops.py`'s `mystery` action to read. Holds an email next to a live single-use discount. See [The mystery discount](#the-mystery-discount--mysterypy--the-modal-on-every-game-page). |
@@ -3811,6 +3817,74 @@ data.py BOOSTERS ──seed_boosters.py──► boosters store ──► GET /a
 - **Restart the server after touching these files.** Like every other `/api` route, `/api/boosters`
   and the `boosters` ops action live in `serve.py` / `ops.py` and only take effect on a process
   restart — there is no watcher. `api/boosters.py` is the Vercel shell mirroring the serve.py route.
+
+## Booster applications — `applications.py` and the one write into the roster
+
+`src/applications.py` is the **ninth store sibling** of analytics / accounts / boosters / orders /
+carts / mystery / guides / stock, and it closes the gap that made `/become-a-booster` a dead end.
+`apply.py` composed a validated application into a plain-text mail and handed it to `mailer.send()`:
+no store, no queue, no way to turn an applicant into a roster row, and — the part that actually lost
+work — an application submitted while SMTP was unconfigured or refusing answered **503 and vanished**.
+
+```
+/become-a-booster ──POST /api/apply──► applications store (esb:apps) ──► /ops Applications tab
+                                              │                                │
+                                       the notification mail            Hire (+ win rate)
+                                       to the support inbox                    │
+                                                                     boosters.append() ──► /api/boosters
+```
+
+- ⚠ **The store is written BEFORE the mail, and a failed mail no longer discards it.** That inversion
+  is the whole point of the module: the mail is a *notification*, the store is the *record*. `mailed`
+  on each row says whether the notification got out, and the tab banners the count that did not — so
+  "the inbox is the queue" stops being an assumption nobody checked. `test_applications.py` locks it
+  for both the unconfigured and the refusing mailbox.
+- **It is a HASH keyed by id, not an append-only LIST.** An application mutates
+  `new → shortlisted → hired | rejected`, so it is the `carts.py` shape (`HSET`), not `guides.py`'s
+  (`LPUSH`). A reviewer who cannot mark a row as read reviews it again every time.
+- ⚠ **`hired` is unreachable except through `promote()`.** `set_status()` refuses it outright, because
+  setting the label on its own would publish a funnel figure with nobody behind it — which is the
+  exact gap this module exists to close.
+- ⚠ **The win rate is the OPERATOR's and is required.** An application carries a *claimed rank* and
+  never a verified win rate, so `promote()` takes one and puts it through
+  `boosters.clean_booster()` like every other roster row — which refuses anything under `D.WR_FLOOR`,
+  the floor the boosters hero states three inches above the table. Inventing one here is the
+  placeholder habit the roster is trying to grow out of.
+- **The game is resolved to a SLUG at write time.** The form sends a select index; `game_ref()` is the
+  ONE resolver (`apply.game_label` delegates to it) and an out-of-range index answers the first game,
+  never the client's own string — so a stored application can only ever name a game the site sells and
+  `promote()` always has a slug `clean_booster()` will accept.
+- **`funnel()` counts a STEP, not a stock.** `trials` is everyone who reached the shortlist, hired
+  included; counting only those still sitting there makes the middle figure *fall* every time somebody
+  is hired, which is the one thing a funnel may not do.
+- ⚠ **`D.VETTING`'s three figures are still the invented ones, and the tab shows them side by side.**
+  1,840 / 96 / 11 are published on a live page and nothing counted them; the Applications tab now
+  prints the counted column beside the published one precisely so the gap is visible. **Wiring the
+  page itself to live counts is deliberately NOT done** — it would publish "4 applied last month" to
+  every visitor, which is a business decision about what the funnel says, not a code change. Replace
+  the figures in `data.py` when the counted column is the real one.
+- **It is the console's SECOND write surface, after Stock**, and for the same reason: the alternative
+  is that recruiting needs a shell on the box to act on an application. Both actions write a stderr
+  line through `_log_write()` — a row moved, or a named person put on a public page, has to be
+  answerable afterwards.
+- ⚠ **The tab's inputs survive the live re-render.** "Live" re-runs `loadApps()` on a timer and
+  `render()` rebuilds the panel, which wiped a half-typed win rate out from under the operator and
+  made a refused Hire flash a banner for a second and vanish. So the typed win rate and region live in
+  `state.appsDraft` keyed by application id and are re-seeded on every render, and an action's result
+  lives in `state.appsNote` — which only the next action clears — rather than in `appsError`, which a
+  refresh does clear.
+- ⚠ **It holds PII and has no public read.** A handle, a contact handle and free text a stranger
+  typed. `/api/apply` writes and nothing else; the queue comes back only through the password-gated
+  `apps` action. `applications.ndjson` is gitignored, and `.vercelignore` globs `*.ndjson`. It needs
+  the same lawful basis, privacy-policy line and deletion path as carts / mystery / accounts before
+  launch.
+- **Restart the server after touching these files** — `/api/apply` lives in `serve.py` and the `apps*`
+  actions in `ops.py`; there is no watcher. `api/apply.py` is the Vercel shell and needed no change,
+  because the flow logic stayed inside `apply.process_application`. Env knob: `APPS_LOG` (the dev
+  file), `APPS_MAX`.
+- **Tests**: `python3 site/tests/test_applications.py` — 12 of them, against throwaway stores with
+  `mailer` stubbed, so a run can never post into the real inbox or a real applicant onto the real
+  board.
 
 ## Social sign-in — Google + Discord OAuth
 
