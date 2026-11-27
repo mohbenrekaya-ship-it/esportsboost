@@ -36,6 +36,10 @@ python3 site/tools/seed_boosters.py --clear   # fill the roster store from data.
 python3 site/tools/stock_import.py --status                                    # what is on the shelf
 python3 site/tools/stock_import.py --sku lol-gold --region EUW -f gold.txt     # load user:pass lines
 python3 site/tools/stock_import.py --purge-sold                                # prune old credentials
+
+# the real game logos — 9 of 41 games have one; the rest fall back to a wordmark
+python3 site/tools/logo_import.py                        # what is filed, what is missing
+python3 site/tools/logo_import.py --dir ~/Downloads      # match a folder of downloads to slugs
 ```
 
 `.claude/launch.json` defines an `esportsboost` preview server on port 4321 — start it with the
@@ -1276,6 +1280,19 @@ player we do not play their game.
   scene kinds, chosen off the slug, and to the game's OWN `hue` from data.py — the number the
   catalogue card's art wash and hover edge already read. `MOTIFS` keeps the nine originals' hand-
   picked pairs. A per-game art colour table is the drift the catalogue page's own note warns about.
+- **A game with no real logo gets a WORDMARK, not a corner caption.** Only the nine originals have a
+  file in `assets-in/_logos/`, which `art.scene()` inlines over the glow. Everything else used to get
+  a 15px mono caption in the bottom corner at 30% opacity — and `band-<slug>.svg` is the same scene
+  rendered at 1200×300 *precisely so the mark lands inside the crop*, which that caption did not, so
+  32 games rendered as anonymous gradients on the catalogue card. `art.wordmark()` now sets the game's
+  own name in the slot the logo would occupy, with the same whitening and the same bloom, so a card
+  reads the same way whichever it has and dropping a real logo in later moves nothing around it.
+  Load-bearing: it is set in the **platform's own bold sans**, because an SVG served as an `<img>`
+  cannot load a webfont and inlining the vendored Inter would put ~34 KB of base64 into each of 64
+  generated files — so the rendered width is unknowable here, which is why `_wm_em()` deliberately
+  **over-estimates** (under-filling the box reads as intentional; overflowing it gets sliced off at
+  the edge) and why the fit takes whichever of one line or two yields larger type. `tools/logo_import.py`
+  is how a real logo gets filed; see [site/assets-in/README.md](site/assets-in/README.md).
 - ⚠ **The per-game prose is ENGLISH ONLY on the French and German pages.** Each new game carries a
   `GAME_SUBS` line, a `blurb`, a `meta` and a `note`, and none of the 32 × 4 is in `i18n.js`. The
   framework strings around them (the search field, the empty state, the chips, the count line) ARE

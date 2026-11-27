@@ -17,10 +17,49 @@ assets-in/
   og.png                        default social card, 1200×630
 ```
 
-Game slugs: `league-of-legends valorant counter-strike-2 teamfight-tactics
-marvel-rivals dota-2 apex-legends overwatch-2 rocket-league`
+Game slugs: 41 of them now, so don't keep a copy here — `python3
+site/tools/logo_import.py` prints the current list, marking which already have art.
 
 Booster handles: every `handle` in `data.py`'s `BOOSTERS` (78 today).
+
+## `_logos/` — the real game logos, and the tool that files them
+
+`_logos/<game-slug>.(svg|png|jpg|jpeg|webp)` is a **different slot from `keyart/`**
+and is read by `art.py`, not by `drop_in()`. A file here is inlined as the game's
+mark over the glow on its key art and its band, and whitened for the feed
+thumbnails. SVG is strongly preferred: it inlines as a nested vector and stays
+sharp at any pixel density, where a raster is rasterised once and goes soft on the
+game-page hero.
+
+**A game with no logo is not broken** — `art.scene()` falls back to a WORDMARK, the
+game's own name set in the same slot with the same whitening and ember bloom. Nine
+games have real logos; the other 32 are on wordmarks.
+
+The friction is naming: the build matches on the **slug**, so a file downloaded as
+`Tekken 8 logo (1).svg` does nothing until it is `tekken-8.svg`.
+`site/tools/logo_import.py` does that matching for you:
+
+```bash
+python3 site/tools/logo_import.py                          # what is filed, what is missing
+python3 site/tools/logo_import.py --dir ~/Downloads --dry-run
+python3 site/tools/logo_import.py --dir ~/Downloads        # file them
+python3 site/tools/logo_import.py --remove tekken-8        # back to the wordmark
+python3 site/build.py                                      # regenerate the art
+```
+
+It refuses the three files that would produce a silently broken card: an empty one,
+an SVG with no `viewBox` or width (it collapses when inlined), and one that pulls a
+bitmap off the network at render time. A filename matching two games is reported
+rather than guessed at — filing a logo under the wrong game is worse than not
+filing it.
+
+⚠ **These are the publishers' trademarks and the tool neither fetches nor clears
+them.** `art.logo_uri()`'s docstring still says they were "fetched for an academic
+(non-commercial) project", which does not describe a site taking Stripe payments —
+treat that note as stale, not as cover. Identifying a game you sell a service for
+is ordinary nominative use and is the operator's call; a logo in a PAID AD is a
+different decision, because Meta and Google reject publisher IP with no rights
+grant and that risks the ad account rather than just the asset.
 
 ## What is already in `avatar/`
 
