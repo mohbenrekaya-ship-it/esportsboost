@@ -851,6 +851,34 @@
     var duo = s.mode === "Duo queue" ? 1.55 : 1;
     var base = 0, days = 0, summary = "", invalid = false;
 
+    /* A custom order — /custom.html, a ladder the catalogue does not carry.
+       Priced BEFORE anything reads D.factors[s.game], because there is no
+       catalogue entry: the rung count comes from the customer, who plays the
+       ladder, and the factor is the catalogue median shipped as D.custom.
+       Everything else is the same arithmetic as a division climb, so a custom
+       order cannot drift from the rest of the price list.
+       Mirrors pricing.py's `service == "custom"` branch — change one, change
+       the other, or checkout's client_total guard refuses a valid order. */
+    if (s.service === "custom") {
+      var CU = D.custom || {};
+      var r = parseInt(s.rungs, 10) || 0;
+      r = Math.max(CU.rungMin || 1, Math.min(r, CU.rungMax || 40));
+      var cTotal = Math.round(r * (D.perStep || 0) * (CU.factor || 1) * duo);
+      var cDays = Math.max(1, Math.round(0.5 + r * 0.18));
+      var cName = String(s.customGame || "").trim().slice(0, 80) || "your game";
+      var cFrom = String(s.from || "").trim().slice(0, 60);
+      var cTo = String(s.to || "").trim().slice(0, 60);
+      var cClimb = (cFrom && cTo) ? (cFrom + " \u2192 " + cTo) : (r + " ranks");
+      return {
+        invalid: false, total: cTotal, subtotal: cTotal, discount: 0,
+        promoCode: "", promoLabel: "", promoPct: 0, promoEnds: "",
+        base: cTotal, addons: 0, days: cDays, rungs: r, custom: true,
+        customGame: cName,
+        summary: cName + " \u00b7 " + cClimb + " \u00b7 " + (s.mode || "Solo"),
+        eta: etaText(cDays)
+      };
+    }
+
     /* Accounts — the one product that is not a service. The price is the
        listing's flat figure and that is the entire formula: no ladder, no duo,
        no add-ons and no sitewide sale, for the reason pricing.py's branch
@@ -1068,6 +1096,10 @@
     };
   }
   window.esbQuote = quote;
+  // /custom.html prices a ladder the catalogue does not carry. It needs the ETA
+  // band, and the one mirror of pricing.eta_text() is here — a page script
+  // writing its own would be a THIRD copy of a rule the test suite locks to two.
+  window.esbEtaText = etaText;
 
   function itemParams() {
     var q = quote(state);
@@ -3348,18 +3380,18 @@
     draw();
   }
 
-  /* ── /games/ — the catalogue's filter, sort and trust rail ────────────────
-     design_handoff_games_page. Filter and sort are independent and compose:
-     sorting persists across filter changes, filters are single-select with
-     `all` as the reset. Every card is already in the DOM in catalogue order —
-     this only hides and re-orders, the same trade-off the roster board and the
-     reviews feed make, and the reason is the same: this is the page a crawler
-     reads to learn which titles exist.
+  /* ── /games/ — the catalogue's search, and nothing else ───────────────────
+     design_handoff_games_page, less its chips and its sort: both came off
+     (2026-12-08) and the field took the row — see gc_toolbar(). So there is ONE
+     piece of state here, the query, and the only thing it does is hide.
 
-     There is no empty state because no filter can return zero — the counts are
-     computed off the catalogue at build time and every chip is a real capability
-     with at least one title. If a filter is ever added that can return nothing,
-     that state has to be designed rather than left to collapse the grid. */
+     Every card is already in the DOM in A–Z order with its letter dividers, so
+     the grid is complete and ordered before this runs — the same trade-off the
+     roster board and the reviews feed make, and the reason is the same: this is
+     the page a crawler reads to learn which games exist.
+
+     A search CAN return nothing, which no chip ever could, so the designed
+     empty state below is required rather than optional. */
   function initCatalog() {
     var grid = document.querySelector("[data-gc-grid]");
     if (!grid) return;
@@ -3367,15 +3399,14 @@
     if (!cards.length) return;
     var foot = document.querySelector("[data-gc-foot]");
     var shown = [].slice.call(document.querySelectorAll("[data-gc-shown]"));
-    var sortLabel = document.querySelector("[data-gc-sortlabel]");
     var dividers = [].slice.call(grid.querySelectorAll("[data-gc-letter][role=separator]"));
     var qbox = document.querySelector("[data-gc-q]");
     var empty = document.querySelector("[data-gc-empty]");
     var echo = document.querySelector("[data-gc-echo]");
-    // A–Z is the state the SERVER rendered, so the page is already in this
-    // order before any of this runs — see gc_catalog(). Starting the object on
-    // anything else would re-order eighty cards on load for no reason.
-    var st = { filter: "all", sort: "az", q: "", raw: "" };
+    // A–Z is the order the SERVER rendered, so the page is already in it
+    // before any of this runs — see gc_catalog(). There is no sort control to
+    // take it out of that order, and `draw()` re-appends hits in the same one.
+    var st = { q: "", raw: "" };
 
     /* The alphabetical group a name falls under — the mirror of build.py's
        `gc_letter()`. The dividers are server-rendered and this only re-places
@@ -3392,8 +3423,9 @@
     });
 
     cards.forEach(function (el) {
-      el._order = parseInt(el.getAttribute("data-gc-order"), 10) || 0;
-      el._price = parseInt(el.getAttribute("data-gc-price"), 10) || 0;
+      // `data-gc-order` and `data-gc-price` still ride on every card and are
+      // deliberately not read here: they were the sort's inputs, and the sort
+      // came off with the chips. A sort put back reads them where they are.
       el._name = el.getAttribute("data-gc-name") || "";
       // The haystack the search reads: name + short code + tab label +
       // publisher, built server-side. Falling back to the name alone keeps a
@@ -3403,23 +3435,17 @@
     });
 
     function matches(el) {
-      if (st.filter !== "all" && el.getAttribute("data-gc-" + st.filter) !== "1") return false;
       return !st.q || el._keys.indexOf(st.q) >= 0;
     }
 
     function draw() {
       var hits = cards.filter(matches);
-      hits.sort(function (a, b) {
-        if (st.sort === "price") return a._price - b._price || a._order - b._order;
-        if (st.sort === "featured") return a._order - b._order;   // the catalogue's order
-        return a._name.localeCompare(b._name);                    // A–Z, the default
-      });
+      hits.sort(function (a, b) { return a._name.localeCompare(b._name); });
       cards.forEach(function (el) { el.hidden = true; });
       dividers.forEach(function (el) { el.hidden = true; });
-      // The dividers belong to the A–Z order and nothing else: under "Lowest
-      // price" a letter heading would label a group it does not describe, and
-      // over a handful of search hits it is noise around the thing found.
-      var withLetters = st.sort === "az" && !st.q;
+      // The dividers belong to the whole board: over a handful of search hits
+      // a letter heading is noise around the thing found.
+      var withLetters = !st.q;
       var seen = "";
       hits.forEach(function (el) {
         if (withLetters && el._letter !== seen) {
@@ -3431,52 +3457,78 @@
         el.hidden = false;
       });
       shown.forEach(function (el) { el.textContent = hits.length; });
-      // A search can return nothing, which no chip could — so this page now
-      // needs the designed empty state its own rules ask for.
+      // A search can return nothing, which no chip could — so this page needs
+      // the designed empty state its own rules ask for.
       if (empty) empty.hidden = hits.length > 0;
       if (echo) echo.textContent = st.raw ? "\u201c" + st.raw + "\u201d" : "";
       // The footer exists while the board is narrowed and there is something
       // left to show: an unnarrowed page has nothing to say there, and an empty
       // one is already saying it louder.
-      if (foot) foot.hidden = (st.filter === "all" && !st.q) || !hits.length;
+      var whole = !st.q;
+      if (foot) foot.hidden = whole || !hits.length;
+      // The popular shelf is a shortcut INTO this board, so it belongs only to
+      // the un-narrowed one: a fixed row of ten ignoring the query, sitting
+      // above three search hits, is ten dead cards contradicting the result
+      // under them. The "All games" subhead goes with it, because a searched
+      // grid is not all games. Both carry a `display`, which is why `.gc` has
+      // its own `[hidden]` guard.
+      each("[data-gc-pop], [data-gc-subhead]", function (el) { el.hidden = !whole; });
     }
 
-    // One state, two controls per dimension — the segmented control and the
-    // native select are both in the DOM at every width (CSS picks one), so both
-    // are always re-marked whichever fired.
-    function mark(attr, value) {
-      each("[data-" + attr + "]", function (btn) {
-        var on = btn.getAttribute("data-" + attr) === value;
-        btn.classList.toggle("is-on", on);
-        btn.setAttribute("aria-pressed", on ? "true" : "false");
-      });
+    /* The search field — the band's only control. No debounce and no index:
+       every card is already in the document and the match is a substring test,
+       so filtering on every keystroke is cheaper than the timer that would
+       defer it. */
+    // ── demand capture ────────────────────────────────────────────────────
+    // A query that matches nothing is the catalogue's own demand signal: the
+    // visitor came looking for a game by name and we do not sell it. It used
+    // to be thrown away — nothing here fired an event at all.
+    //
+    // The FILTERING stays undebounced on purpose (41 cards in the document, a
+    // substring test; see CLAUDE.md). This is a separate idle timer and only
+    // for the capture, because beaconing every keystroke would store "t",
+    // "ta", "tar" and bury the one row that means anything.
+    var askedFor = {};                 // one row per game per page, not per keystroke
+    var missTimer = 0;
+    var MISS_WAIT = 1100;              // long enough to be a finished word
+
+    function sendDemand(kind, q, email, frm, to) {
+      var key = (q || "").toLowerCase().replace(/[^a-z0-9]+/g, "");
+      if (!key) return;
+      // A search is recorded once; a deliberate ask always goes, because it is
+      // the stronger signal and may carry an address the first row had not.
+      if (kind === "search" && askedFor[key]) return;
+      askedFor[key] = 1;
+      var body = { kind: kind, q: q, email: email || "", frm: frm || "", to: to || "" };
+      try {
+        body.tz = Intl.DateTimeFormat().resolvedOptions().timeZone || "";
+        body.lang = navigator.language || "";
+      } catch (e) { /* no Intl: the server falls back to the edge header */ }
+      try {
+        var blob = JSON.stringify(body);
+        // keepalive/sendBeacon so a visitor who leaves on the empty state —
+        // which is most of them — is still counted.
+        if (navigator.sendBeacon) {
+          navigator.sendBeacon("/api/demand", new Blob([blob], { type: "application/json" }));
+        } else {
+          fetch("/api/demand", { method: "POST", body: blob, keepalive: true,
+                                 headers: { "Content-Type": "application/json" } });
+        }
+      } catch (e) { /* never let a lost signal break the page */ }
     }
 
-    function set(key, value) {
-      st[key] = value;
-      mark("gc-" + key, value);
-      if (key === "sort") {
-        var sel = document.querySelector("[data-gc-sortsel]");
-        if (sel && sel.value !== value) sel.value = value;
-        var opt = sel && sel.options[sel.selectedIndex];
-        if (sortLabel && opt) sortLabel.textContent = opt.textContent;
-      }
-      draw();
+    function noteMiss() {
+      clearTimeout(missTimer);
+      if (!st.raw || st.raw.length < 2) return;
+      var q = st.raw;
+      missTimer = setTimeout(function () {
+        // Re-read the DOM rather than trusting a captured count: the grid is
+        // the authority on whether anything matched, here as everywhere else.
+        if (grid.querySelector("[data-gc-card]:not([hidden])")) return;
+        sendDemand("search", q, "");
+      }, MISS_WAIT);
     }
 
-    each("[data-gc-filter]", function (btn) {
-      btn.addEventListener("click", function () { set("filter", btn.getAttribute("data-gc-filter")); });
-    });
-    each("[data-gc-sort]", function (btn) {
-      btn.addEventListener("click", function () { set("sort", btn.getAttribute("data-gc-sort")); });
-    });
-    each("[data-gc-sortsel]", function (sel) {
-      sel.addEventListener("change", function () { set("sort", sel.value); });
-    });
-
-    /* The search field. No debounce and no index: eighty cards are already in
-       the document and the match is a substring test, so filtering on every
-       keystroke is cheaper than the timer that would defer it. */
     function setQuery(value) {
       st.raw = (value || "").trim();
       st.q = st.raw.toLowerCase();
@@ -3484,6 +3536,8 @@
         if (b.hasAttribute("data-gc-q-x")) b.hidden = !st.q;
       });
       draw();
+      resetAsk();
+      noteMiss();
     }
     if (qbox) {
       qbox.addEventListener("input", function () { setQuery(qbox.value); });
@@ -3492,15 +3546,49 @@
     }
 
     // Everything that puts the board back goes through one function, so the
-    // chip's pressed state, the field and the grid can never disagree — the
-    // same reason the reset was routed through the chip in the first place.
+    // field, the live count and the grid can never disagree.
     function resetAll(scroll) {
       if (qbox) qbox.value = "";
       setQuery("");
-      var all = document.querySelector('[data-gc-filter="all"]');
-      if (all && st.filter !== "all") all.click();
       if (scroll) grid.scrollIntoView({ block: "start" });
     }
+    // The ask: reveal, then submit. The game name is the one the visitor
+    // already typed — never re-asked, which is the whole complaint about the
+    // support form this replaced.
+    var askBtn = document.querySelector("[data-gc-ask]");
+    var askForm = document.querySelector("[data-gc-ask-form]");
+    var askDone = document.querySelector("[data-gc-ask-done]");
+    var askMail = document.querySelector("[data-gc-ask-mail]");
+    var askFrom = document.querySelector("[data-gc-ask-from]");
+    var askTo = document.querySelector("[data-gc-ask-to]");
+
+    function resetAsk() {
+      if (askForm) askForm.hidden = true;
+      if (askDone) askDone.hidden = true;
+      if (askBtn) askBtn.hidden = false;
+    }
+    if (askBtn && askForm) {
+      askBtn.addEventListener("click", function () {
+        askBtn.hidden = true;
+        askForm.hidden = false;
+        if (askFrom) askFrom.focus();
+      });
+    }
+    if (askForm) {
+      askForm.addEventListener("submit", function (e) {
+        e.preventDefault();
+        sendDemand("ask", st.raw,
+                   askMail ? askMail.value.trim() : "",
+                   askFrom ? askFrom.value.trim() : "",
+                   askTo ? askTo.value.trim() : "");
+        askForm.hidden = true;
+        if (askDone) askDone.hidden = false;
+        if (askMail) askMail.value = "";
+        if (askFrom) askFrom.value = "";
+        if (askTo) askTo.value = "";
+      });
+    }
+
     each("[data-gc-qclear]", function (b) {
       b.addEventListener("click", function () {
         resetAll(false);
@@ -4211,7 +4299,7 @@
      already fits points at nothing. */
   function initScrollHints() {
     var rails = [].slice.call(document.querySelectorAll(
-      ".ob-bundles-grid, .rvp-chips, .rst-chips, .gc-chips, .gc-svcs-grid, .gp-rv-grid, .gp-dps, .ac-fils"));
+      ".ob-bundles-grid, .rvp-chips, .rst-chips, .gc-pop-grid, .gc-svcs-grid, .gp-rv-grid, .gp-dps, .ac-fils"));
     if (!rails.length) return;
     function sync(el) {
       var over = el.scrollWidth - el.clientWidth;

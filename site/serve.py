@@ -67,6 +67,7 @@ import accounts   # noqa: E402  — header sign-up list (also used by /api)
 import analytics  # noqa: E402  — first-party event ingest (also used by /api)
 import boosters   # noqa: E402  — roster store behind /api/boosters (also used by /api)
 import carts      # noqa: E402  — abandoned-checkout capture behind /api/cart (also used by /api)
+import demand     # noqa: E402  — catalogue demand capture behind /api/demand (also used by /api)
 import guides     # noqa: E402  — free-guides mailing list behind /api/guides (also used by /api)
 import mystery    # noqa: E402  — mystery-discount capture behind /api/bingo (also used by /api)
 import mailer     # noqa: E402  — outbound SMTP seam (support tickets, order mail)
@@ -176,6 +177,18 @@ class Handler(SimpleHTTPRequestHandler):
                 self.end_headers()
                 return
             return self._json(status, payload)
+        if route == "/api/demand":
+            # Public, like /api/collect: it is written from /games, which anyone
+            # can open. Records the name of a game somebody looked for and we do
+            # not sell — free text a stranger typed, so it goes in its OWN store
+            # and never in analytics (see demand.py). Always an empty 204, so it
+            # can never double as a read oracle and a visitor never sees an
+            # error for something they did not ask to do.
+            status, _payload = demand.process(self._read_body(), self.headers.get)
+            self.send_response(status)
+            self.send_header("Content-Length", "0")
+            self.end_headers()
+            return
         if route == "/api/guides":
             # Public, like /api/collect: the free-guides form is on a public page.
             # A separate store from analytics and accounts (see guides.py); holds

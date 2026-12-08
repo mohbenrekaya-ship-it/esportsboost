@@ -861,28 +861,29 @@
       "Prices are per division and shown before you sign in. Placements, net wins, duo and coaching are offered on the ladders that have them — each card says which.":
         "Les prix sont à la division et affichés avant toute connexion. Placements, victoires nettes, duo et coaching sont proposés sur les ladders qui les ont — chaque carte le précise.",
       "of them.": "d’entre eux.",
-      "All games": "Tous les jeux",
-      "Riot games": "Jeux Riot",
-      "Valve games": "Jeux Valve",
-      "With coaching": "Avec coaching",
+      /* the popular shelf. "Popular games" is the shelf's own heading; the
+         subhead below it reuses the "All games" chip label, which is why that
+         key is shared. The sub-line claims a SELECTION rather than a ranking
+         of the world, because nothing measures the order — see POPULAR_SLUGS. */
+      "Popular games": "Jeux populaires",
+      "Our pick of the ladders people play most — the full catalogue is right below.":
+        "Notre sélection des ladders les plus joués — le catalogue complet est juste en dessous.",
       "games.": "jeux.",
-      "Sort": "Trier",
       /* the search field, the empty state and the A–Z dividers — the catalogue
          expansion. The field is the band's primary control now (see
          gc_search()), and the empty state is required rather than optional:
          the chips could never return nothing and a search can. */
+      "The quickest way to find your game": "Le moyen le plus rapide de trouver ton jeu",
+      "Type the name or a short code — lol, cs2, mlbb — or scroll the A–Z board below.":
+        "Tape le nom ou un code court — lol, cs2, mlbb — ou parcours le tableau A–Z ci-dessous.",
       "Find your game": "Trouve ton jeu",
       "Search games": "Rechercher un jeu",
       "Clear search": "Effacer la recherche",
-      "Filter games": "Filtrer les jeux",
-      "Sort games": "Trier les jeux",
       "No game matches": "Aucun jeu ne correspond à",
       "We boost ranked ladders — if your game has one and it is not here, ask and we will look at adding it.":
         "On boost les ladders classés — si ton jeu en a un et qu’il n’est pas là, demande et on regarde pour l’ajouter.",
       "Show all games": "Afficher tous les jeux",
       "Ask for a game": "Demander un jeu",
-      "Featured": "Sélection",
-      "Lowest price": "Prix le plus bas",
       "Show all {}": "Afficher les {}",
       "Which service": "Quel service",
       "Four ways to buy a climb.": "Quatre façons d’acheter une montée.",
@@ -912,8 +913,8 @@
         "Ces neuf-là ont un tableau actif et assez de boosters pour prendre une commande vite. On accepte des demandes ponctuelles sur d’autres jeux via Discord, mais sans page ni prix instantané — si la file ne peut pas la prendre, on le dit plutôt que d’encaisser.",
       "Why is Valorant cheaper than Counter-Strike 2?":
         "Pourquoi Valorant est-il moins cher que Counter-Strike 2 ?",
-      "A division is not the same amount of work in every game. Ladders are different lengths, matches are different lengths, and one rung near the top of a ladder can cost several near the bottom of another. Each title carries its own multiplier, and it is on screen before you sign in: the cheapest single division is $3 on Rocket League and $7 on Counter-Strike 2.":
-        "Une division ne représente pas le même travail dans chaque jeu. Les ladders n’ont pas la même longueur, les parties non plus, et un échelon près du sommet d’un ladder peut en coûter plusieurs en bas d’un autre. Chaque jeu a son propre multiplicateur, affiché avant toute connexion : la division la moins chère est à 3 $ sur Rocket League et à 7 $ sur Counter-Strike 2.",
+      "A division is not the same amount of work in every game. Ladders are different lengths, matches are different lengths, and one rung near the top of a ladder can cost several near the bottom of another. Each title carries its own multiplier, and it is on screen before you sign in: the cheapest single division is $3 on Brawl Stars and $7 on Counter-Strike 2.":
+        "Une division ne représente pas le même travail dans chaque jeu. Les ladders n’ont pas la même longueur, les parties non plus, et un échelon près du sommet d’un ladder peut en coûter plusieurs en bas d’un autre. Chaque jeu a son propre multiplicateur, affiché avant toute connexion : la division la moins chère est à 3 $ sur Brawl Stars et à 7 $ sur Counter-Strike 2.",
       "Does one booster cover several games?": "Un booster couvre-t-il plusieurs jeux ?",
       "No. Everyone on the board plays exactly one title, and their profile carries the peak rank, the win rate, the on-time record and the orders they have delivered on it. Somebody claiming three ladders at once is somebody we did not hire.":
         "Non. Chaque personne du roster joue exactement un jeu, et son profil affiche son peak, son winrate, sa ponctualité et les commandes qu’elle y a livrées. Quelqu’un qui prétend tenir trois ladders à la fois est quelqu’un qu’on n’a pas recruté.",
@@ -2664,26 +2665,24 @@
       "Prices are per division and shown before you sign in. Placements, net wins, duo and coaching are offered on the ladders that have them — each card says which.":
         "Die Preise gelten pro Division und werden angezeigt, bevor du dich anmeldest. Placements, Netto-Siege, Duo und Coaching gibt es auf den Ladders, die sie haben — jede Karte sagt, welche.",
       "of them.": "davon.",
-      "All games": "Alle Spiele",
-      "Riot games": "Riot-Spiele",
-      "Valve games": "Valve-Spiele",
-      "With coaching": "Mit Coaching",
+      /* the popular shelf — see the note on the French block */
+      "Popular games": "Beliebte Spiele",
+      "Our pick of the ladders people play most — the full catalogue is right below.":
+        "Unsere Auswahl der meistgespielten Ladders — der komplette Katalog steht direkt darunter.",
       "games.": "Spielen.",
-      "Sort": "Sortieren",
       /* the search field, the empty state and the A–Z dividers — see the note
          on the French block. */
+      "The quickest way to find your game": "Der schnellste Weg, dein Spiel zu finden",
+      "Type the name or a short code — lol, cs2, mlbb — or scroll the A–Z board below.":
+        "Tippe den Namen oder ein Kürzel — lol, cs2, mlbb — oder scrolle durch das A–Z-Board unten.",
       "Find your game": "Finde dein Spiel",
       "Search games": "Spiele suchen",
       "Clear search": "Suche löschen",
-      "Filter games": "Spiele filtern",
-      "Sort games": "Spiele sortieren",
       "No game matches": "Kein Spiel passt zu",
       "We boost ranked ladders — if your game has one and it is not here, ask and we will look at adding it.":
         "Wir boosten Ranked-Ladders — wenn dein Spiel eine hat und hier fehlt, frag nach und wir sehen uns das an.",
       "Show all games": "Alle Spiele anzeigen",
       "Ask for a game": "Spiel vorschlagen",
-      "Featured": "Empfohlen",
-      "Lowest price": "Niedrigster Preis",
       "Show all {}": "Alle {} anzeigen",
       "Which service": "Welcher Service",
       "Four ways to buy a climb.": "Vier Wege, einen Aufstieg zu kaufen.",
@@ -2713,8 +2712,8 @@
         "Diese neun haben ein aktives Board und genug Booster, um eine Bestellung schnell zu übernehmen. Einzelanfragen zu anderen Titeln nehmen wir über Discord an, aber es gibt dafür keine Seite und keinen Sofortpreis — wenn die Warteschlange sie nicht übernehmen kann, sagen wir das, statt das Geld zu nehmen.",
       "Why is Valorant cheaper than Counter-Strike 2?":
         "Warum ist Valorant günstiger als Counter-Strike 2?",
-      "A division is not the same amount of work in every game. Ladders are different lengths, matches are different lengths, and one rung near the top of a ladder can cost several near the bottom of another. Each title carries its own multiplier, and it is on screen before you sign in: the cheapest single division is $3 on Rocket League and $7 on Counter-Strike 2.":
-        "Eine Division bedeutet nicht in jedem Spiel gleich viel Arbeit. Ladders sind unterschiedlich lang, Matches ebenso, und eine Sprosse nahe der Spitze einer Ladder kann so viel kosten wie mehrere am unteren Ende einer anderen. Jeder Titel hat seinen eigenen Multiplikator, und er steht vor der Anmeldung auf dem Bildschirm: die günstigste einzelne Division kostet 3 $ bei Rocket League und 7 $ bei Counter-Strike 2.",
+      "A division is not the same amount of work in every game. Ladders are different lengths, matches are different lengths, and one rung near the top of a ladder can cost several near the bottom of another. Each title carries its own multiplier, and it is on screen before you sign in: the cheapest single division is $3 on Brawl Stars and $7 on Counter-Strike 2.":
+        "Eine Division bedeutet nicht in jedem Spiel gleich viel Arbeit. Ladders sind unterschiedlich lang, Matches ebenso, und eine Sprosse nahe der Spitze einer Ladder kann so viel kosten wie mehrere am unteren Ende einer anderen. Jeder Titel hat seinen eigenen Multiplikator, und er steht vor der Anmeldung auf dem Bildschirm: die günstigste einzelne Division kostet 3 $ bei Brawl Stars und 7 $ bei Counter-Strike 2.",
       "Does one booster cover several games?": "Deckt ein Booster mehrere Spiele ab?",
       "No. Everyone on the board plays exactly one title, and their profile carries the peak rank, the win rate, the on-time record and the orders they have delivered on it. Somebody claiming three ladders at once is somebody we did not hire.":
         "Nein. Jede Person im Kader spielt genau einen Titel, und ihr Profil zeigt Peak, Winrate, Pünktlichkeit und die dort gelieferten Bestellungen. Wer drei Ladders gleichzeitig für sich beansprucht, ist jemand, den wir nicht eingestellt haben.",

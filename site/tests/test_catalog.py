@@ -87,8 +87,61 @@ def test_the_grid_is_alphabetical_before_any_js_runs():
             want.append(L)
     got = re.findall(r'class="gc-letter" data-gc-letter="([A-Z#])"', grid)
     check(got == want, "one divider per letter, in order (%s)" % "".join(got))
-    check('data-gc-sort="az" aria-pressed="true"' in h,
-          "A–Z is the sort the page ships pressed")
+    # The chips and the sort came off (2026-12-08) and the search field took
+    # the row — so A–Z is no longer "the sort the page ships pressed", it is the
+    # only order the page has, and nothing may offer to leave it.
+    check("data-gc-sort=" not in h, "no sort control ships on the page")
+    check("data-gc-filter=" not in h, "no filter chips ship on the page")
+    check("data-gc-q" in h and 'class="gc-find-k"' in h,
+          "the search field is the band's one control, and says so")
+
+
+def test_the_popular_shelf_leads_the_board():
+    """The shelf is a shortcut INTO the A–Z board, not a second catalogue.
+
+    Three things fail silently if this regresses: a shelf card carrying the
+    grid's own `data-gc-*` contract would be counted and re-sorted by
+    initCatalog() and returned twice by one search; a shelf that outlives a
+    query is a row of ten dead cards over the result that replaced it; and a
+    game promoted here but missing from the grid below would be reachable only
+    from the shelf.
+    """
+    h = catalogue()
+    if h is None:
+        check(False, "dist/games/index.html present (run build.py first)")
+        return
+    check(len(D.POPULAR_SLUGS) == 10, "the shelf is ten games (%d)" % len(D.POPULAR_SLUGS))
+    i_pop, i_grid = h.index("data-gc-pop"), h.index('class="gc-grid"')
+    check(i_pop < i_grid, "the shelf is rendered above the A–Z grid")
+    shelf = h[i_pop:i_grid]
+    # The build rewrites hrefs to extensionless URLs, so the pattern allows both.
+    slugs = re.findall(r'href="/games/([a-z0-9-]+?)(?:\.html)?"\s*\n?\s*data-gc-pop-card', shelf)
+    check(slugs == list(D.POPULAR_SLUGS),
+          "the shelf is in POPULAR_SLUGS order (%s)" % ", ".join(slugs[:3]))
+    # Numbered 01..10, and NOTHING else on the card states a figure: the order
+    # is editorial and a player or order count here would be invented.
+    ranks = re.findall(r'class="gc-pop-rank"[^>]*>(\d+)<', shelf)
+    check(ranks == ["%02d" % (i + 1) for i in range(len(D.POPULAR_SLUGS))],
+          "the tiles carry the shelf's order as 01..%02d" % len(D.POPULAR_SLUGS))
+    # The grid's contract must not appear on a shelf tile — see the docstring.
+    for attr in ("data-gc-card", "data-gc-name", "data-gc-keys", "data-gc-letter"):
+        check(attr not in shelf, "no shelf tile carries %s" % attr)
+    # Every promoted game is still in the board below, so the shelf can be
+    # re-ranked or emptied without taking a game off the catalogue.
+    grid = h[i_grid:h.index("data-gc-empty")]
+    for g in D.popular_games():
+        check(('/games/%s"' % g["slug"]) in grid or
+              ('/games/%s.html"' % g["slug"]) in grid,
+              "%s is in the A–Z board too" % g["slug"])
+    # The price is the same derivation the A–Z card makes, never a second one.
+    for g in D.popular_games():
+        check(build.money(build.from_price(g)) in shelf,
+              "%s's from-price is quoted on the shelf" % g["slug"])
+    check('data-gc-subhead' in h and "All games" in h,
+          "the board below the shelf is labelled")
+    js = open(APP_JS, encoding="utf-8").read()
+    check('each("[data-gc-pop], [data-gc-subhead]", function (el) { el.hidden = !whole; });' in js,
+          "the shelf and the subhead hide themselves once the board is narrowed")
 
 
 def test_the_letter_fold_is_mirrored_in_app_js():
@@ -136,11 +189,17 @@ def test_the_empty_state_is_designed():
     check("data-gc-echo" in h, "it echoes the query back in its own node")
     check(h.count("data-gc-qclear") == 2,
           "both ways out of a dead search are wired (the field's × and the reset)")
-    # The build rewrites internal links to extensionless, so match what ships.
-    empty = h[h.index('class="gc-empty"'):]
-    empty = empty[:empty.index("</div>")]
-    check('href="/support' in empty,
-          "and it offers a real destination for a game we do not sell")
+    # The second way out RECORDS the game rather than linking at the generic
+    # support form, where the visitor had to re-type the name and support.py
+    # stored nothing — so nothing counted it. The query is the signal; the
+    # email is optional on top of it. See demand.py.
+    check("data-gc-ask" in h, "the ask is a control, not a link at a form that stores nothing")
+    check("data-gc-ask-form" in h and "data-gc-ask-mail" in h,
+          "it captures the game, with an optional address")
+    check("data-gc-ask-done" in h,
+          "and both outcomes ride in the DOM, per the whole-text-node rule")
+    check("/support" not in h[h.index('class="gc-empty"'):h.index('class="gc-empty"') + 2000],
+          "the dead-ended support link is gone from the empty state")
 
 
 def test_the_board_says_games_not_titles():
@@ -274,6 +333,7 @@ def test_a_game_with_no_roster_makes_no_claim_about_one():
 
 def main():
     for fn in (test_the_grid_is_alphabetical_before_any_js_runs,
+               test_the_popular_shelf_leads_the_board,
                test_the_original_nine_still_sell_everything_they_always_did,
                test_the_letter_fold_is_mirrored_in_app_js,
                test_every_card_is_searchable,

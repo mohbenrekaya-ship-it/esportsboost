@@ -133,6 +133,20 @@ def build_session(order, base_url, client=None):
     game = order.get("game", "")
     region = order.get("region", "")
     service = order.get("service", "") or "division"
+    # A custom order has no catalogue game, so the NAME the customer typed is
+    # the game for every downstream reader — Stripe's own page, the metadata a
+    # human reads, and the orders store. It is free text and is capped and
+    # stripped here; `quote()` has already clamped the rung count, so the amount
+    # never depends on it.
+    if service == "custom":
+        game = str(order.get("custom_game") or "").strip()[:80] or "Custom order"
+        # Typed into a search box, so it arrives however they typed it —
+        # "escape from tarkov" was printing in lower case on Stripe's page,
+        # which is the last screen between the summary and the card. Only an
+        # ALL-lower-case string is touched: anything carrying a capital was
+        # deliberate and must survive intact ("PUBG", "CS2", "osu!").
+        if game.islower():
+            game = " ".join(w[:1].upper() + w[1:] for w in game.split(" "))
     # A booster the customer named on the roster or a profile page. Resolved
     # against the real roster, never taken as written — the browser POSTs it,
     # and an unrecognised handle must not reach fulfilment as an assignment.
@@ -148,7 +162,14 @@ def build_session(order, base_url, client=None):
     # What Stripe prints on its own page. An account is not a boost and must
     # not be described as one there: it is the one screen between the summary
     # and the card, and it is the last chance to say what is being bought.
-    name = "%s account" % game if service == "account" else "%s boost" % game
+    if service == "account":
+        name = "%s account" % game
+    elif service == "custom":
+        # Named for what it is. Stripe's page is the last thing between the
+        # summary and the card, and "boost" is the honest word for it.
+        name = "%s boost" % game
+    else:
+        name = "%s boost" % game
     # What the customer sees on the Stripe page: the climb (from → to) and the
     # mode (Solo/Duo) from q["summary"], plus the named booster when they chose
     # one. Region, promo and the rest still ride in metadata for fulfilment.
@@ -197,6 +218,13 @@ def build_session(order, base_url, client=None):
         "metadata[mode]": "" if service == "account" else str(order.get("mode") or "")[:20],
         "metadata[region]": region,
         "metadata[booster]": booster,
+        # What a custom order is, in the two facts nothing else records: how
+        # many rungs the customer said the climb spans — which IS the price
+        # input — and that this ladder is not one the site carries, so whoever
+        # picks the order up knows to source a booster rather than look for one
+        # on the board.
+        "metadata[rungs]": str(q.get("rungs") or "") if service == "custom" else "",
+        "metadata[custom]": "1" if service == "custom" else "",
         "metadata[hours]": (order.get("hours") or "")[:490],
         "metadata[notes]": (order.get("notes") or "")[:490],
         # The options the buyer actually ticked, as ids. Fulfilment could infer
@@ -211,7 +239,7 @@ def build_session(order, base_url, client=None):
         # which is how a booking or an account reached the board listing a paid
         # option that never moved a cent. The rule this file already states from
         # the other side: the row must name what was charged, no more than that.
-        "metadata[addons]": "" if service in ("coaching", "account") else ",".join(
+        "metadata[addons]": "" if service in ("coaching", "account", "custom") else ",".join(
             a for a in (order.get("addons") or [])
             # Filtered by queue with the same call quote() makes, so the
             # metadata can never name the other queue's option — fulfilment

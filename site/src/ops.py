@@ -32,6 +32,7 @@ import accounts
 import analytics
 import applications
 import boosters
+import demand
 import carts
 import guides
 import insights
@@ -279,6 +280,13 @@ def process_ops(raw):
         # only here. Unlike Accounts it holds no PII, but it is fetched on demand
         # the same way rather than bundled into every dashboard refresh.
         return 200, {"boosters": boosters.summary()}
+
+    if action == "demand":
+        # What visitors searched for and we do not sell. Its own store (free
+        # text a stranger typed never goes in analytics — see demand.py), so
+        # like the other PII-adjacent tabs it is fetched on demand rather than
+        # bundled into every dashboard refresh.
+        return 200, {"demand": demand.summary()}
 
     if action == "apps":
         # Booster applications. Its own store again, and it holds PII — an

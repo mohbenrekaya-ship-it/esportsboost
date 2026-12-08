@@ -8222,70 +8222,56 @@ body.gc-page { background: #0b0a09; }
   background: rgba(255, 90, 31, .09); border: 1px solid rgba(255, 90, 31, .24);
 }
 
-/* ── the toolbar: capability chips + sort ───────────────────────────────── */
+/* ── the toolbar: one control ──────────────────────────────────
+   The publisher chips and the three-option sort that used to share this row
+   are gone (see gc_toolbar()): they answered browsing questions on a page
+   nobody browses. What is left is the field, so the row is a column — kicker,
+   field, hint + live count — rather than a space-between flex. */
 .gc-tools {
-  display: flex; align-items: center; justify-content: space-between; gap: 24px;
-  margin-top: 30px; padding-bottom: 18px; border-bottom: 1px solid var(--g-line-3);
+  margin-top: 30px; padding-bottom: 22px; border-bottom: 1px solid var(--g-line-3);
 }
-.gc-chips { display: flex; flex-wrap: wrap; gap: 6px; min-width: 0; }
-.gc-chip {
-  display: flex; align-items: center; gap: 8px; height: 38px; padding: 0 13px;
-  border-radius: 9px; cursor: pointer; font: 600 12.5px/1 var(--body);
-  background: rgba(255, 255, 255, .03); border: 1px solid var(--g-line-4);
-  color: #a9a29b; white-space: nowrap;
-  transition: border-color .16s ease, color .16s ease, background .16s ease;
+.gc-find { display: flex; flex-direction: column; align-items: flex-start; gap: 11px; }
+.gc-find-k {
+  display: flex; align-items: center; gap: 8px;
+  font: 600 10.5px/1 var(--body); letter-spacing: .14em; text-transform: uppercase;
+  color: var(--g-tint);
 }
-.gc-chip:hover { color: var(--g-text); border-color: var(--g-line-6); }
-.gc-chip.is-on {
-  background: linear-gradient(180deg, rgba(255, 176, 58, .20), rgba(255, 90, 31, .08));
-  border-color: rgba(255, 90, 31, .5); color: var(--g-text);
+.gc-find-i { flex: none; color: var(--g-tint); }
+.gc-find-h {
+  margin: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 3px 14px;
+  font-size: 13px; line-height: 1.5; color: var(--g-muted); max-width: 60ch;
 }
-.gc-chip-n { font: 600 10px/1 var(--body); letter-spacing: .06em; color: var(--g-faint-2); }
-.gc-chip.is-on .gc-chip-n { color: var(--g-tint); }
-.gc-sortwrap { display: flex; align-items: center; gap: 11px; flex: none; }
-.gc-sort-l {
-  font: 600 10px/1 var(--body); letter-spacing: .13em; text-transform: uppercase;
-  color: var(--g-muted);
-}
-.gc-seg {
-  display: flex; gap: 3px; padding: 3px; border-radius: 9px;
-  background: rgba(255, 255, 255, .03); border: 1px solid var(--g-line-4);
-}
-.gc-seg-o {
-  height: 32px; padding: 0 12px; border: 0; border-radius: 7px; cursor: pointer;
-  font: 600 12px/1 var(--body); white-space: nowrap; background: transparent; color: #a9a29b;
-}
-.gc-seg-o:hover { color: var(--g-text); }
-.gc-seg-o.is-on { background: var(--ember-grad); color: var(--ink); }
-.gc-sortsel { display: none; }                 /* the phone's control — see 760 */
-.gc-count { font-size: 13px; color: var(--g-muted); }
+.gc-count { font-size: 13px; color: var(--g-muted); white-space: nowrap; }
 .gc-count b { font-weight: 600; color: var(--g-body-2); }
-.gc-count-sm { display: none; }
 
-/* ── find your game ─────────────────────────────────────────────────────────
-   The primary control on this band, and it takes the row ABOVE the chips
-   rather than a slot inside it. The chips answer "whose games do you sell?";
-   at eighty ladders the only question this page is actually asked is "do you
-   sell mine?", and that one deserves the first control and the first row.
+/* ── find your game ───────────────────────────────────────
+   THE control on this band, and sized as one: 56px against the 44 it had while
+   it shared the row with the chips, and a resting ember edge rather than the
+   neutral hairline every other field on the site carries — it is not one input
+   among several here, it is the way in.
 
-   `flex: 1 1 100%` + `order: -1` is what puts it on its own line inside the
-   existing `.gc-tools` flex row without re-authoring that row — `.gc-chips`
-   and `.gc-sortwrap` keep the line below it and their own space-between.
-   Capped at 420px: a field as wide as the band reads as a page, not an input. */
+   Capped at 560px: a field as wide as a 1200px band reads as a page banner
+   rather than something you type into, and the hint under it sets the same
+   measure. The 16px type is the MOBILE PASS threshold (iOS zooms a focused
+   control under it and does not zoom back), so it is the floor, not a size. */
 .gc-search {
-  position: relative; display: flex; align-items: center; gap: 9px;
-  flex: 1 1 100%; order: -1; max-width: 420px; margin-right: auto;
-  height: 44px; padding: 0 12px; border-radius: 10px;
-  background: rgba(255, 255, 255, .035); border: 1px solid var(--g-line-5);
-  transition: border-color .16s ease, background .16s ease;
+  position: relative; display: flex; align-items: center; gap: 11px;
+  width: 100%; max-width: 560px;
+  height: 56px; padding: 0 14px; border-radius: 12px;
+  background: rgba(255, 255, 255, .045);
+  border: 1px solid rgba(255, 90, 31, .30);
+  box-shadow: 0 0 0 4px rgba(255, 90, 31, .05), 0 10px 26px rgba(0, 0, 0, .28);
+  transition: border-color .16s ease, background .16s ease, box-shadow .16s ease;
 }
+.gc-search:hover { border-color: rgba(255, 90, 31, .45); }
 .gc-search:focus-within {
-  border-color: rgba(255, 90, 31, .55); background: rgba(255, 255, 255, .055);
+  border-color: rgba(255, 90, 31, .72); background: rgba(255, 255, 255, .065);
+  box-shadow: 0 0 0 4px rgba(255, 90, 31, .12), 0 10px 26px rgba(0, 0, 0, .28);
 }
-.gc-search-i { color: var(--g-muted); flex: none; }
+.gc-search-i { color: var(--g-tint); flex: none; }
 .gc-q {
   flex: 1; min-width: 0; height: 100%; border: 0; background: none; outline: none;
-  font: 500 14px/1 var(--body); color: var(--g-text);
+  font: 500 16px/1 var(--body); color: var(--g-text);
   -webkit-appearance: none; appearance: none;
 }
 .gc-q::placeholder { color: var(--g-faint-2); }
@@ -8296,7 +8282,7 @@ body.gc-page { background: #0b0a09; }
 .gc-q::-webkit-search-decoration { -webkit-appearance: none; display: none; }
 .gc-qx {
   display: flex; align-items: center; justify-content: center; flex: none;
-  width: 24px; height: 24px; padding: 0; border-radius: 999px; cursor: pointer;
+  width: 28px; height: 28px; padding: 0; border-radius: 999px; cursor: pointer;
   border: 1px solid var(--g-line-5); background: rgba(255, 255, 255, .04);
   color: var(--g-muted);
 }
@@ -8340,7 +8326,104 @@ body.gc-page { background: #0b0a09; }
 }
 .gc-empty-x:hover, .gc-empty-a:hover { color: var(--g-text); border-color: rgba(255, 90, 31, .5); }
 
+/* The ask — revealed by .gc-empty-a, not shipped open. It is the one place on
+   this page where asking for something is justified: the visitor has already
+   been failed, so the trade (we count it / we tell you) is fair. Everywhere
+   else the grid's job is routing, and a prompt in front of 41 games we DO sell
+   taxes the majority to learn about the minority. */
+.gc-ask { display: flex; flex-direction: column; align-items: center; gap: 8px; margin-top: 4px; width: 100%; }
+.gc-ask-l { font-size: 12.5px; line-height: 1.5; color: var(--g-muted); }
+.gc-ask-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: center; }
+.gc-ask-in {
+  height: 40px; width: min(280px, 72vw); padding: 0 13px; border-radius: 9px;
+  border: 1px solid var(--g-line-6); background: rgba(0, 0, 0, .25);
+  color: var(--g-text); font: 400 14px/1 var(--body);
+}
+.gc-ask-in::placeholder { color: var(--g-muted); }
+.gc-ask-in:focus-visible { outline: 2px solid rgba(255, 90, 31, .65); outline-offset: 1px; }
+.gc-ask-go {
+  display: inline-flex; align-items: center; height: 40px; padding: 0 17px; border: 0;
+  border-radius: 9px; cursor: pointer; background: var(--ember-grad, #ff5a1f); color: #120a06;
+  font: 700 11px/1 var(--body); letter-spacing: .13em; text-transform: uppercase;
+}
+.gc-ask-go[disabled] { opacity: .55; cursor: default; }
+.gc-ask-rank { width: min(170px, 42vw); }
+.gc-ask-arrow { color: var(--g-muted); flex: none; }
+.gc-ask-n { margin: 0; max-width: 48ch; font-size: 12px; line-height: 1.5; color: var(--g-muted); }
+.gc-ask-ok {
+  display: inline-flex; align-items: center; gap: 8px; margin: 4px 0 0;
+  max-width: 44ch; font-size: 13px; line-height: 1.55; color: var(--l-good, #46d07f);
+}
+
 /* ── the grid ───────────────────────────────────────────────────────────── */
+/* ── the popular shelf + the "All games" subhead ─────────────────────────
+   The catalogue below is A–Z, which is the right order for somebody who
+   arrives knowing their game and the wrong one for everybody else. This shelf
+   is the shortcut, and it is drawn as a SHELF rather than as a second board:
+   a smaller tile, a shorter art zone and the shelf's own numeral, so ten cards
+   read as a recommendation and not as a duplicate of the grid they link into.
+   Both blocks hide themselves the moment a filter or a query is on — see
+   initCatalog(); they carry a `display`, which is what `.gc [hidden]` is for. */
+.gc-pop { margin-top: 30px; }
+.gc-pop-head { display: flex; align-items: baseline; gap: 16px; flex-wrap: wrap; }
+.gc-pop-h, .gc-sub-h {
+  margin: 0; font-family: var(--display); font-size: 23px; line-height: 1.1;
+  letter-spacing: -.022em; font-weight: 600; text-transform: none; color: var(--g-text);
+}
+.gc-pop-n { margin: 0; font-size: 13px; line-height: 1.5; color: var(--g-muted); }
+.gc-pop-grid {
+  display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px;
+  margin-top: 15px;
+}
+.gc-pop-card {
+  display: flex; flex-direction: column; overflow: hidden; border-radius: 12px;
+  background: var(--g-card); border: 1px solid var(--g-line-4); color: inherit;
+  text-decoration: none; min-width: 0;
+  transition: border-color .18s ease, transform .18s ease;
+}
+.gc-pop-card:hover { border-color: hsl(var(--h) 62% 62% / .5); transform: translateY(-2px); }
+.gc-pop-art {
+  position: relative; display: block; height: 68px; flex: none; overflow: hidden;
+  background: radial-gradient(240px 110px at 50% 34%, hsl(var(--h) 62% 62% / .22), transparent 72%);
+}
+.gc-pop-art img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.gc-pop-veil {
+  position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(180deg, transparent 34%, rgba(19, 17, 16, .96));
+}
+/* The numeral is the shelf's order. It sits ON the art rather than in a pill:
+   a second badge shape here would read as the grid's "Most ordered" claim,
+   which is a different claim and is said once, on the card below. */
+.gc-pop-rank {
+  position: absolute; top: 7px; left: 10px; font-family: var(--display);
+  font-size: 13px; font-weight: 700; line-height: 1; letter-spacing: .01em;
+  color: var(--g-tint); text-shadow: 0 1px 7px rgba(0, 0, 0, .7);
+}
+.gc-pop-body {
+  display: flex; flex-direction: column; gap: 9px; padding: 10px 12px 12px;
+  flex: 1; min-width: 0;
+}
+.gc-pop-name {
+  font-size: 14px; font-weight: 600; letter-spacing: -.012em; line-height: 1.2;
+  color: var(--g-text); min-width: 0;
+}
+.gc-pop-foot {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  margin-top: auto;
+}
+.gc-pop-price { display: flex; align-items: baseline; gap: 6px; min-width: 0; }
+.gc-pop-fig {
+  font-family: var(--display); font-size: 16px; font-weight: 600; line-height: 1;
+  letter-spacing: -.022em; color: var(--g-text);
+}
+.gc-pop-arrow { display: flex; flex: none; color: var(--g-muted); }
+.gc-pop-card:hover .gc-pop-arrow { color: var(--g-tint); }
+/* The toolbar keeps its own 30px top margin under this, including the phone's
+   20px — restating it from a compound selector here would out-specify that
+   media block whatever its source order (the appended-media-query rule). */
+.gc-sub { display: flex; align-items: center; gap: 14px; margin-top: 38px; }
+.gc-sub-r { flex: 1; height: 1px; background: var(--g-line-3); }
+
 .gc-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 20px; }
 .gc-card {
   display: flex; flex-direction: column; overflow: hidden; border-radius: 14px;
@@ -8478,6 +8561,7 @@ body.gc-page { background: #0b0a09; }
   .gc-h2 { font-size: 36px; }
   .gc-h2-sm { font-size: 32px; }
   .gc-how-grid { grid-template-columns: minmax(0, 1fr) 400px; gap: 40px; }
+  .gc-pop-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .gc-svcs-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .gc-faq-grid { grid-template-columns: 300px minmax(0, 1fr); gap: 40px; }
 }
@@ -8486,6 +8570,7 @@ body.gc-page { background: #0b0a09; }
   .gc-head { flex-direction: column; align-items: flex-start; gap: 16px; }
   .gc-head-p { max-width: 60ch; padding-bottom: 0; }
   .gc-h1 { font-size: 44px; max-width: none; }
+  .gc-pop-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .gc-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .gc-how-grid, .gc-faq-grid { grid-template-columns: minmax(0, 1fr); gap: 30px; }
   .gc-steps { max-width: none; }
@@ -8499,34 +8584,13 @@ body.gc-page { background: #0b0a09; }
   .gc-head { gap: 13px; }
   .gc-head-p { font-size: 14px; }
 
-  /* The toolbar splits: the chips become a swipe rail bleeding to both edges
-     (initScrollHints() draws the fade only when it actually overflows), and the
-     count moves up beside a native select. */
-  .gc-tools { flex-direction: column; align-items: stretch; gap: 14px; margin-top: 20px; }
-  .gc-chips {
-    flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none;
-    margin-inline: calc(var(--gutter) * -1); padding-inline: var(--gutter);
-  }
-  .gc-chips::-webkit-scrollbar { display: none; }
-  .gc-chip { height: 40px; }
-  .gc-sortwrap { justify-content: space-between; gap: 12px; }
-  .gc-sort-l, .gc-seg { display: none; }
-  .gc-count-sm { display: inline; font-size: 12.5px; }
-  .gc-sortsel {
-    position: relative; display: flex; align-items: center; gap: 8px; height: 40px;
-    padding: 0 11px; border-radius: 9px; background: rgba(255, 255, 255, .03);
-    border: 1px solid var(--g-line-4);
-  }
-  .gc-sortsel-i, .gc-sortsel .ob-caret { color: var(--g-muted); flex: none; }
-  .gc-sortsel-t { font: 600 12.5px/1 var(--body); color: #e7e2dd; white-space: nowrap; }
-  /* 16px, or mobile Safari zooms the viewport on focus and never zooms back —
-     the threshold the MOBILE PASS block enforces on every other control. */
-  .gc-sortsel-s {
-    position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0;
-    border: 0; outline: none; font-size: 16px; cursor: pointer;
-  }
-
-  .gc-search { max-width: none; height: 46px; }
+  /* The field is the band's one control, so on the phone it takes the width
+     it is given rather than a capped measure, and drops to 52px — it stays the
+     tallest thing in the band without eating a card off the first screen. */
+  .gc-tools { margin-top: 20px; padding-bottom: 18px; }
+  .gc-find { gap: 10px; }
+  .gc-search { max-width: none; height: 52px; }
+  .gc-find-h { font-size: 12.5px; gap: 3px 10px; }
   .gc-letter { margin: 12px 0 0; }
   .gc-empty { padding: 30px 16px; }
   .gc-empty-x, .gc-empty-a { width: 100%; justify-content: center; height: 44px; }
@@ -8549,6 +8613,21 @@ body.gc-page { background: #0b0a09; }
     text-decoration: none;
   }
   .gc-reset-i { display: inline-flex; }
+
+  /* Ten tiles stacked two-up is five rows of shelf before the visitor reaches
+     the search field, which is the control this page is actually asked for. So
+     the shelf becomes the same snap rail the service and trust cards use, and
+     initScrollHints() draws the edge fade only where it really overflows. */
+  .gc-pop { margin-top: 22px; }
+  .gc-pop-h, .gc-sub-h { font-size: 20px; }
+  .gc-pop-grid {
+    display: flex; gap: 8px; overflow-x: auto; scroll-snap-type: x mandatory;
+    scrollbar-width: none; margin-inline: calc(var(--gutter) * -1); padding-inline: var(--gutter);
+  }
+  .gc-pop-grid::-webkit-scrollbar { display: none; }
+  .gc-pop-card { width: 158px; flex: none; scroll-snap-align: start; }
+  .gc-pop-art { height: 62px; }
+  .gc-sub { margin-top: 28px; }
 
   /* Service cards are read once, in order — a rail, not a stack. */
   .gc-svcs-grid {
@@ -8588,7 +8667,7 @@ body.gc-page { background: #0b0a09; }
   body.gc-page { padding-bottom: calc(86px + env(safe-area-inset-bottom)); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .gc-card, .gc-chip, .gc-dot { transition: none; }
+  .gc-card, .gc-search, .gc-dot { transition: none; }
   .gc-card:hover { transform: none; }
 }
 
@@ -9658,7 +9737,7 @@ html.myd-open .mobile-bar { display: none; }
   .sp-input, .sp-textarea,
   .tk-in, .tk-in-code,
   .gd-email, .gd-email-2,
-  .gc-q,
+  .gc-q, .gc-ask-in,
   .myd-input,
   .input, textarea.input, select.input {
     font-size: 16px;
@@ -9911,3 +9990,150 @@ html[data-ob-view="pick"] body.has-bar-coach { padding-bottom: 0; }
 @media (max-width: 380px) {
   .rc-rank { white-space: normal; overflow: visible; text-overflow: clip; line-height: 1.35; }
 }
+
+/* ══════════════════════════════════════════════════════════════════════════
+   /custom.html — the any-game landing page (paid traffic)
+   Scoped on .cu, and it rides on .hero-a's tokens rather than redeclaring the
+   palette, the same way the home hero and the closing band do. Bounded by
+   max-width below, so nothing here can reach another layout.
+   ══════════════════════════════════════════════════════════════════════════ */
+.cu { padding: 54px 0 46px; }
+.cu-wrap { display: flex; flex-direction: column; align-items: center; text-align: center; }
+.cu-kicker {
+  margin: 0 0 12px; font: 700 10.5px/1 var(--body); letter-spacing: .2em;
+  text-transform: uppercase; color: var(--h-dim, #9b8f86);
+}
+.cu-h1 {
+  margin: 0; max-width: 20ch; font: 700 clamp(30px, 5.4vw, 46px)/1.08 var(--display);
+  letter-spacing: -.02em; color: var(--h-text, #f6f1ea);
+}
+.cu-h1 em { font-style: normal; color: var(--ember, #ff5a1f); }
+.cu-lede {
+  margin: 14px 0 0; max-width: 54ch; font-size: 15px; line-height: 1.6;
+  color: var(--h-body, #b9ada3);
+}
+.cu-lede b { color: var(--h-text, #f6f1ea); font-weight: 700; }
+
+.cu-box {
+  width: min(620px, 100%); margin: 26px 0 22px; padding: 22px; border-radius: 14px;
+  border: 1px solid var(--hairline-2, rgba(255,255,255,.1));
+  background: rgba(0, 0, 0, .28); text-align: left;
+}
+.cu-lab { display: block; margin-bottom: 9px; font-size: 12.5px; color: var(--h-dim, #9b8f86); }
+.cu-field { position: relative; display: block; }
+.cu-field-i {
+  position: absolute; left: 13px; top: 50%; transform: translateY(-50%);
+  color: var(--h-dim, #9b8f86); pointer-events: none;
+}
+.cu-in {
+  width: 100%; height: 50px; padding: 0 14px 0 40px; border-radius: 10px;
+  border: 1px solid var(--hairline-2, rgba(255,255,255,.12));
+  background: rgba(0, 0, 0, .35); color: var(--h-text, #f6f1ea);
+  font: 400 16px/1 var(--body);
+}
+.cu-in::placeholder { color: var(--h-dim, #9b8f86); }
+.cu-in:focus-visible { outline: 2px solid var(--ember, #ff5a1f); outline-offset: 1px; }
+.cu-in-sm { height: 44px; padding-left: 14px; font-size: 15px; flex: 1 1 150px; min-width: 0; }
+
+.cu-out { margin-top: 14px; }
+.cu-hit {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 14px 16px; border-radius: 10px; text-decoration: none;
+  border: 1px solid rgba(255, 90, 31, .45); background: rgba(255, 90, 31, .08);
+  color: var(--h-text, #f6f1ea); font-size: 14.5px; line-height: 1.45;
+}
+.cu-hit b { font-weight: 700; }
+.cu-hit:hover { border-color: var(--ember, #ff5a1f); background: rgba(255, 90, 31, .14); }
+
+.cu-ask { display: flex; flex-direction: column; gap: 10px; }
+.cu-ask-h { margin: 0; font-size: 14px; line-height: 1.5; color: var(--h-body, #b9ada3); }
+.cu-ask-h b { color: var(--h-text, #f6f1ea); font-weight: 700; }
+.cu-row { display: flex; align-items: center; gap: 9px; flex-wrap: wrap; }
+.cu-arrow { color: var(--h-dim, #9b8f86); flex: none; }
+.cu-go {
+  height: 44px; padding: 0 20px; border: 0; border-radius: 10px; cursor: pointer;
+  background: var(--ember-grad, #ff5a1f); color: #120a06;
+  font: 700 11px/1 var(--body); letter-spacing: .13em; text-transform: uppercase;
+}
+.cu-note { margin: 0; font-size: 12px; line-height: 1.55; color: var(--h-dim, #9b8f86); }
+.cu-done {
+  display: flex; align-items: flex-start; gap: 9px; margin: 0;
+  font-size: 14px; line-height: 1.5; color: var(--l-good, #46d07f);
+}
+
+.cu-how { padding: 46px 0 56px; border-top: 1px solid var(--hairline, rgba(255,255,255,.07)); }
+.cu-how-h { margin: 0 0 22px; font: 700 23px/1.2 var(--display); color: var(--text); }
+.cu-steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin: 0; padding: 0; list-style: none; }
+.cu-step-c { padding: 18px; border-radius: 12px; border: 1px solid var(--hairline, rgba(255,255,255,.07)); background: var(--panel, rgba(255,255,255,.02)); }
+.cu-step-i { display: inline-flex; margin-bottom: 10px; color: var(--ember, #ff5a1f); }
+.cu-step-t { margin: 0 0 6px; font: 600 15px/1.3 var(--body); color: var(--text); }
+.cu-step-b { margin: 0; font-size: 13.5px; line-height: 1.6; color: var(--text-4, #9b8f86); }
+
+@media (max-width: 860px) {
+  .cu-steps { grid-template-columns: 1fr; }
+}
+@media (max-width: 760px) {
+  .cu { padding: 36px 0 32px; }
+  .cu-box { padding: 17px; }
+  .cu-go { width: 100%; }
+}
+.cu-steps-pick { display: flex; flex-direction: column; gap: 8px; }
+.cu-steps-l { font-size: 12.5px; color: var(--h-dim, #9b8f86); }
+.cu-steps-row { display: flex; gap: 7px; flex-wrap: wrap; }
+.cu-chip {
+  height: 38px; padding: 0 14px; border-radius: 9px; cursor: pointer;
+  border: 1px solid var(--hairline-2, rgba(255,255,255,.12)); background: transparent;
+  color: var(--h-body, #b9ada3); font: 600 13px/1 var(--body);
+}
+.cu-chip[aria-pressed="true"] {
+  border-color: var(--ember, #ff5a1f); background: rgba(255, 90, 31, .12);
+  color: var(--h-text, #f6f1ea);
+}
+.cu-price {
+  display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap;
+  padding: 13px 15px; border-radius: 10px;
+  border: 1px solid rgba(255, 90, 31, .35); background: rgba(255, 90, 31, .07);
+}
+.cu-price-l { font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: var(--h-dim, #9b8f86); }
+.cu-price-n { font: 700 28px/1 var(--display); color: var(--h-text, #f6f1ea); }
+.cu-price-e { font-size: 12.5px; color: var(--h-dim, #9b8f86); }
+.cu-price-e b { color: var(--h-body, #b9ada3); font-weight: 600; }
+.cu-guess {
+  display: flex; align-items: center; gap: 7px; flex-wrap: wrap; margin: 0;
+  padding: 13px 15px; border-radius: 10px;
+  border: 1px solid var(--hairline-2, rgba(255,255,255,.12));
+  background: rgba(255, 255, 255, .03);
+  font-size: 14.5px; color: var(--h-body, #b9ada3);
+}
+.cu-guess-y {
+  border: 0; background: none; cursor: pointer; padding: 0;
+  color: var(--ember, #ff5a1f); font: 700 14.5px/1 var(--body); text-decoration: underline;
+}
+.cu-guess-n {
+  margin-left: auto; border: 0; background: none; cursor: pointer; padding: 0;
+  color: var(--h-dim, #9b8f86); font: 400 12.5px/1 var(--body); text-decoration: underline;
+}
+.cu-guess-n:hover { color: var(--h-body, #b9ada3); }
+
+/* The conversation. Every step ships visible; initChat() reveals one at a
+   time, so with scripting off this is a plain form and still works. */
+.cu-step { display: flex; flex-direction: column; gap: 11px; }
+.cu-step[hidden] { display: none; }
+.cu-log { margin: 0 0 14px; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; }
+.cu-log:empty { display: none; }
+.cu-said {
+  align-self: flex-end; max-width: 80%; padding: 8px 13px; border-radius: 13px 13px 3px 13px;
+  background: rgba(255, 90, 31, .14); border: 1px solid rgba(255, 90, 31, .3);
+  color: var(--h-text, #f6f1ea); font-size: 13.5px; line-height: 1.4;
+}
+.cu-bot { margin: 0; font-size: 15px; line-height: 1.5; color: var(--h-text, #f6f1ea); }
+.cu-chips { display: flex; gap: 7px; flex-wrap: wrap; }
+.cu-next { align-self: flex-start; }
+.cu-restart {
+  align-self: flex-start; margin-top: 4px; border: 0; background: none; padding: 0;
+  cursor: pointer; color: var(--h-dim, #9b8f86); font: 400 12.5px/1 var(--body);
+  text-decoration: underline;
+}
+.cu-restart:hover { color: var(--h-body, #b9ada3); }
+.cu-err { margin: 0; font-size: 13.5px; line-height: 1.5; color: var(--g-caution, #c9955f); }
+.cu-go[disabled] { opacity: .55; cursor: default; }

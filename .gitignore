@@ -47,6 +47,9 @@ guides.ndjson
 # a real discount server-side — so it is the most sensitive of these five, not
 # the least. Production writes to Upstash. Never committed.
 site/carts.ndjson
+# Catalogue demand — free text a stranger typed into the search box.
+demand.ndjson
+site/demand.ndjson
 # Booster applications — contact handles and free text a stranger typed.
 applications.ndjson
 site/applications.ndjson

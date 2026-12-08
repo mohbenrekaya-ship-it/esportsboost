@@ -226,31 +226,68 @@ GAMES = [
     dict(
         name="League of Legends", slug="league-of-legends", short="LoL", tab="League", factor=1.0, hue=262,
         picks="Champions & roles",
+        # source: support.riotgames.com ranked-tiers-divisions-and-queues +
+        #   wiki.leagueoflegends.com Rank_(League_of_Legends): TEN tiers, Iron→Diamond
+        #   with four divisions each and Master / Grandmaster / Challenger as one
+        #   consolidated LP leaderboard — 31 rungs from Iron IV to Challenger.
+        # ⚠ The ladder stopped at MASTER until 2026-12-08, which cut the two ranks every
+        #   competitor headlines ("boost to Challenger") off the product entirely.
         ladder=subdivide(["Iron", "Bronze", "Silver", "Gold", "Platinum", "Emerald",
-                          "Diamond", "Master"],
+                          "Diamond", "Master", "Grandmaster", "Challenger"],
                          ["IV", "III", "II", "I"],
-                         apex=("Master",)),
+                         apex=("Master", "Grandmaster", "Challenger")),
+        # ⚠ GRANDMASTER AND CHALLENGER ARE WHOLE-TIER SPANS, NOT DIVISIONS, and they are
+        #   priced off the market rather than off this table's own ramp (set 2026-12-08).
+        #   Every other row here is one division of LP; these two are the entire climb
+        #   from one apex cutoff to the next, which is weeks of play, and continuing the
+        #   ramp would have charged a fifth of what the work costs anywhere.
+        #
+        #   What the market quotes for exactly these two orders: eloascend.com NA solo
+        #   lists Master → Grandmaster at $667.99 (3–5 weeks) and Grandmaster →
+        #   Challenger at $1,226.99 (4–8 weeks); an older EpicNPC listing quotes Master →
+        #   Grandmaster at $570. Those are the top end of a market whose spread on one
+        #   Diamond division is $34–$125 across sellers, and this table sits mid-market
+        #   for a single rung (Master at $46.33 against eloboostpremium's $35 per 100-LP
+        #   division and rankforge's €113 for Master's first 100 LP). So both figures are
+        #   set at ~60% of the top-end quote, which is where the rest of the table sits.
+        #
+        #   ⚠ THESE ARE STILL A BUSINESS CALL, not an arithmetic one, and unlike the rest
+        #   of the table they buy a cutoff rather than a rank: Challenger is the region's
+        #   top ~200 and it moves daily, so `note` says those orders are re-quoted before
+        #   payment and the advertised figure is the floor, never the contract.
         prices={"Iron": 4.63, "Bronze": 6.18, "Silver": 6.95, "Gold": 9.27,
-                "Platinum": 14.67, "Emerald": 23.17, "Diamond": 37.07, "Master": 46.33},
+                "Platinum": 14.67, "Emerald": 23.17, "Diamond": 37.07, "Master": 46.33,
+                "Grandmaster": 399.00, "Challenger": 749.00},
         # Per-tier price of one net win (flat within a tier), keyed on the rank
         # the player is currently at. Present → the wins service prices off this
         # table instead of the shared per/climb formula, the same way `prices`
         # overrides the division formula. Mirrored in app.js as winPrices.
+        # ⚠ A missing tier here prices that rank's win at ZERO, so every tier on the
+        # ladder must appear. Grandmaster and Challenger are NOT the whole-tier spans the
+        # division table carries — a net win is a net win at any rank — so they are set
+        # from the one market source that prices all three apex ranks per win on the same
+        # sheet: Master $15, Grandmaster $20, Challenger $25, i.e. 1 : 1.33 : 1.67. That
+        # ratio is applied to this table's own Master figure rather than the seller's, so
+        # the shape is the market's and the price level stays ours.
         win_prices={"Iron": 2.32, "Bronze": 2.32, "Silver": 3.09, "Gold": 3.86,
-                    "Platinum": 6.18, "Emerald": 10.04, "Diamond": 15.44, "Master": 30.89},
+                    "Platinum": 6.18, "Emerald": 10.04, "Diamond": 15.44, "Master": 30.89,
+                    "Grandmaster": 41.08, "Challenger": 51.59},
         # Per-tier price of one placement game, same shape as win_prices. Unranked
         # has no rank to read, so it prices at the ladder floor (Iron → 3).
         placement_prices={"Iron": 2.32, "Bronze": 2.32, "Silver": 3.09, "Gold": 3.86,
-                          "Platinum": 6.18, "Emerald": 10.04, "Diamond": 15.44, "Master": 30.89},
+                          "Platinum": 6.18, "Emerald": 10.04, "Diamond": 15.44, "Master": 30.89,
+                          "Grandmaster": 41.08, "Challenger": 51.59},
         services="Elo boost · placements · net wins · duo · coaching",
         regions=["North America", "Europe West", "EU Nordic & East", "Oceania"],
         blurb="Solo/duo and flex, across NA and EU. Your booster plays your account inside your "
               "normal hours with a regional VPN, or queues beside you in duo and never "
               "touches the login at all.",
-        meta="LoL elo boost from Iron to Master. Live price before you sign in, "
+        meta="LoL elo boost from Iron to Challenger. Live price before you sign in, "
              "verified boosters, pro-rated refunds. Solo or duo, every region.",
-        note="Every division from Iron IV to Diamond I is on the ladder; Master is "
-             "LP-based and priced as a single step above Diamond I.",
+        note="Every division from Iron IV to Diamond I is on the ladder. Master, "
+             "Grandmaster and Challenger share one LP leaderboard rather than "
+             "divisions, and their cutoffs move daily — those orders are re-quoted "
+             "before you pay.",
     ),
     dict(
         name="Valorant", slug="valorant", short="VAL", factor=1.15, hue=352,
@@ -260,17 +297,48 @@ GAMES = [
         # Valorant order never says "LP" or "Ranked solo". LoL and the rest
         # default to LP / Ranked solo.
         rank_unit="RR", queue_name="Competitive",
+        # source: pcgamer.com all-valorant-ranks-list + dotesports + esports.gg, all
+        #   current: NINE named ranks, Iron→Immortal with THREE divisions each and
+        #   Radiant alone on top — 25 rungs from Iron 1 to Radiant.
+        # ⚠ Immortal was carried as a single apex rung and Radiant was absent until
+        #   2026-12-08. Immortal 1 → Immortal 3 is real, orderable work, and Radiant is
+        #   the rank the whole Valorant boosting market advertises.
         ladder=subdivide(["Iron", "Bronze", "Silver", "Gold", "Platinum", "Diamond",
-                          "Ascendant", "Immortal"],
-                         ["1", "2", "3"], apex=("Immortal",)),
+                          "Ascendant", "Immortal", "Radiant"],
+                         ["1", "2", "3"], apex=("Radiant",)),
+        # ⚠ RADIANT IS A WHOLE-TIER SPAN, NOT A DIVISION — the climb from the Immortal 3
+        #   floor to the region's Radiant cutoff, priced off the market rather than off
+        #   this table's ramp (set 2026-12-08). The quotes for exactly that order run
+        #   $280 (an old EpicNPC listing) · ~$355 (a European seller's per-RR sheet,
+        #   200 RR → the 500 RR Radiant line) · $639.95 (ogedge, from Immortal 3) ·
+        #   $790 (a flat-rate seller) · $1,100 (a marketplace listing), so the band is
+        #   roughly $350–790 once the outliers are dropped.
+        #
+        #   The Immortal rows anchor it: a seller's per-RR sheet puts Immortal 3 at
+        #   $0.66/RR, so one 100-RR Immortal division is ~$66 against this table's
+        #   $77.22 — i.e. this shop is already a shade above market on the rung below.
+        #   $499 therefore sits in the lower-middle of that band rather than at its top.
+        #
+        #   ⚠ A BUSINESS CALL, not arithmetic, and it buys a cutoff rather than a rank:
+        #   Radiant is the top ~500 per region and moves daily, so `note` says the order
+        #   is re-quoted before payment and this figure is the floor, never the contract.
         prices={"Iron": 3.09, "Bronze": 3.09, "Silver": 3.86, "Gold": 5.41,
-                "Platinum": 6.95, "Diamond": 13.9, "Ascendant": 27.03, "Immortal": 77.22},
+                "Platinum": 6.95, "Diamond": 13.9, "Ascendant": 27.03, "Immortal": 77.22,
+                "Radiant": 499.00},
         # Per-tier price of one net win (flat within a tier), same shape as LoL's.
+        # ⚠ Every tier on the ladder must appear here — a missing row prices that rank's
+        # win at zero. Radiant is NOT the whole-tier span the division table carries: a
+        # net win is a net win, and the one seller pricing both ranks per win on the same
+        # sheet charges $11 at Immortal 3 and $22 at Radiant — a clean doubling, applied
+        # to this table's own Immortal figure so the shape is the market's and the price
+        # level stays ours.
         win_prices={"Iron": 2.32, "Bronze": 2.32, "Silver": 3.09, "Gold": 3.86,
-                    "Platinum": 4.63, "Diamond": 7.73, "Ascendant": 11.59, "Immortal": 16.99},
+                    "Platinum": 4.63, "Diamond": 7.73, "Ascendant": 11.59, "Immortal": 16.99,
+                    "Radiant": 33.98},
         # Placements share the win table; unranked prices at the floor (Iron → 3).
         placement_prices={"Iron": 2.32, "Bronze": 2.32, "Silver": 3.09, "Gold": 3.86,
-                          "Platinum": 4.63, "Diamond": 7.73, "Ascendant": 11.59, "Immortal": 16.99},
+                          "Platinum": 4.63, "Diamond": 7.73, "Ascendant": 11.59, "Immortal": 16.99,
+                          "Radiant": 33.98},
         services="Rank boost · placements · unrated wins · duo · coaching",
         regions=["North America", "Europe", "Asia", "Latin America"],
         # Same shape as League's: what is covered, then what actually happens to
@@ -281,29 +349,60 @@ GAMES = [
         blurb="Competitive and unrated, across NA and EU. Your booster plays "
               "your account inside your normal hours with a regional VPN, or queues beside "
               "you in duo and never touches the login at all.",
-        meta="Valorant rank boost, Iron to Immortal. Transparent live pricing, duo or "
+        meta="Valorant rank boost, Iron to Radiant. Transparent live pricing, duo or "
              "solo, agent pool on request.",
-        note="Act rank and episode resets shift the price; the quote is locked at "
-             "checkout either way.",
+        note="Immortal carries its own three divisions; Radiant is the regional top "
+             "500 and moves daily, so those runs are quoted per order. Act rank and "
+             "episode resets shift the price; the quote is locked at checkout either "
+             "way.",
     ),
+    # ⚠ Premier is a CONTINUOUS CS Rating — Valve publishes no rung list at all. What
+    # it draws is SEVEN colour bands, each exactly 5,000 wide: 0–4,999 grey,
+    # 5,000–9,999 light blue, 10,000–14,999 blue, 15,000–19,999 purple,
+    # 20,000–24,999 pink, 25,000–29,999 red, 30,000+ gold. (carrylord.com
+    # premier-rating-colors-explained · counterstrikehub.com premier-rating-explained ·
+    # tradeit.gg/blog/cs2-ranks, all current and agreeing. The rating appears after 10
+    # wins and has no published cap.)
+    #
+    # The ladder this replaced was `5k, 10k, 13k, 15k, 17k, 19k, 21k, 25k, 30k`, and it
+    # was wrong in both directions: it STARTED AT 5,000, above where a placed account
+    # actually lands, so the median Premier player (~8,900) could not name their own
+    # rating as a starting point; and four of its nine rungs — 13k, 17k, 19k, 21k — are
+    # not a boundary of anything in the game.
+    #
+    # A rung is 1,000 points rather than a 5,000-point colour band, and that is the
+    # market's unit, not a simplification: every Premier boost sold anywhere is priced
+    # on the distance covered in thousands of rating. Pricing on the bands would make
+    # the shortest orderable CS2 order a 5,000-point climb, which is most of a season.
     dict(
         name="Counter-Strike 2", slug="counter-strike-2", short="CS2", tab="CS2", factor=1.45, hue=32,
         picks="Roles & maps",
-        ladder=["5k", "10k", "13k", "15k", "17k", "19k", "21k", "25k", "30k"],
+        # 1,000 → 30,000 in 1,000-point steps. 30,000 is the top band's floor and the
+        # ceiling we advertise; the rating itself is uncapped, and anything past it is
+        # quoted per order like every other open-ended apex on the site.
+        ladder=["%dk" % n for n in range(1, 31)],
         services="Premier rating · Faceit levels · Wingman · wins",
         regions=["North America", "Europe", "South America", "Asia", "Oceania"],
         blurb="Premier CS Rating and Faceit levels, run by FPL-adjacent players. Anti-cheat "
               "safe patterns, no smurf stacking, no rating farm scripts.",
         meta="CS2 Premier rating and Faceit level boosting. Live price, verified players, "
              "refunds pro-rated to the rating actually gained.",
-        note="Ratings are shown in thousands of CS Rating points.",
+        note="Ratings are shown in thousands of CS Rating points, and one rung is 1,000 "
+             "of them. Premier has no published ceiling — anything past 30k is quoted "
+             "per order.",
     ),
     dict(
         name="Teamfight Tactics", slug="teamfight-tactics", short="TFT", tab="TFT", factor=0.8, hue=198,
         picks="Comps & augments",
+        # source: support.riotgames.com teamfight-tactics-ranked-faq (official) — TFT
+        #   uses League's own ten tiers, Iron→Diamond with four divisions and Master /
+        #   Grandmaster / Challenger whole. ⚠ GRANDMASTER was missing until 2026-12-08,
+        #   so the ladder jumped Master → Challenger, which no TFT player would read as
+        #   anything but a mistake.
         ladder=subdivide(["Iron", "Bronze", "Silver", "Gold", "Platinum", "Emerald",
-                          "Diamond", "Master", "Challenger"],
-                         ["IV", "III", "II", "I"], apex=("Master", "Challenger")),
+                          "Diamond", "Master", "Grandmaster", "Challenger"],
+                         ["IV", "III", "II", "I"],
+                         apex=("Master", "Grandmaster", "Challenger")),
         services="Rank boost · placements · double-up",
         regions=["North America", "Europe West", "EU Nordic & East", "Oceania", "Brazil", "Korea"],
         blurb="Set-current comp knowledge, not last patch's. Double-up runs are played with "
@@ -356,9 +455,19 @@ GAMES = [
     dict(
         name="Overwatch 2", slug="overwatch-2", short="OW2", factor=0.9, hue=212,
         picks="Heroes & roles",
-        ladder=subdivide(["Bronze", "Silver", "Gold", "Platinum", "Diamond", "Master",
-                          "Grandmaster", "Champion"],
-                         ["5", "4", "3", "2", "1"], apex=("Champion",)),
+        # source: esports.gg overwatch-ranks-explained + senseos.gg/guides/overwatch +
+        #   gametree.me/blog/overwatch-2-ranks, all current and agreeing: NINE tiers
+        #   with five divisions each (5 lowest, 1 highest) — 45 rungs — and Top 500 is
+        #   a leaderboard above Champion 1 rather than a tenth tier, so it is not a
+        #   rung here for the same reason OW's own ranked screen does not show it as a
+        #   rank you hold.
+        # ⚠ TWO corrections, both made 2026-12-08. EMERALD was added to the live game
+        #   between Platinum and Diamond on 2026-08-11 and was missing here, which also
+        #   shifted every rank below Diamond by 500 SR. And CHAMPION was carried as a
+        #   single apex rung when it divides like every tier under it.
+        ladder=subdivide(["Bronze", "Silver", "Gold", "Platinum", "Emerald", "Diamond",
+                          "Master", "Grandmaster", "Champion"],
+                         ["5", "4", "3", "2", "1"]),
         services="Rank boost · placements · net wins · duo",
         regions=["North America", "Europe", "Asia", "South America"],
         blurb="Per-role SR, open queue or role queue. Your hero pool is respected — the "
@@ -370,9 +479,18 @@ GAMES = [
     dict(
         name="Rocket League", slug="rocket-league", short="RL", factor=0.7, hue=222,
         picks="Playlist & playstyle",
+        # source: epicgames.com help "What are Rocket League Competitive Ranks?"
+        #   (official) + esports.gg rocket-league-ranking-system: Bronze→Grand Champion
+        #   each hold THREE numbered sub-ranks (I, II, III), Supersonic Legend has none
+        #   — 22 rungs. Each sub-rank is then four Divisions, which is a within-rung
+        #   progress bar rather than an orderable step and is not modelled here.
+        # ⚠ This ladder carried FOUR sub-ranks per tier until 2026-12-08, so it offered
+        #   "Bronze IV", "Champion IV" and so on — ranks Rocket League has never had.
+        #   The two top tiers were also abbreviated; Epic's names are Grand Champion and
+        #   Supersonic Legend, which is what this build's own `meta` already said.
         ladder=subdivide(["Bronze", "Silver", "Gold", "Platinum", "Diamond", "Champion",
-                          "Grand Champ", "Supersonic"],
-                         ["I", "II", "III", "IV"], apex=("Supersonic",)),
+                          "Grand Champion", "Supersonic Legend"],
+                         ["I", "II", "III"], apex=("Supersonic Legend",)),
         services="Rank boost · tournament wins · duo · coaching",
         regions=["North America East", "North America West", "Europe", "South America", "Oceania", "Asia"],
         blurb="1v1, 2v2 and 3v3 playlists, tournament wins, and duo sessions where the "
@@ -461,11 +579,19 @@ GAMES.extend([
         note="Diamond is one open band above 2000 Elo with no divisions and no deranking out "
               "of it; Valhallan is a regional title on top of it, not a rank.",
     ),
-    # source: support.activision.com black-ops-7-ranked-play (official); talkesport.com
+    # source: support.activision.com black-ops-7-ranked-play (official) + the G FUEL
+    #   Black Ops 7 Season 2 ranked guide: Bronze→Iridescent each carry THREE sub-tiers
+    #   (I, II, III) on an SR track, Iridescent opens at 10,000 SR, and Top 250 is the
+    #   live leaderboard above it — 22 rungs.
+    # ⚠ This shipped as eight FLAT ranks until 2026-12-08, so an order could only ever
+    #   be quoted a whole tier at a time: there was no Gold II → Gold I, which is most
+    #   of what a Ranked Play customer actually buys.
     dict(
         name="Call of Duty", slug="call-of-duty", short="COD", factor=1.1, hue=36,
         picks="Loadouts & roles",
-        ladder=["Bronze", "Silver", "Gold", "Platinum", "Diamond", "Crimson", "Iridescent", "Top 250"],
+        ladder=subdivide(["Bronze", "Silver", "Gold", "Platinum", "Diamond", "Crimson",
+                          "Iridescent", "Top 250"],
+                         ["I", "II", "III"], apex=("Top 250",)),
         services="Ranked Play · net wins · duo",
         regions=["North America", "Europe", "Asia", "South America", "Oceania"],
         blurb="Ranked Play from Bronze to Iridescent on the current Black Ops season, played "
@@ -473,8 +599,9 @@ GAMES.extend([
               "so a run is a real climb and not a one-night carry.",
         meta="Call of Duty Ranked Play boost, Bronze to Iridescent. Live pricing, SR per "
               "match, duo available.",
-        note="Ranked Play unlocks at fifty multiplayer wins, and Top 250 is a live "
-              "leaderboard rather than an SR threshold — those orders are re-quoted daily.",
+        note="Every rank below Top 250 carries three sub-tiers on an SR track; Top 250 "
+             "is a live leaderboard rather than an SR threshold, so those orders are "
+             "re-quoted daily.",
     ),
     # source: esports.gg codm ranked system + gamsgo 2026 + sportskeeda: 7 ranks, the first
     #   FOUR carry 5 subdivisions (I lowest), Master/Grandmaster/Legendary carry none. Reset
@@ -500,17 +627,25 @@ GAMES.extend([
     dict(
         name="Clash Royale", slug="clash-royale", short="CR", factor=0.65, hue=206,
         picks="Decks & win conditions",
-        ladder=["Challenger I", "Challenger II", "Challenger III", "Master I", "Master II", "Master III",
-               "Champion", "Grand Champion", "Royal Champion", "Ultimate Champion"],
-        services="Path of Legends · net wins",
+        # ⚠ CHALLENGER I–III WERE REMOVED FROM THE GAME in Supercell's June 2025 update
+        # and Ranked now starts at Master I — seven leagues, not ten. (supercell.com
+        # clashroyale release-notes/june-update-2025 · support.clashroyale.com
+        # 49484907381019 "Ranked" · clashroyale.fandom.com/wiki/Ranked.) They were still
+        # on this ladder until 2026-12-08, so the shop's entry rank, its blurb, its meta
+        # and the catalogue line all named three leagues that no longer exist. The mode
+        # is called Ranked now, not Path of Legends.
+        ladder=["Master I", "Master II", "Master III",
+                "Champion", "Grand Champion", "Royal Champion", "Ultimate Champion"],
+        services="Ranked · net wins",
         regions=["Europe", "North America", "Asia", "South America"],
-        blurb="Challenger I to Ultimate Champion on Path of Legends, where card levels are "
+        blurb="Master I to Ultimate Champion on Ranked, where card levels are "
               "capped per league and the deck has to be played rather than overlevelled. Your "
               "ladder, your deck, your account inside your normal hours.",
-        meta="Clash Royale Path of Legends boost, Challenger I to Ultimate Champion. Live "
-              "pricing, level-capped play, no bots.",
-        note="Path of Legends caps card levels per league and unlocks at Arena 15, so a run "
-              "is played on the cap rather than around it.",
+        meta="Clash Royale Ranked boost, Master I to Ultimate Champion. Live pricing, "
+             "level-capped play, no bots.",
+        note="Ranked caps card levels per league and is gated behind a Trophy Road "
+             "requirement Supercell raises through the year, so a run is played on the "
+             "cap rather than around it. Seasons reset everyone to Master I.",
     ),
     # source: deadbydaylight.wiki.gg/wiki/Grades + timesaver.gg (Patch 10.2.0, 2026-10-06):
     #   5 qualities x 4 levels = 20 grades, 85 pips for a full climb, reset on the 13th.
@@ -604,9 +739,14 @@ GAMES.extend([
     dict(
         name="Fortnite", slug="fortnite", short="FN", factor=0.85, hue=276,
         picks="Modes & playstyle",
-        ladder=subdivide(["Bronze", "Silver", "Gold", "Platinum", "Diamond", "Elite", "Champion", "Unreal"],
-                         ["I", "II", "III"],
-                         apex=("Elite", "Champion", "Unreal")),
+        # ⚠ ELITE AND CHAMPION GAINED THREE DIVISIONS EACH in update v40.20 (April
+        # 2026); only Unreal is still a single rank, placed off the global leaderboard.
+        # That took the ladder from 18 steps to 22, and it was still carrying 18 here
+        # until 2026-12-08 — the four missing rungs are the top of the climb, which is
+        # the half of the ladder anybody pays for.
+        ladder=subdivide(["Bronze", "Silver", "Gold", "Platinum", "Diamond", "Elite",
+                          "Champion", "Unreal"],
+                         ["I", "II", "III"], apex=("Unreal",)),
         services="Rank boost · net wins · duo · coaching",
         regions=["North America East", "North America West", "Europe", "Brazil", "Asia", "Oceania",
                  "Middle East"],
@@ -615,8 +755,8 @@ GAMES.extend([
               "played properly rather than farmed off early drops.",
         meta="Fortnite ranked boost, Bronze to Unreal. Live pricing, Battle Royale or Zero "
               "Build, duo available.",
-        note="Elite, Champion and Unreal are single ranks rather than divisions, and Unreal "
-              "is placed off the leaderboard — those runs are quoted per order.",
+        note="Unreal is a single rank placed off the global leaderboard rather than a "
+             "set of divisions, so those runs are quoted per order.",
     ),
     # source: shacknews 127802; windowscentral; sportskeeda
     dict(
@@ -1025,7 +1165,7 @@ GAME_SUBS = {
     "brawlhalla": "Ranked 1v1 and 2v2.",
     "call-of-duty": "Ranked Play, Bronze to Top 250.",
     "cod-mobile": "Ranked multiplayer and battle royale.",
-    "clash-royale": "Path of Legends, Challenger to Ultimate.",
+    "clash-royale": "Ranked, Master I to Ultimate Champion.",
     "dead-by-daylight": "Grades, Ash to Iridescent.",
     "deadlock": "Initiate to Eternus, six subranks a rank.",
     "destiny-2": "Competitive Crucible, Copper to Ascendant.",
@@ -1148,6 +1288,55 @@ GAMES.sort(key=lambda g: _ORDER.index(g["slug"]))
 for _g in GAMES:
     _attach_structure(_g)
 
+# ── the popular shelf — the ten the catalogue leads with ──────────────────
+# The catalogue is forty-one ladders A–Z, which is the right order for somebody
+# who arrives knowing the game they play and the wrong one for everybody else:
+# the first screen opened on Apex Legends and Battlefield REDSEC, and the games
+# the shop actually runs on were four rows down behind the alphabet.
+#
+# ⚠ THIS ORDER IS EDITORIAL AND IT IS THE BUSINESS'S CALL, not a measurement.
+# It is hand-ranked by how many people play the ladder, weighted toward the ones
+# we can deliver on — nine of the ten are `ORIGINAL_SLUGS`, the games with the
+# hand-set price tables, the roster and the ad spend behind them. Re-rank it by
+# editing this tuple and nothing else; every surface reads it in order.
+#
+# Two properties keep it honest, and both are the reason there is no
+# `popularity` field on a game:
+#   · **Nothing on the page prints a figure beside a game.** A player count or
+#     an order count here would be an invented statistic of exactly the kind the
+#     warning at the top of this file is about — there is no source for one, and
+#     a rank numeral over a hand-ordered shelf is a retail claim rather than a
+#     measurement. The shelf states the order; it never states a number.
+#   · **It is a shortcut into the same grid, not a second catalogue.** Every one
+#     of these games is also in the A–Z board below it, so the shelf can fall to
+#     zero games (or grow) without the catalogue losing anything.
+# ⚠ Wild Rift is the one entry that is NOT an original: it is on the list on the
+# owner's instruction and it has no boosters of its own, so its page ships no
+# "Who plays it" band. Promoting a game the roster does not cover is an
+# operational commitment — see the placeholder-data note in CLAUDE.md.
+POPULAR_SLUGS = (
+    "league-of-legends",
+    "valorant",
+    "marvel-rivals",
+    "counter-strike-2",
+    "teamfight-tactics",
+    "wild-rift",
+    "rocket-league",
+    "overwatch-2",
+    "apex-legends",
+    "dota-2",
+)
+
+assert len(set(POPULAR_SLUGS)) == len(POPULAR_SLUGS), "a game is on the popular shelf twice"
+assert all(s in {_g["slug"] for _g in GAMES} for s in POPULAR_SLUGS), \
+    "the popular shelf names a game the catalogue does not sell"
+
+
+def popular_games():
+    """The popular shelf, in POPULAR_SLUGS order, as game records."""
+    _by = {g["slug"]: g for g in GAMES}
+    return [_by[s] for s in POPULAR_SLUGS]
+
 # ── tier colours ──────────────────────────────────────────────────────────
 # The rank marks in the order card are tinted by the tier they name, so the
 # ladder reads as distance travelled and not just as two dropdowns. Named
@@ -1163,7 +1352,7 @@ TIER_COLORS = {
     "Gold": "#e0ac3e", "Platinum": "#4fb0aa", "Emerald": "#3fa06c",
     "Diamond": "#5f93de", "Master": "#a56fd0", "Grandmaster": "#e0574f",
     "Challenger": "#f0c674", "Ascendant": "#2fa88a", "Immortal": "#d24a5e",
-    "Champion": "#7d6fe0", "Grand Champ": "#b45ad6", "Supersonic": "#ff7a3d",
+    "Champion": "#7d6fe0", "Grand Champion": "#b45ad6", "Supersonic Legend": "#ff7a3d",
     "Radiant": "#ffe07a", "Predator": "#e0574f", "Rookie": "#8e8f94",
     # Rivals' apex tier sits one rung above Grandmaster and the positional ramp
     # lands both on near-identical reds — two marks a rung apart have to be
@@ -2321,7 +2510,7 @@ ACCOUNT_FAQ = [
 #
 # One rule holds across all nine and should survive re-tuning: **the top rank of a
 # ladder is never a bundle target.** Predator, Challenger, Immortal, One Above All,
-# Supersonic, Champion, Master (LoL) and 30k are leaderboard- or cutoff-gated, and
+# Supersonic Legend, Champion, Challenger (LoL) and 30k are leaderboard- or cutoff-gated, and
 # every game's own `note` says those orders are quoted per order — which is exactly
 # what a fixed advertised bundle price cannot be. Lower apex ranks with a fixed
 # threshold (Apex's Master) are fine.
@@ -2370,7 +2559,7 @@ BUNDLES = {
     "Rocket League": [
         ("Bronze", "Gold", 24), ("Silver", "Platinum", 25), ("Gold", "Diamond", 28),
         ("Platinum", "Diamond", 15), ("Diamond", "Champion", 17),
-        ("Champion", "Grand Champ", 17),
+        ("Champion", "Grand Champion", 17),
     ],
     "Dota 2": [
         ("Herald", "Crusader", 55), ("Guardian", "Archon", 59), ("Crusader", "Legend", 68),
@@ -2723,21 +2912,21 @@ BOOSTERS = [
          wr_n=66, queue="2 orders", orders=79, role="Off-tank", since="Jan 2024",
          rating="4.6", ontime="94%", disputes="1"),
     dict(handle="halden", slug="rocket-league", region="EU", hue=224,
-         peak="SSL 1885 MMR", tier="Supersonic", wr_n=76, queue="free",
+         peak="SSL 1885 MMR", tier="Supersonic Legend", wr_n=76, queue="free",
          orders=119, role="2v2 / 3v3", since="May 2021",
          rating="4.9", ontime="98%", disputes="0",
          review=("Called rotations on voice the whole way up. I can hold the rank he "
                  "left me at, which is the point.", "FK", 5.0, 3)),
     dict(handle="dain", slug="rocket-league", region="NA", hue=140,
-         peak="SSL 1820 MMR", tier="Supersonic", wr_n=74, queue="free",
+         peak="SSL 1820 MMR", tier="Supersonic Legend", wr_n=74, queue="free",
          orders=133, role="1v1 / 2v2", since="Jun 2022",
          rating="4.9", ontime="98%", disputes="0"),
     dict(handle="mox_rl", slug="rocket-league", region="NA", hue=30,
-         peak="SSL 1795 MMR", tier="Supersonic", wr_n=71, queue="free",
+         peak="SSL 1795 MMR", tier="Supersonic Legend", wr_n=71, queue="free",
          orders=112, role="3v3", since="Nov 2021",
          rating="4.8", ontime="97%", disputes="0"),
     dict(handle="quor", slug="rocket-league", region="EU", hue=260,
-         peak="GC3 1610 MMR", tier="Grand Champ", wr_n=68, queue="1 order",
+         peak="GC3 1610 MMR", tier="Grand Champion", wr_n=68, queue="1 order",
          orders=96, role="2v2 / 3v3", since="Mar 2023",
          rating="4.7", ontime="95%", disputes="0"),
     dict(handle="tsuro", slug="apex-legends", region="EU", hue=6,
@@ -3415,7 +3604,7 @@ REVIEWS = [
          text="Big jump and they updated after every block of games. Watched a couple on the "
               "stream link — all legit."),
     # ── Rocket League ──────────────────────────────────────────────────────
-    dict(rank="Champion → Grand Champ", game="Rocket League · EU",
+    dict(rank="Champion → Grand Champion", game="Rocket League · EU",
          text="Booster called rotations on voice the whole duo run. Honestly worth it for the "
               "coaching alone."),
     dict(rank="Gold II → Platinum I", game="Rocket League · NA East",
@@ -3430,7 +3619,7 @@ REVIEWS = [
     dict(rank="Diamond III → Champion I", game="Rocket League · EU",
          text="Paused mid-order for a tournament I wanted to play myself, un-paused after, and "
               "it picked straight back up."),
-    dict(rank="Grand Champ I → Supersonic", game="Rocket League · Oceania",
+    dict(rank="Grand Champion I → Supersonic Legend", game="Rocket League · Oceania",
          text="SSL push handled by someone clearly at that level. Mechanics in the replays are "
               "nowhere near mine — in a good way."),
 ]

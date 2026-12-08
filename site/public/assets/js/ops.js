@@ -618,6 +618,7 @@
                 // like the sign-up list and cached until refreshed.
                 boosters: null, boostersLoading: false, boostersError: null,
                 apps: null, appsLoading: false, appsError: null, appsBusy: "",
+                demand: null, demandLoading: false, demandError: null,
                 appsNote: "", appsDraft: {},
                 // The free-guides mailing list — another separate store, fetched
                 // on demand (it is PII) and cached until the period changes.
@@ -737,6 +738,7 @@
           if (state.tab === "guides") loadGuides();
           if (state.tab === "boosters") loadBoosters();
           if (state.tab === "apps") loadApps();
+          if (state.tab === "demand") loadDemand();
           if (state.tab === "orders" && !state.orderId) loadOrders();
           if (state.tab === "carts") loadCarts();
           if (state.tab === "stock") loadStock();
@@ -2778,6 +2780,187 @@
     scroll.appendChild(tbl);
     list.appendChild(scroll);
     f.appendChild(list);
+    return f;
+  }
+
+  /* ── Demand: the games people looked for and we do not sell ───────────────
+     The one list that answers "which game next". Two kinds of row and the gap
+     between them is the reading: a SEARCH is revealed demand, captured with no
+     prompt and no friction, and an ASK is somebody who pressed a button about
+     it — rarer and far stronger. Ranked by asks first, then volume. */
+  function loadDemand() {
+    if (state.demandLoading) return;
+    state.demandLoading = true;
+    state.demandError = null;
+    api({ action: "demand", token: state.token, days: state.days }).then(function (res) {
+      state.demandLoading = false;
+      if (res.status === 200 && res.body.demand) {
+        state.demand = res.body.demand;
+      } else if (res.status === 401) {
+        toGate();
+        return;
+      } else if (res.status === 200) {
+        state.demandError = "This server doesn't serve the demand store yet — it is running an " +
+          "older build. Restart serve.py (the /api routes only reload on restart), then Refresh.";
+      } else {
+        state.demandError = "Couldn't load demand — the server returned " + res.status + ".";
+      }
+      if (state.tab === "demand") render();
+    }).catch(function () {
+      state.demandLoading = false;
+      state.demandError = "Couldn't reach the server. Is it running?";
+      if (state.tab === "demand") render();
+    });
+  }
+
+  function panelDemand() {
+    var f = document.createDocumentFragment();
+    var a = state.demand;
+
+    if (state.demandError && !a) {
+      var er = document.createElement("div");
+      er.className = "card";
+      er.innerHTML = '<p class="empty">' + esc(state.demandError) + "</p>";
+      var retry = document.createElement("button");
+      retry.className = "btn btn-sm";
+      retry.type = "button";
+      retry.textContent = "Try again";
+      retry.style.margin = "0 auto 16px";
+      retry.style.display = "block";
+      retry.addEventListener("click", function () { state.demandError = null; loadDemand(); render(); });
+      er.appendChild(retry);
+      f.appendChild(er);
+      return f;
+    }
+    if (!a) {
+      loadDemand();
+      var wait = document.createElement("div");
+      wait.className = "card";
+      wait.innerHTML = '<p class="empty">Loading demand…</p>';
+      f.appendChild(wait);
+      return f;
+    }
+
+    var note = document.createElement("div");
+    note.className = "banner synthetic";
+    note.innerHTML = '<span class="ico">▲</span><div><strong>Revealed demand, not a survey.</strong> ' +
+      "Every row is a game somebody searched for on /games that the catalogue (" + num(a.catalogue) +
+      " games) does not sell. A <em>search</em> is captured with no prompt; an <em>ask</em> is somebody " +
+      "who pressed the button about it. Nothing here promises the game — pricing needs a sourced " +
+      "ladder and a roster.</div>";
+    f.appendChild(note);
+
+    var kr = document.createElement("div");
+    kr.className = "kpis";
+    kr.appendChild(kpi("Requests", num(a.total), undefined, "", true));
+    kr.appendChild(kpi("Distinct games", num(a.distinct)));
+    kr.appendChild(kpi("Searches", num(a.searches)));
+    kr.appendChild(kpi("Asked for a price", num(a.asks)));
+    kr.appendChild(kpi("Quote requests", num(a.owed)));
+    f.appendChild(kr);
+
+    // The part somebody OWES an answer: a quote request on a ladder the site
+    // does not sell. Nothing in the system sends it — the price comes from a
+    // person, because quote() has no ladder for these games and the ETA on the
+    // guarantee page pays a 15% credit.
+    var quotes = a.quotes || [];
+    if (quotes.length) {
+      var q = document.createElement("div");
+      var qh = '<div class="card-hd"><h3>Quote requests · ' + num(a.owed) +
+        ' owed an answer</h3></div>' +
+        '<p class="card-sub">No price was shown to these people and none is computed here. ' +
+        'Reply by hand, or tell them it cannot be covered.</p>' +
+        '<div class="scroll-x"><table class="tbl"><thead><tr><th>When</th><th>Game</th>' +
+        "<th>Climb</th><th>Quoted</th><th>Email</th></tr></thead><tbody>";
+      quotes.forEach(function (r) {
+        var climb = (r.frm || r.to)
+          ? esc(r.frm || "?") + ' <span class="dim">→</span> ' + esc(r.to || "?")
+          : '<span class="dim">not given</span>';
+        qh += "<tr>" +
+          '<td class="dim">' + esc(ago(r.at)) + "</td>" +
+          "<td>" + esc(r.q) + "</td>" +
+          "<td>" + climb + "</td>" +
+          // What they were SHOWN on the page. Honour it or say why it changed.
+          "<td>" + (r.shown ? "<b>$" + num(r.shown) + "</b>" +
+                    (r.rungs ? ' <span class="dim">· ' + num(r.rungs) + " ranks</span>" : "")
+                  : '<span class="dim">no price shown</span>') + "</td>" +
+          "<td>" + esc(r.email) + "</td>" +
+          "</tr>";
+      });
+      q.className = "card";
+      q.innerHTML = qh + "</tbody></table></div>";
+      f.appendChild(q);
+    }
+
+    var wanted = a.wanted || [];
+    var el = document.createElement("div");
+    el.className = "card";
+    el.innerHTML =
+      '<div class="card-hd"><h3>Most wanted</h3><span class="spacer"></span>' +
+      '<button class="btn btn-sm" type="button" data-export-demand>Export CSV</button></div>' +
+      '<p class="card-sub">Asked-for first, then by volume. This is the list to source the ' +
+      'next ladder from — see the deferred games table in CLAUDE.md.</p>';
+
+    if (!wanted.length) {
+      el.insertAdjacentHTML("beforeend",
+        '<p class="empty">Nothing yet. Open /games, search for a game the site does not sell, ' +
+        'and hit Refresh.</p>');
+      f.appendChild(el);
+      return f;
+    }
+
+    var html = '<div class="scroll-x"><table class="tbl"><thead><tr>' +
+      ["Game", "Requests", "Asked", "Emails", "Last seen"].map(function (h) {
+        return "<th>" + esc(h) + "</th>";
+      }).join("") + "</tr></thead><tbody>";
+    wanted.forEach(function (w) {
+      html += "<tr>" +
+        "<td>" + esc(w.q) + "</td>" +
+        "<td>" + num(w.n) + "</td>" +
+        "<td>" + (w.asked ? '<span class="chip">' + num(w.asked) + "</span>" : '<span class="dim">—</span>') + "</td>" +
+        "<td>" + (w.mails ? num(w.mails) : '<span class="dim">—</span>') + "</td>" +
+        '<td class="dim">' + esc(ago(w.last)) + "</td>" +
+        "</tr>";
+    });
+    el.insertAdjacentHTML("beforeend", html + "</tbody></table></div>");
+
+    el.querySelector("[data-export-demand]").addEventListener("click", function () {
+      var cols = ["game", "requests", "asked", "emails", "last_seen"];
+      var lines = [cols.join(",")];
+      wanted.forEach(function (w) {
+        lines.push([w.q, w.n, w.asked, w.mails, new Date((w.last || 0) * 1000).toISOString()]
+          .map(function (c) { return '"' + String(c == null ? "" : c).replace(/"/g, '""') + '"'; })
+          .join(","));
+      });
+      var blob = new Blob([lines.join("\n")], { type: "text/csv" });
+      var link = document.createElement("a");
+      link.href = URL.createObjectURL(blob);
+      link.download = "esb-demand-" + new Date().toISOString().slice(0, 10) + ".csv";
+      link.click();
+      setTimeout(function () { URL.revokeObjectURL(link.href); }, 1000);
+    });
+    f.appendChild(el);
+
+    var rows = a.rows || [];
+    if (rows.length) {
+      var rl = document.createElement("div");
+      rl.className = "card";
+      var rh = '<div class="card-hd"><h3>Every request</h3></div>' +
+        '<p class="card-sub">Newest first, as typed.</p>' +
+        '<div class="scroll-x"><table class="tbl"><thead><tr><th>When</th><th>Typed</th>' +
+        "<th>Kind</th><th>Email</th><th>Country</th></tr></thead><tbody>";
+      rows.forEach(function (r) {
+        rh += "<tr>" +
+          '<td class="dim">' + esc(ago(r.at)) + "</td>" +
+          "<td>" + esc(r.q) + "</td>" +
+          '<td><span class="chip">' + esc(r.kind === "ask" ? "Asked" : "Search") + "</span></td>" +
+          "<td>" + (r.email ? esc(r.email) : '<span class="dim">—</span>') + "</td>" +
+          "<td>" + countryCell(r.co, "") + "</td>" +
+          "</tr>";
+      });
+      rl.innerHTML = rh + "</tbody></table></div>";
+      f.appendChild(rl);
+    }
     return f;
   }
 
@@ -4981,6 +5164,7 @@
     outbox: panelOutbox,
     accounts: panelAccounts,
     guides: panelGuides, boosters: panelBoosters, apps: panelApps,
+    demand: panelDemand,
     acquisition: panelAcquisition, friction: panelFriction, abandoned: panelAbandoned,
     liveview: panelLiveView, live: panelLive
   };
@@ -5207,6 +5391,7 @@
       if (state.tab === "guides") loadGuides();
       if (state.tab === "boosters") loadBoosters();
       if (state.tab === "apps") loadApps();
+      if (state.tab === "demand") loadDemand();
       if (state.tab === "orders") loadOrders();
       if (state.tab === "carts") loadCarts();
       if (state.tab === "stock") loadStock();

@@ -279,7 +279,7 @@ reuse these rather than inventing new hooks:
 | `data-ts` / `data-mins` | A relative timestamp, on any `.lf-ago` — the feed's rows and the demo page's order-card footer. `data-ts` (epoch seconds) is what a feed wired to the orders table emits and wins; `data-mins` counts back from page load and is the placeholder stand-in. `initFeed()` selects on the attribute, not on `.lf-row`, and re-derives the relative label and the clock from whichever is present |
 | `data-rst-*` | The roster board. `data-rst-row` carries `data-game` / `data-free` / `data-win` — the filter reads only these, so a server-rendered board keeps working. `data-rst-game\|avail\|sort` are the three controls, `data-rst-body\|shown\|fgame\|ffree\|more\|reset\|empty*` the things `initRoster()` rewrites |
 | `data-bp-*` | A profile's completed orders: `data-bp-row` (+ `data-mode`), `data-bp-filter`, `data-bp-body\|shown\|total\|more` |
-| `data-gc-*` | The catalogue grid on `/games/`. `data-gc-card` carries `data-gc-riot\|valve\|coaching` (the filter reads only these, so a filter is one attribute), `data-gc-order\|price\|name` (the three sorts), `data-gc-letter` (its A–Z group, folded by `gc_letter()`) and `data-gc-keys` (the search haystack: name + short + tab + publisher, lower-cased server-side). `data-gc-filter\|sort\|sortsel` are the controls, `data-gc-q` the search field with `data-gc-qclear` on both ways out of it (`data-gc-q-x` marks the one that hides itself when the field is empty), and `data-gc-grid\|foot\|shown\|reset\|sortlabel\|dots\|dot` are what `initCatalog()` rewrites. `data-gc-empty` is the no-match state and `data-gc-echo` the node the query is written back into. A `[data-gc-letter][role=separator]` is a divider the grid re-places; a `[data-gc-card]` with the same attribute is a card |
+| `data-gc-*` | The catalogue grid on `/games/`. `data-gc-card` carries `data-gc-riot\|valve\|coaching` (the filter reads only these, so a filter is one attribute), `data-gc-order\|price\|name` (the three sorts), `data-gc-letter` (its A–Z group, folded by `gc_letter()`) and `data-gc-keys` (the search haystack: name + short + tab + publisher, lower-cased server-side). `data-gc-q` is the search field — the band's one control — with `data-gc-qclear` on both ways out of it (`data-gc-q-x` marks the one that hides itself when the field is empty), and `data-gc-grid\|foot\|shown\|reset\|pop\|subhead\|dots\|dot` are what `initCatalog()` rewrites. `data-gc-riot\|valve\|coaching` and `data-gc-order\|price` still ride on every card and nothing reads them: they were the filter's and the sort's inputs, and both controls came off (2026-12-08). `data-gc-empty` is the no-match state and `data-gc-echo` the node the query is written back into. A `[data-gc-letter][role=separator]` is a divider the grid re-places; a `[data-gc-card]` with the same attribute is a card |
 | `data-ac-*` | The accounts shop (`/accounts.html`). `data-ac-shop` is the root and `data-ac-step="server\|tiers"` the two steps, switched by `hidden`. `data-ac-server="<region>"` is a server card and `data-ac-change` returns to step 1; `data-ac-server-name\|code\|stock` are the bar's readouts. `data-ac-kind="all\|unranked\|ranked"` are the three filters, with `data-ac-kindmeta` and `data-ac-pagelabel` beside them. `data-ac-track\|prev\|next\|dots` are the carousel. Each `data-ac-card` carries `data-ac-id` / `data-ac-kind`, and the nodes that move with the shard are `data-ac-price` (a `money_parts()` span), `data-ac-was`, `data-ac-code`, `data-ac-shard-name`, `data-ac-stock` and `data-ac-cta`. ⚠ The CTA keys are the STOCK STATES — `ok\|out` — and both CTAs and both `data-ac-sv` lines ride in the DOM with one of each hidden, per the whole-text-node rule (a third, `low`, drew a Reserve button on a scarce listing and was removed with the state itself — a state the DOM has no CTA for hides every CTA on the card); those lines state the warranty window and the delivery, not a unit count (`data-ac-units` is gone from the card, and `data-ac-sv-units` is step 1's). `data-ac-nojs` is the line JS removes |
 | `data-rv-stars` / `data-rv-game` | The two facts the reviews page filters and sorts a card on, emitted by `review_card(filterable=True)`. The whole feed reads only these, so a server-paged feed keeps working |
 | `data-rvp-*` | The reviews feed's controls: `data-rvp-game\|rating\|sort` (three radio groups) and `data-rvp-dist` (the distribution rows, `aria-pressed` toggles). Both rating controls write one state — `initReviews()` re-marks both whenever either fires. `data-rvp-grid\|shown\|total\|crumb\|clear\|empty\|more\|more-label` are what it rewrites; `data-rvp-worst` is the hero's "Read the worst first" |
@@ -637,7 +637,7 @@ without breaking the ordering rule above. Four things in it are load-bearing:
   off it.
 
 `initScrollHints()` is the fifth piece and lives in app.js: the rails that genuinely overflow
-(`.ob-tabs`, `.ob-bundles-grid`, the chip rows, the catalogue's chips and service rail) get
+(`.ob-tabs`, `.ob-bundles-grid`, the chip rows, the catalogue's popular shelf and service rail) get
 `data-scrollhint`, which CSS draws as a
 right-edge fade, and `data-scroll-end` clears it at the end of the scroll. It is set from JS and not
 in the markup because whether a rail overflows depends on the width, the language and the game's own
@@ -1206,9 +1206,10 @@ authoritative for the whole site, not adopt the handoff's separate PER_TIER mode
     for a game with no `BUNDLES` entry). ⚠ Only **League** is priced; the other eight are the
     handoff's invented ramp converted to the same money it was already charging, and are a business
     call before launch. One rule should survive that re-pricing: **the top rank of a
-    ladder is never a bundle target** — Predator, Challenger, Immortal, One Above All, Supersonic,
-    Champion, LoL's Master and CS2's 30k are cutoff- or leaderboard-gated, and each game's own `note`
-    says those orders are quoted per order, which a fixed advertised price cannot be.
+    ladder is never a bundle target** — Predator, Radiant, One Above All, Supersonic Legend,
+    Champion, LoL's and TFT's Challenger and CS2's 30k are cutoff- or leaderboard-gated, and each
+    game's own `note` says those orders are quoted per order, which a fixed advertised price cannot
+    be.
   - **Every label is read off the ladder, never typed** — nine ladders number their divisions five
     different ways (IV–I, 1–3, 1–5, 5–1, I–IV) and CS2 has none. The card names the resolved target
     rank (`b['target']`), so Valorant reads "Iron → Silver 1"; it used to append a literal `IV` and
@@ -1250,6 +1251,34 @@ player we do not play their game.
   **Sovereign** above Challenger; Tekken 8 **dropped Tekken 7's seven Kyu ranks**; Rainbow Six gave
   **Champion its own five divisions** in Ranked 3.0; Legends of Runeterra has **no Emerald** (that is
   League's ladder). Re-read the publisher's page before editing one of these.
+- ⚠ **THE ORIGINAL NINE WERE NEVER HELD TO THAT BAR, AND NINE OF THE 41 LADDERS WERE WRONG.** The
+  rule above covers the 32 games added in the catalogue expansion; the nine the site launched with
+  came from the design handoff with no source behind them and were audited for the first time on
+  **2026-12-08**. What that audit found, all now fixed, each with its sources in a `# source:`
+  comment on the game:
+  - **Counter-Strike 2** started at **5k** — above where a placed account lands, so the median
+    Premier player could not name their own rating — and four of its nine rungs (13k, 17k, 19k,
+    21k) were not a boundary of anything in the game. It is 1k → 30k in 1,000-point steps now: the
+    unit the whole Premier boosting market is priced in. 9 rungs → 30.
+  - **League of Legends** stopped at **Master**: no Grandmaster, no Challenger. 29 → 31.
+  - **Teamfight Tactics** jumped **Master → Challenger** with no Grandmaster. 30 → 31.
+  - **Valorant** carried Immortal as one apex rung (it has **three divisions**) and had no
+    **Radiant** at all. 22 → 25.
+  - **Overwatch** was missing **Emerald**, live since 2026-08-11, and carried Champion as one apex
+    rung when it divides five ways like every tier under it. 36 → 45.
+  - **Rocket League** gave every tier **four** sub-ranks; the game has three. It was selling
+    "Bronze IV" and "Champion IV", ranks that have never existed, and abbreviating Epic's own
+    **Grand Champion** and **Supersonic Legend**. 29 → 22.
+  - **Clash Royale** still opened on **Challenger I**, three leagues Supercell deleted in June 2025.
+    10 → 7, and the mode is called Ranked, not Path of Legends.
+  - **Call of Duty** was eight **flat** ranks, so no order could be quoted inside a tier — there was
+    no Gold II → Gold I, which is most of what Ranked Play customers buy. 8 → 22.
+  - **Fortnite** was 18 rungs; **Elite and Champion each gained three divisions** in v40.20 (April
+    2026), and those four missing rungs are the top of the climb. 18 → 22.
+  ⚠ **The two apex price rows this added — League's Grandmaster / Challenger and Valorant's
+  Radiant — are PLACEHOLDERS**, the only unsigned-off figures in those two hand-set tables, and
+  they are flagged as such in `data.py`. A tier missing from a `prices` table prices that rank at
+  **zero**, so every tier on a ladder must appear in it whether or not its figure is settled.
 - **What qualifies a game at all: an ORDERED competitive ladder `quote()` can price `from → to`.**
   Games whose boosting market is *progression* rather than rank are not here and cannot be, because
   the engine has no service for them — World of Warcraft's raids and Mythic+ keys, Escape from
@@ -1260,8 +1289,11 @@ player we do not play their game.
   Gran Turismo 7 (Driver Rating E → S) were both built and then **removed** for this: a rung there
   is a season of clean racing behind a Safety Rating gate, and "about 1 day" on it is a promise the
   guarantee page pays a 15% credit against. ⚠ **The same strain already exists on the short ladders
-  that ARE shipped** — Call of Duty (8 rungs), CS2 (9, and pre-existing), Clash Royale (10), EA FC
-  (11) all quote a full climb at 2 days. The honest fix is a per-game day multiplier in
+  that ARE shipped** — EA FC (11 rungs) and Clash Royale (7, and **shorter since the audit below**,
+  because Supercell deleted its three Challenger leagues) both quote a full climb at 2 days. Call of
+  Duty and CS2 used to be on this list and no longer are: both were on invented short ladders, and
+  correcting them to the real 22 and 30 rungs fixed the ETA as a side effect. The honest fix is a
+  per-game day multiplier in
   `pricing.py` plus its app.js mirror; it is not built, and it is a business decision because the
   ETA is a contractual promise.
 - **`tiered()` in data.py is new, and it is what most of the catalogue needed.** `subdivide()`
@@ -1399,23 +1431,57 @@ trust · 04 FAQ · close.
   boosters" and "3,000 in the Discord" are flagged there as invented: prices come through
   `from_price()` → `money()`, the roster counts off `BOOSTERS`/`STATS`, the coaching count and the
   FAQ's two price extremes off the catalogue, the sale answer off `PROMOS` and `D.BUNDLES`.
-  `gc_facts()` computes the lot once so the chips' counts and the sentences under them cannot
-  disagree.
-- **"Duo available" is not one of the filters.** Duo is offered on all nine titles here
-  (`mode_seg()` is in every configurator), so that chip would return the whole catalogue — the
-  handoff's own rule is that a filter has to mean something. Its slot went to **Valve titles**, which
-  is real, is two, and is the publisher split `gp_safety()` already argues per title. The four chips
-  are All / Riot / Valve / With coaching, single-select with `all` as the reset, each carrying its
-  count; none can return zero or all nine. **If a filter is ever added that can return nothing, that
-  empty state has to be designed** — the grid must not just collapse.
-- ⚠ **THE DEFAULT SORT IS A–Z NOW, AND THE GRID IS SERVER-RENDERED IN THAT ORDER** (2026-11-25,
-  with the catalogue expansion). Not a sort JS applies on load: the cards ship alphabetically with
+  `gc_facts()` computes the lot once so every count on the page and the sentences around them
+  cannot disagree. It outlived the filter chips it was first written for.
+- ⚠ **THE CHIPS AND THE SORT ARE GONE, AND THE SEARCH FIELD IS THE BAND'S ONLY CONTROL**
+  (2026-12-08, the owner's call). The row was All / Riot games / Valve games / With coaching beside
+  a three-option sort; both answer **browsing** questions — "whose games do you sell?" and "which is
+  cheapest?" — on a page nobody browses. At 41 ladders a visitor arrives knowing which game they
+  play, so the band is one control, sized as one (56px, a resting ember edge) and labelled as what
+  it is: "The quickest way to find your game", with the live count underneath.
+  - **The field sits ABOVE the popular shelf**, not between it and the A–Z board. A control
+    advertised as the quickest way in is not reachable past a ten-card shelf; `[data-gc-pop]` and
+    `[data-gc-subhead]` hide the moment anything is typed, so the hits rise to meet the field.
+  - **The sort went with the chips, and A–Z is now the page's ONE order** — "Featured" and "Lowest
+    price" are not one click away any more. `data-gc-order` / `data-gc-price` still ride on every
+    card, so putting a sort back reads attributes that are already there; `initCatalog()` reads
+    neither.
+  - **The chip counts were the only place Riot 5 / Valve 3 / coaching 11 were published.** The FAQ
+    and the services band still read them off `gc_facts()`, so nothing else moved.
+  - **If a filter is ever put back it still may not return nothing** without that empty state being
+    designed — and the one `gc_empty()` draws is the search's, not a chip's.
+- **The POPULAR SHELF leads the band, and it is a shortcut into the A–Z board rather than a second
+  catalogue** (`gc_popular()` / `gc_pop_card()`, the order in `D.POPULAR_SLUGS`). A–Z is the right
+  order for somebody who arrives knowing their game and the wrong one for everybody else: the first
+  screen opened on Apex Legends and Battlefield REDSEC while the games the shop actually runs on sat
+  four rows down behind the alphabet.
+  - ⚠ **The order is EDITORIAL and it is the business's call, not a measurement.** It is hand-ranked
+    by how many people play the ladder, weighted toward what we can deliver — nine of the ten are
+    `ORIGINAL_SLUGS`, the games with the price tables, the roster and the ad spend. Re-rank it by
+    editing that tuple and nothing else. ⚠ **Wild Rift is the one entry that is not an original**
+    and it has no boosters, so its page ships no "Who plays it" band — promoting a game the roster
+    does not cover is an operational commitment, not a merchandising one.
+  - ⚠ **Nothing on a shelf tile states a figure**, and that is why there is no `popularity` field on
+    a game: a player or order count here would be an invented statistic of exactly the kind the
+    `data.py` warning covers. The tile carries the shelf's own numeral and the same `from_price()`
+    the A–Z card quotes, and the sub-line says "our pick" — a selection, not a ranking of the world.
+  - **A shelf tile carries NONE of the `data-gc-*` contract** (`data-gc-pop-card` only). Every game
+    on it is also in the board below, so a second full card with the grid's attributes would be
+    counted by `initCatalog()`, re-sorted into the grid and returned twice by one search.
+  - **The shelf and the "All games" subhead hide themselves the moment the board is narrowed.** A
+    fixed row of ten ignoring the query, sitting above three search hits, is ten dead cards
+    contradicting the result under them — and a searched grid is not all games. One line in
+    `draw()`; both blocks carry a `display`, which is what the `.gc [hidden]` guard is for.
+  - On the phone it is the same snap rail the service and trust cards use: ten tiles stacked two-up
+    is five rows of shelf before the visitor reaches the search field, which is the control this
+    page is actually asked for.
+  - `test_catalog.py::test_the_popular_shelf_leads_the_board` locks the order, the numerals, the
+    absent grid contract, that every promoted game is in the board below, and the hide rule.
+- ⚠ **THE GRID IS SERVER-RENDERED A–Z** (2026-11-25, with the catalogue expansion; the only order
+  it has since the sort came off). Not a sort JS applies on load: the cards ship alphabetically with
   their letter dividers in the markup, so the page is an ordered, findable board **before a byte of
   script runs** — which is also what a crawler and a blocked-script connection get. A regression
   here looks like a working page, which is why `test_catalog.py` asserts the document order.
-  - **"Featured" survives as a sort** and is still `D.GAMES`' editorial order, carried on each card
-    as `data-gc-order`. It led the list while there were nine games and the lead tile was the
-    argument; at 41 it is not how anybody arrives. They come knowing which game they play.
   - **The letter dividers are `role="separator"`, deliberately not headings** — forty-odd `<h2>`s
     ahead of the page's real section headings would wreck the heading outline the CRO audit asks
     this page to keep, and a letter is a divider, not a section of content. `grid-column: 1 / -1`
@@ -1423,12 +1489,10 @@ trust · 04 FAQ · close.
   - **`gc_letter()` in build.py and `letterOf()` in app.js must fold identically** — anything
     outside A–Z groups under `#`. The dividers are server-rendered and JS only re-places them, so a
     disagreement puts a card under the wrong letter. Mirrored pair, same standing as `DAYS_*`.
-  - The dividers are drawn **only under the A–Z sort and only with no query**: a letter heading over
-    a price-sorted grid labels a group it does not describe, and over three search hits it is noise
+  - The dividers are drawn **only with no query**: over three search hits a letter heading is noise
     around the thing found.
-- **The search field is the band's primary control** (`gc_search()` → `[data-gc-q]`), and the chips
-  are secondary — the reverse of how this handoff shipped at nine games. The chips answer "whose
-  games do you sell?"; the only question the page is actually asked is "do you sell mine?".
+- **The search field is the band's one control** (`gc_search()` → `[data-gc-q]`), and the kicker
+  above it says so. The only question this page is actually asked is "do you sell mine?".
   - It matches a substring against `data-gc-keys`, built server-side from the name, the short code,
     the tab label and the publisher — so "lol", "cs", "mlbb" and "riot" all land somewhere sensible.
     On the card rather than rebuilt in JS, for the reason every other filter here reads a `data-*`
@@ -1440,13 +1504,13 @@ trust · 04 FAQ · close.
     the other is worse than one we draw.
   - ⚠ **`.gc-q` is in the MOBILE PASS 16px list.** A new field under 16px zooms mobile Safari and
     does not zoom back — see that block.
-- ⚠ **The empty state is REQUIRED, and this is the filter that made it so.** The chips were built so
-  none of them could return nothing; a search returns nothing on the first keystroke of a game we do
-  not sell. `gc_empty()` echoes the query in its own node (so the sentence around it stays a whole
+- ⚠ **The empty state is REQUIRED, and the search is what made it so.** The chips were built so
+  none of them could ever return nothing; a search returns nothing on the first keystroke of a game
+  we do not sell, and the search is all that is left. `gc_empty()` echoes the query in its own node (so the sentence around it stays a whole
   translatable text node) and offers two REAL destinations per the no-dead-controls rule: the reset,
   and `/support.html` for a ladder we have not got. The band's `.gc [hidden]` guard is what keeps it
   hidden, as with every other row here.
-- **They are "games", not "titles".** The chips, the count line, the aria-labels and the services
+- **They are "games", not "titles".** The count line, the aria-labels and the services
   band were reworded, and the `fr`/`de` keys were renamed with them — a changed English key falls
   back to English silently. The kicker and the reset carry a SPELLED count now, so both are `{}`
   patterns (`"{} games"`, `"Show all {}"`) rather than fixed keys that go stale on the next game.
@@ -1465,10 +1529,6 @@ trust · 04 FAQ · close.
   title, which on this build sits directly under art that already *is* the game's wordmark — so the
   tile said the name twice, once as a logo and again as a letter. `.gc-name-row` survives as the
   row's `min-width: 0` wrapper.
-- **The filter chips and the sort control are one state with two presentations.** The segmented
-  control and the native `<select>` are both in the DOM at every width and CSS picks one (a
-  three-option segment does not fit beside the count at 390px); `initCatalog()` re-marks both
-  whichever fired. Same technique as the Best Sellers tier grid, same reason.
 - **"Compare all titles" is not drawn.** It is referenced twice in the handoff and the page behind it
   does not exist — the rule that keeps the live feed's rows unlinked. The phone's `.gc-bar` carries
   the one real action ("Start with <lead game>", read off the catalogue). It is `position: fixed`
@@ -1498,7 +1558,7 @@ trust · 04 FAQ · close.
   makes, so the answer and the nine game pages state one number (19–37% today).
 - **Breakpoints follow the site's 1200/1000/760**, not the handoff's 1280/1024/768: 1200 takes the
   services to two columns and narrows the rail; 1000 is two card columns, the head stacked and the
-  FAQ column unsticky; 760 is the whole phone pattern (one card per row, chip rail, native sort,
+  FAQ column unsticky; 760 is the whole phone pattern (one card per row, the field full-width,
   service and trust rails, sticky bar). The handoff draws 1440 and 390 and asks for the middle to be
   confirmed with the designer.
 - **i18n**: every figure rides in its own `<b>` so the sentences stay whole translatable nodes — the

@@ -3942,13 +3942,13 @@ def _rank_side(game, side):
     """Split "Gold IV" into ("Gold", "IV", ""), against that game's ladder.
 
     Matching on the game's own tier names rather than on whitespace is what
-    keeps multi-word tiers ("Grand Champ I") and rating ladders ("19k Premier",
+    keeps multi-word tiers ("Grand Champion I") and rating ladders ("19k Premier",
     where the trailing word names the ladder, not a division) from parsing into
     nonsense. An unmatched side returns None and the caller drops back to
     printing the rank as written.
     """
     side = side.strip()
-    # Longest tier name first, so "Grand Champ" is tried before "Champion".
+    # Longest tier name first, so "Grand Champion" is tried before "Champion".
     for t in sorted(game["tiers"], key=len, reverse=True):
         if side == t:
             return t, "", ""
@@ -5508,22 +5508,12 @@ def gc_facts():
     return _GC_FACTS
 
 
-# (key, label, predicate) — single-select, `all` is the reset. Each chip carries
-# its count, and none of them can return zero or the whole catalogue: that is the
-# property that makes the row worth having (see the "Duo available" note above).
-GC_FILTERS = [
-    ("all", "All games", lambda g: True),
-    ("riot", "Riot games", lambda g: D.publisher(g) == "Riot"),
-    ("valve", "Valve games", lambda g: D.publisher(g) == "Valve"),
-    ("coaching", "With coaching", offers_coaching),
-]
-
-# (key, label). A–Z IS THE DEFAULT, and the grid is server-rendered in that
-# order — see gc_catalog(). "Featured" is the catalogue's own editorial order
-# (D.GAMES) and stays available; it led the list while there were nine games and
-# the lead tile was the argument. At eighty it is not how anybody arrives: they
-# come knowing which game they play, so the page's job is to let them find it.
-GC_SORTS = [("az", "A–Z"), ("featured", "Featured"), ("price", "Lowest price")]
+# THE CHIPS AND THE SORT ARE GONE (2026-12-08, the owner's call), and the
+# search field took the whole row — see gc_toolbar(). The predicates survive on
+# the CARDS (`data-gc-riot|valve|coaching`), so putting a filter back is a row
+# of buttons reading attributes that are already there; what is NOT coming back
+# is the sort, because the grid is server-rendered A–Z and that is now the only
+# order the page has.
 
 
 def gc_letter(name):
@@ -5602,13 +5592,86 @@ def gc_card(g, i, featured=False):
     </a>"""
 
 
+def gc_pop_card(g, n):
+    """One tile on the popular shelf — a compact copy of `gc_card()`.
+
+    Deliberately NOT `gc_card()` itself, and deliberately carrying none of the
+    `data-gc-*` contract: every game here is also in the A–Z board below, so a
+    second full card with the filter's own attributes on it would be counted by
+    `initCatalog()`, re-sorted into the grid, and returned twice by one search.
+    The shelf is a shortcut into that board, so it is drawn as a shelf — art,
+    name, price — and reads as one rather than as a duplicate catalogue.
+
+    The numeral is the shelf's order and nothing else. ⚠ No figure is printed
+    beside a game here: the ranking is editorial (see `D.POPULAR_SLUGS`) and a
+    player count or an order count would be an invented statistic.
+    """
+    return f"""<a class="gc-pop-card" href="/games/{g['slug']}.html"
+      data-gc-pop-card style="--h: {g['hue']}">
+      <span class="gc-pop-art">
+        <img src="{img('/assets/img/band-%s.svg' % g['slug'])}" alt="" width="1200" height="300" loading="lazy">
+        <span class="gc-pop-veil" aria-hidden="true"></span>
+        <span class="gc-pop-rank" aria-hidden="true">{n:02d}</span>
+      </span>
+      <span class="gc-pop-body">
+        <span class="gc-pop-name">{esc(g['name'])}</span>
+        <span class="gc-pop-foot">
+          <span class="gc-pop-price">
+            <span class="gc-from">From</span>
+            <span class="gc-pop-fig">{money(from_price(g))}</span>
+          </span>
+          <span class="gc-pop-arrow" aria-hidden="true">{_ico("arrow", 12, "ico", stroke=True)}</span>
+        </span>
+      </span>
+    </a>"""
+
+
+def gc_popular():
+    """The popular shelf, above the toolbar.
+
+    The catalogue is server-rendered A–Z, which is right for somebody who
+    arrives knowing their game and wrong for everybody else: the first screen
+    opened on Apex Legends and Battlefield REDSEC while the games the shop
+    actually runs on sat four rows down behind the alphabet. This is the one
+    band that answers "what do you sell most of" without touching that order.
+
+    Load-bearing:
+      · **The order is `D.POPULAR_SLUGS` and nothing here re-ranks it.** It is
+        an editorial list, hand-ordered, and the ⚠ on it says why there is no
+        per-game popularity figure to sort by.
+      · **The price is `from_price()` through `money()`**, the same derivation
+        the A–Z card and the H1 of every game page make, so the shelf cannot
+        quote a different "from" than the card ten rows below it.
+      · **It hides itself the moment the board is narrowed** — see
+        `initCatalog()`. A fixed row of ten ignoring the query, sitting above
+        three search hits, is ten dead cards contradicting the result under
+        them; the "All games" subhead goes with it for the same reason, because
+        a filtered grid is not all games.
+      · **The sub-line says "our pick", and carries no figure.** The order is
+        editorial and nothing measures it, so the copy claims a selection
+        rather than a ranking of the world; and the band already states the
+        catalogue size twice (the kicker and the count line), so a third
+        number here is one more thing to go stale.
+    """
+    cards = "".join(gc_pop_card(g, i + 1) for i, g in enumerate(D.popular_games()))
+    return f"""<div class="gc-pop" data-gc-pop>
+      <div class="gc-pop-head">
+        <h2 class="gc-pop-h">Popular games</h2>
+        <p class="gc-pop-n"><span>Our pick of the ladders people play most —
+        the full catalogue is right below.</span></p>
+      </div>
+      <div class="gc-pop-grid">{cards}</div>
+    </div>"""
+
+
 def gc_count(cls=""):
     """"Showing N of M games." — the figures in their own nodes so the words
     around them stay whole translatable text nodes.
 
-    Rendered twice, deliberately: on the phone it belongs beside the sort control
-    above the grid, on desktop it is the centred line under it, and those are two
-    places in the document. One `[data-gc-shown]` selector fills both.
+    Rendered twice, deliberately: once under the search field, where it is that
+    field's live feedback as the board narrows, and once in the filtered footer
+    under the grid. Those are two places in the document and one
+    `[data-gc-shown]` selector fills both.
     """
     return (f'<span class="gc-count{(" " + cls) if cls else ""}"><span>Showing</span> '
             f'<b data-gc-shown>{len(D.GAMES)}</b> <span>of</span> <b>{len(D.GAMES)}</b> '
@@ -5616,13 +5679,13 @@ def gc_count(cls=""):
 
 
 def gc_search():
-    """The find-your-game field.
+    """The find-your-game field — the only control on this band.
 
-    The catalogue is eighty ladders. Three publisher chips over an A–Z grid is
-    not a way to find one in it: the chips answer "whose games do you sell?",
-    and the only question this page is actually asked is "do you sell mine?".
-    So the field is the primary control here and the chips are secondary, which
-    is the reverse of how the band shipped at nine games.
+    Forty-one ladders. Publisher chips over an A–Z grid were never a way to
+    find one in it: they answer "whose games do you sell?", and the only
+    question this page is actually asked is "do you sell mine?". So the chips
+    and the sort came off entirely and the field took the row — 56px, its own
+    kicker saying it is the quickest way in, and the live count under it.
 
     It is a plain substring match over `data-gc-keys` — name, short code, tab
     label, publisher — done in the browser over cards that are all already in
@@ -5652,8 +5715,10 @@ def gc_empty():
     can return nothing needs a designed empty state, and the chips were built
     so none of them could — a search box can, on the first keystroke of a game
     we do not sell. Both actions are real destinations, per the no-dead-controls
-    rule: the reset puts the grid back, and the support page is where a request
-    for a ladder we have not got actually lands.
+    rule: the reset puts the grid back, and the ask RECORDS the game — it used
+    to link at the generic support form, where the visitor had to re-type the
+    name and `support.py` stored nothing, so nothing counted it. The query they
+    already typed is the signal; the email is optional on top of it.
 
     The query is echoed in its own node, so the sentence around it stays a whole
     translatable text node.
@@ -5661,48 +5726,85 @@ def gc_empty():
     return f"""<div class="gc-empty" data-gc-empty hidden>
       {_ico("crosshair", 22, "gc-empty-i", stroke=True)}
       <p class="gc-empty-t"><span>No game matches</span> <b data-gc-echo></b></p>
-      <p class="gc-empty-p">We boost ranked ladders — if your game has one and it
-      is not here, ask and we will look at adding it.</p>
+      <p class="gc-empty-p">We price any ranked ladder. Tell us the climb and
+      your price comes back by email.</p>
       <span class="gc-empty-row">
         <button type="button" class="gc-empty-x" data-gc-qclear>
           {_ico("undo", 13, "ico gc-reset-i", stroke=True)}<span>Show all games</span>
         </button>
-        <a class="gc-empty-a" href="/support.html"><span>Ask for a game</span>
-        {_ico("arrow", 13, "ico", stroke=True)}</a>
+        <button type="button" class="gc-empty-a" data-gc-ask>
+          <span>Get a price for it</span>{_ico("arrow", 13, "ico", stroke=True)}
+        </button>
       </span>
+
+      <!-- The ask. Revealed by the button above rather than shipped open: the
+           first thing somebody who found nothing wants is the grid back, and a
+           form in front of that reads as a toll gate. Both outcomes ride in the
+           DOM with one hidden, per the whole-text-node i18n rule — a sentence
+           written in by JS arrives untranslated. -->
+      <form class="gc-ask" data-gc-ask-form hidden>
+        <p class="gc-ask-l"><span>Where you are now, and where you want to be.</span></p>
+        <span class="gc-ask-row">
+          <input class="gc-ask-in gc-ask-rank" type="text" name="from"
+                 placeholder="Current rank" aria-label="Current rank"
+                 autocomplete="off" data-gc-ask-from>
+          {_ico("arrow", 13, "ico gc-ask-arrow", stroke=True)}
+          <input class="gc-ask-in gc-ask-rank" type="text" name="to"
+                 placeholder="Target rank" aria-label="Target rank"
+                 autocomplete="off" data-gc-ask-to>
+        </span>
+        <span class="gc-ask-row">
+          <input class="gc-ask-in" id="gc-ask-mail" type="email" name="email"
+                 autocomplete="email" placeholder="you@example.com"
+                 aria-label="Your email" required data-gc-ask-mail>
+          <button class="gc-ask-go" type="submit" data-gc-ask-send>
+            <span>Ask for a price</span>
+          </button>
+        </span>
+        <p class="gc-ask-n"><span>Your price comes straight back by email, on the
+        same money-back terms as every other order.</span></p>
+      </form>
+      <p class="gc-ask-ok" data-gc-ask-done hidden>
+        {_ico("seal", 14, "ico", stroke=True)}<span>Got it — your price is on its
+        way to that address.</span>
+      </p>
     </div>"""
 
 
 def gc_toolbar():
-    chips = ""
-    for key, label, pred in GC_FILTERS:
-        on = key == "all"
-        chips += (f'<button type="button" class="gc-chip{" is-on" if on else ""}" '
-                  f'data-gc-filter="{key}" aria-pressed="{"true" if on else "false"}">'
-                  f'<span>{esc(label)}</span>'
-                  f'<b class="gc-chip-n">{sum(1 for g in D.GAMES if pred(g))}</b></button>')
-    first = GC_SORTS[0][0]
-    segs = "".join(f'<button type="button" class="gc-seg-o{" is-on" if k == first else ""}" '
-                   f'data-gc-sort="{k}" aria-pressed="{"true" if k == first else "false"}">'
-                   f'{esc(lab)}</button>' for k, lab in GC_SORTS)
-    opts = "".join('<option value="%s">%s</option>' % (k, esc(lab)) for k, lab in GC_SORTS)
-    # Both controls are always in the DOM and CSS picks one — the same technique
-    # the Best Sellers band uses for its tier grid and its native select, and for
-    # the same reason: a three-option segmented control does not fit beside the
-    # count at 390px. They write one state; initCatalog() re-marks both.
+    """The find-your-game row — the band's ONLY control now.
+
+    It used to be this field beside four publisher chips and a three-option
+    sort. Both of those answer questions nobody arrives with: "whose games do
+    you sell?" and "which is cheapest?" are browsing questions, and at 41
+    ladders nobody browses — they come knowing which game they play. So the
+    row is one control, given the width, the height and a line that says
+    outright that it is the quickest way in.
+
+    What was lost with them, deliberately:
+      • the SORT. The grid is server-rendered A–Z with its letter dividers
+        (see gc_catalog()), so A–Z is the page's one order and "Featured" /
+        "Lowest price" are gone with the control. `data-gc-order` and
+        `data-gc-price` still ride on every card.
+      • the CHIP COUNTS. Riot 5 / Valve 3 / coaching 11 were the only place
+        those figures were published; the FAQ and the services band still read
+        them off `gc_facts()`, so nothing else moved.
+
+    The count line sits under the field rather than beside a sort control,
+    because it is now the field's own feedback: `[data-gc-shown]` is rewritten
+    on every keystroke, so typing shows the board narrowing as you go.
+    """
     return f"""<div class="gc-tools">
-      {gc_search()}
-      <div class="gc-chips" role="group" aria-label="Filter games">{chips}</div>
-      <div class="gc-sortwrap">
-        {gc_count("gc-count-sm")}
-        <span class="gc-sort-l">Sort</span>
-        <div class="gc-seg" role="group" aria-label="Sort games">{segs}</div>
-        <div class="gc-sortsel">
-          {_ico("filter", 14, "gc-sortsel-i", stroke=True)}
-          <span class="gc-sortsel-t" data-gc-sortlabel>{esc(GC_SORTS[0][1])}</span>
-          {_CARET}
-          <select class="gc-sortsel-s" data-gc-sortsel aria-label="Sort games">{opts}</select>
-        </div>
+      <div class="gc-find">
+        <span class="gc-find-k">
+          {_ico("bolt", 13, "gc-find-i", stroke=True)}<span>The quickest way to find your game</span>
+        </span>
+        {gc_search()}
+        <p class="gc-find-h">
+          <span>Type the name or a short code — lol, cs2, mlbb — or scroll the
+          A–Z board below.</span>
+          {gc_count("gc-count-live")}
+        </p>
       </div>
     </div>"""
 
@@ -5765,7 +5867,17 @@ def gc_catalog():
       Placements, net wins, duo and coaching are offered on the ladders that have
       them — each card says which.</span></p>
     </div>
+    <!-- The field sits ABOVE the popular shelf, not between it and the board.
+         It is advertised as the quickest way in, and a control a visitor has to
+         scroll a ten-card shelf to reach is not the quickest way to anything.
+         The shelf and the "All games" rule are both hidden the moment anything
+         is typed, so the hit list rises to meet the field it came from. -->
     {gc_toolbar()}
+    {gc_popular()}
+    <div class="gc-sub" data-gc-subhead>
+      <h2 class="gc-sub-h">All games</h2>
+      <span class="gc-sub-r" aria-hidden="true"></span>
+    </div>
     <div class="gc-grid" data-gc-grid>{cards}</div>
     {gc_empty()}
     <div class="gc-foot" data-gc-foot hidden>
@@ -9020,6 +9132,478 @@ def page_guides():
                   head=chrome_guides(), foot=foot_min(), body_class="gd-page")
 
 
+
+# ══════════════════════════════════════════════════════════════════════════
+#  /custom.html — the any-game landing page (paid traffic)
+# ══════════════════════════════════════════════════════════════════════════
+# Built for ONE job: Meta traffic, where the campaign does not yet know which
+# games convert. So the page is game-agnostic and asks the only question that
+# matters, then forks on the answer:
+#
+#   the game IS in the catalogue  → send them to its configurator, which prices
+#                                   it instantly off the real engine
+#   the game is NOT               → capture it as a quote request (demand.py)
+#
+# That fork is what lets one ad set run against any game. A visitor is never
+# shown a form for a game we already sell — that would be a worse experience
+# than the catalogue they could have used — and never shown a price for a game
+# we do not, because `quote()` has no ladder, no factor and no `DAYS_*` for it
+# and the ETA on the guarantee page pays a 15% credit.
+#
+# ⚠ It is deliberately OUT of the sitemap and carries `noindex`, via
+# `_indexable()`: the traffic is bought, not earned, and a thin lead page
+# competing with /games for the same queries would be the one thing SEO does
+# not want. Widen that only if the page ever earns organic intent of its own.
+#
+# `?q=<game>` prefills the field, so a campaign can run one ad set per game
+# against the same page and read the answer back per game in /ops → Demand.
+def page_custom():
+    """The any-game landing page — a four-step conversation, for paid traffic.
+
+    Built for ONE job: Meta traffic, where the campaign does not yet know which
+    games convert. So it asks the only question that matters first — which game
+    — and forks on the answer:
+
+      the game IS in the catalogue  → send them to its configurator, which
+                                      prices it instantly off the real engine
+      the game is NOT               → ask the climb, ask how many ranks it
+                                      spans, and quote it from the same engine
+                                      (pricing.custom_quote) there and then
+
+    ⚠ **IT IS A FORM FIRST AND A CONVERSATION SECOND**, and that order is the
+    whole no-JS contract this site keeps everywhere else. Every step ships
+    VISIBLE in the HTML: with scripting off the page is one plain form that
+    submits and captures, and a crawler reads all of it. `initChat()` is the
+    enhancement — it hides the later steps and reveals them one at a time. A
+    chat assembled by JS from an empty page would be a blank screen for anyone
+    whose script did not run, on the one page the ad spend lands on.
+
+    ⚠ **Every line the page says ships in the DOM.** i18n.js matches whole text
+    nodes, so a question written in by JS arrives untranslated. Only the
+    visitor's OWN answers are written by JS, into the transcript — those are
+    data (a game name, a rank), never copy.
+
+    ⚠ It is deliberately OUT of the sitemap and carries `noindex`, via
+    `_indexable()`: the traffic is bought, not earned, and a thin lead page
+    competing with /games for the same queries is the one thing SEO does not
+    want.
+
+    `?q=<game>` answers step one from the ad, so a campaign can run one ad set
+    per game against the same page and read the answer back per game in
+    /ops → Demand.
+    """
+    steps = [
+        ("list-search", "You name the game",
+         "Any ranked ladder, and the rank you want on it."),
+        ("user", "Someone who plays it prices the climb",
+         "Your price is worked out against the ladder you actually play, not a "
+         "generic rate card."),
+        ("seal", "Same terms as everything else",
+         "Money-back until a booster is assigned, pause whenever you like, and a "
+         "VPN matched to your region."),
+    ]
+    steps_html = "".join(
+        f'<li class="cu-step-c"><span class="cu-step-i">{_ico(ico, 17, "ico", stroke=True)}</span>'
+        f'<h3 class="cu-step-t">{esc(t)}</h3><p class="cu-step-b">{esc(b)}</p></li>'
+        for ico, t, b in steps)
+
+    rungs_html = "".join(
+        f'<button type="button" class="cu-chip" data-cu-rung="{v}"><span>{esc(lab)}</span></button>'
+        for v, lab in ((2, "1–2"), (4, "3–5"), (8, "6–10"), (15, "11–20"), (28, "20+")))
+
+    body = f"""
+<section class="hero-a hero-a-lit cu">
+  <div class="wrap cu-wrap">
+    <p class="cu-kicker"><span>Any ranked game</span></p>
+    <h1 class="cu-h1"><span>Tell us the game.</span> <em>We price the climb.</em></h1>
+    <p class="cu-lede"><span>Every ranked ladder, priced to the division. Name
+    yours and we take it from there.</span></p>
+
+    <div class="cu-box" data-cu-chat>
+      <!-- The transcript. JS writes the visitor's OWN answers here as they go;
+           it never writes copy, because i18n matches whole text nodes. -->
+      <ol class="cu-log" data-cu-log aria-live="polite"></ol>
+
+      <!-- STEP 1 · the game ------------------------------------------------ -->
+      <div class="cu-step" data-cu-step="game">
+        <p class="cu-bot"><span>Which game do you play?</span></p>
+        <span class="cu-field">
+          {_ico("list-search", 16, "cu-field-i", stroke=True)}
+          <input class="cu-in" id="cu-game" type="text" autocomplete="off"
+                 spellcheck="false" placeholder="Start typing a game"
+                 aria-label="Which game do you play?" data-cu-q>
+        </span>
+
+        <a class="cu-hit" data-cu-hit hidden href="/games/">
+          <span class="cu-hit-l"><b data-cu-hit-name></b>
+          <span>is on the site — see your price now.</span></span>
+          {_ico("arrow", 14, "ico", stroke=True)}
+        </a>
+
+        <p class="cu-guess" data-cu-guess hidden>
+          <span>Did you mean</span>
+          <button type="button" class="cu-guess-y" data-cu-guess-yes><b data-cu-guess-name></b></button>
+          <span>?</span>
+          <button type="button" class="cu-guess-n" data-cu-guess-no><span>No, keep what I typed</span></button>
+        </p>
+
+        <button type="button" class="cu-go cu-next" data-cu-next="game" hidden>
+          <span>That's the one</span>
+        </button>
+      </div>
+
+      <!-- STEP 2 · the climb ----------------------------------------------- -->
+      <div class="cu-step" data-cu-step="ranks">
+        <p class="cu-bot"><span>Where are you now, and where do you want to be?</span></p>
+        <span class="cu-row">
+          <input class="cu-in cu-in-sm" type="text" placeholder="Current rank"
+                 aria-label="Current rank" autocomplete="off" data-cu-from>
+          {_ico("arrow", 13, "ico cu-arrow", stroke=True)}
+          <input class="cu-in cu-in-sm" type="text" placeholder="Target rank"
+                 aria-label="Target rank" autocomplete="off" data-cu-to>
+        </span>
+        <button type="button" class="cu-go cu-next" data-cu-next="ranks">
+          <span>Next</span>
+        </button>
+      </div>
+
+      <!-- STEP 3 · how far ------------------------------------------------- -->
+      <!-- The one input the formula is missing. We do not carry this ladder,
+           so we cannot count the rungs between those two ranks — the person
+           who plays it can. Everything else comes off pricing.py's constants. -->
+      <div class="cu-step" data-cu-step="size">
+        <p class="cu-bot"><span>How many ranks apart is that?</span></p>
+        <span class="cu-chips" data-cu-rungs>{rungs_html}</span>
+      </div>
+
+      <!-- STEP 4 · the price and the pay ------------------------------------ -->
+      <div class="cu-step" data-cu-step="pay">
+        <p class="cu-bot"><span>Here is your price.</span></p>
+        <span class="cu-price" data-cu-price>
+          <span class="cu-price-l"><span>Your price</span></span>
+          <b class="cu-price-n" data-cu-total></b>
+          <span class="cu-price-e"><span>Delivered in</span> <b data-cu-eta></b></span>
+        </span>
+        <form class="cu-ask" data-cu-form>
+          <span class="cu-row">
+            <input class="cu-in cu-in-sm" type="email" placeholder="you@example.com"
+                   aria-label="Your email" autocomplete="email" required data-cu-mail>
+            <button class="cu-go" type="submit" data-cu-pay><span>Continue to payment</span></button>
+          </span>
+          <p class="cu-note"><span>Money-back until a booster is assigned, the same
+          as every other order on the site.</span></p>
+        </form>
+        <p class="cu-done" data-cu-done hidden>
+          {_ico("seal", 15, "ico", stroke=True)}<span>Got it — your price is on its
+          way to that address.</span>
+        </p>
+        <p class="cu-err" data-cu-err hidden>
+          <span>We could not open the payment page just then. Your request is saved
+          and we will email you the price instead.</span>
+        </p>
+      </div>
+
+      <button type="button" class="cu-restart" data-cu-restart hidden>
+        <span>Start again</span>
+      </button>
+    </div>
+
+    {guarantee_row()}
+  </div>
+</section>
+
+<section class="cu-how">
+  <div class="wrap">
+    <h2 class="cu-how-h"><span>How a custom order runs</span></h2>
+    <ol class="cu-steps">{steps_html}</ol>
+  </div>
+</section>
+"""
+
+    js = """<script>
+(function () {
+  var D = window.ESB_DATA || {};
+  var SLUGS = D.slugs || {};
+  var SHORTS = D.shorts || {};
+  var CU = D.custom || {};
+  var box = document.querySelector("[data-cu-q]");
+  if (!box) return;
+
+  var chat = document.querySelector("[data-cu-chat]");
+  var log = document.querySelector("[data-cu-log]");
+  var hit = document.querySelector("[data-cu-hit]");
+  var hitName = document.querySelector("[data-cu-hit-name]");
+  var guess = document.querySelector("[data-cu-guess]");
+  var guessName = document.querySelector("[data-cu-guess-name]");
+  var nextGame = document.querySelector('[data-cu-next="game"]');
+  var form = document.querySelector("[data-cu-form]");
+  var done = document.querySelector("[data-cu-done]");
+  var errEl = document.querySelector("[data-cu-err]");
+  var fromEl = document.querySelector("[data-cu-from]");
+  var toEl = document.querySelector("[data-cu-to]");
+  var mailEl = document.querySelector("[data-cu-mail]");
+  var totalEl = document.querySelector("[data-cu-total]");
+  var etaEl = document.querySelector("[data-cu-eta]");
+  var restart = document.querySelector("[data-cu-restart]");
+
+  function fold(s) { return (s || "").toLowerCase().replace(/[^a-z0-9]+/g, ""); }
+  function toks(s) { return (s || "").toLowerCase().match(/[a-z0-9]+/g) || []; }
+
+  // A short code matches only as a WHOLE token — "lol", "cod", "tft" — never as
+  // a substring, which is what puts "rl" inside "world" and answers that we
+  // already sell World of Warcraft.
+  function match(q) {
+    var f = fold(q), t = toks(q), name;
+    if (!f) return null;
+    for (name in SLUGS) { if (fold(name) === f) return name; }
+    for (name in SHORTS) {
+      var sc = (SHORTS[name] || "").toLowerCase();
+      if (sc && t.indexOf(sc) >= 0) return name;
+    }
+    for (name in SLUGS) {
+      var nf = fold(name);
+      if (nf.length >= 8 && (f.indexOf(nf) >= 0 || nf.indexOf(f) >= 0) && f.length >= 4) return name;
+    }
+    for (name in SLUGS) {
+      var ns = toks(name);
+      for (var i = 0; i < ns.length; i++) {
+        if (ns[i].length >= 4 && t.indexOf(ns[i]) >= 0) return name;
+      }
+    }
+    return null;
+  }
+
+  /* Typo correction, deliberately NOT a model call: "valorent", "overwach 2",
+     "leauge" are the overwhelming majority of what a search box gets wrong, and
+     edit distance fixes them with no key, no network and nothing to inject
+     into. A correction is OFFERED, never applied — silently rewriting "Smite 2"
+     to "Smite" quotes the wrong ladder. */
+  function dist(a, b) {
+    var m = a.length, n = b.length, prev = [], cur = [], i, j;
+    if (!m) return n;
+    if (!n) return m;
+    for (j = 0; j <= n; j++) prev[j] = j;
+    for (i = 1; i <= m; i++) {
+      cur[0] = i;
+      for (j = 1; j <= n; j++) {
+        cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1,
+                          prev[j - 1] + (a.charAt(i - 1) === b.charAt(j - 1) ? 0 : 1));
+      }
+      for (j = 0; j <= n; j++) prev[j] = cur[j];
+    }
+    return prev[n];
+  }
+  function nearest(q) {
+    var f = fold(q), best = null, bestD = 99, name;
+    if (f.length < 3) return null;
+    for (name in SLUGS) {
+      var d = dist(f, fold(name));
+      var allow = Math.max(1, Math.min(4, Math.floor(fold(name).length / 5)));
+      if (d <= allow && d < bestD) { bestD = d; best = name; }
+    }
+    return best;
+  }
+
+  // ── the conversation ────────────────────────────────────────────────────
+  // Every step ships visible so the page works with no JS; this is what turns
+  // it into one question at a time.
+  var STEPS = ["game", "ranks", "size", "pay"];
+  var at = 0, rungs = 0, overridden = false;
+
+  function stepEl(n) { return document.querySelector('[data-cu-step="' + n + '"]'); }
+  function show() {
+    STEPS.forEach(function (n, i) { stepEl(n).hidden = i !== at; });
+    restart.hidden = at === 0;
+  }
+  function say(answer) {
+    // The visitor's own words, echoed back. Data, never copy — which is why
+    // this is the one thing JS writes into the page.
+    var li = document.createElement("li");
+    li.className = "cu-said";
+    li.textContent = answer;
+    log.appendChild(li);
+  }
+  function advance(answer) {
+    if (answer) say(answer);
+    at = Math.min(at + 1, STEPS.length - 1);
+    show();
+    var f = stepEl(STEPS[at]).querySelector("input");
+    if (f) { try { f.focus({ preventScroll: true }); } catch (e) { f.focus(); } }
+  }
+
+  function priceIt() {
+    // Through window.esbQuote, the one client mirror of pricing.quote(), so
+    // this page cannot show a number the server would refuse.
+    var q = window.esbQuote ? window.esbQuote({
+      service: "custom", customGame: box.value.trim(), rungs: rungs,
+      from: fromEl.value.trim(), to: toEl.value.trim(), mode: "Solo"
+    }) : null;
+    if (!q) return 0;
+    totalEl.textContent = window.esbMoney ? window.esbMoney(q.total) : ("$" + q.total);
+    etaEl.textContent = q.eta;
+    return q.total;
+  }
+
+  // ── step 1 ──────────────────────────────────────────────────────────────
+  var timer = 0;
+  function paint() {
+    var q = box.value.trim();
+    if (q.length < 2) { hit.hidden = true; guess.hidden = true; nextGame.hidden = true; return; }
+    var name = match(q);
+    if (name) {
+      hit.hidden = false; guess.hidden = true; nextGame.hidden = true;
+      hitName.textContent = name;
+      hit.setAttribute("href", "/games/" + SLUGS[name]);
+      return;
+    }
+    var near = overridden ? null : nearest(q);
+    if (near) {
+      hit.hidden = true; nextGame.hidden = true;
+      guess.hidden = false;
+      guessName.textContent = near;
+      guess.setAttribute("data-for", near);
+      return;
+    }
+    hit.hidden = true; guess.hidden = true; nextGame.hidden = false;
+  }
+  box.addEventListener("input", function () {
+    overridden = false;
+    clearTimeout(timer);
+    timer = setTimeout(paint, 120);
+  });
+  box.addEventListener("keydown", function (e) {
+    if (e.key === "Enter") { e.preventDefault(); if (!nextGame.hidden) nextGame.click(); }
+  });
+  document.querySelector("[data-cu-guess-yes]").addEventListener("click", function () {
+    var name = guess.getAttribute("data-for");
+    if (name) { box.value = name; overridden = false; paint(); }
+  });
+  document.querySelector("[data-cu-guess-no]").addEventListener("click", function () {
+    overridden = true; paint();
+  });
+  nextGame.addEventListener("click", function () { advance(box.value.trim()); });
+
+  // ── step 2 ──────────────────────────────────────────────────────────────
+  document.querySelector('[data-cu-next="ranks"]').addEventListener("click", function () {
+    var a = fromEl.value.trim(), b = toEl.value.trim();
+    advance(a && b ? (a + " \\u2192 " + b) : (a || b || ""));
+  });
+  [fromEl, toEl].forEach(function (el) {
+    el.addEventListener("keydown", function (e) {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        if (el === fromEl) { toEl.focus(); }
+        else { document.querySelector('[data-cu-next="ranks"]').click(); }
+      }
+    });
+  });
+
+  // ── step 3 ──────────────────────────────────────────────────────────────
+  Array.prototype.forEach.call(document.querySelectorAll("[data-cu-rung]"), function (b) {
+    b.addEventListener("click", function () {
+      Array.prototype.forEach.call(document.querySelectorAll("[data-cu-rung]"), function (o) {
+        o.setAttribute("aria-pressed", o === b ? "true" : "false");
+      });
+      rungs = parseInt(b.getAttribute("data-cu-rung"), 10) || 0;
+      priceIt();
+      advance(b.textContent.trim() + " ranks");
+    });
+  });
+
+  // ── step 4 ──────────────────────────────────────────────────────────────
+  function capture(total) {
+    var body = {
+      kind: "ask", q: box.value.trim(),
+      email: mailEl.value.trim(),
+      frm: fromEl.value.trim(), to: toEl.value.trim(),
+      // What the visitor was actually SHOWN. Without it nobody can tell, after
+      // the fact, what this person was quoted.
+      rungs: rungs, shown: total
+    };
+    try {
+      body.tz = Intl.DateTimeFormat().resolvedOptions().timeZone || "";
+      body.lang = navigator.language || "";
+    } catch (e) {}
+    try {
+      var blob = JSON.stringify(body);
+      if (navigator.sendBeacon) {
+        navigator.sendBeacon("/api/demand", new Blob([blob], { type: "application/json" }));
+      } else {
+        fetch("/api/demand", { method: "POST", body: blob, keepalive: true,
+                               headers: { "Content-Type": "application/json" } });
+      }
+    } catch (e) {}
+  }
+
+  form.addEventListener("submit", function (e) {
+    e.preventDefault();
+    var game = box.value.trim();
+    if (!game || !rungs) return;
+    var total = priceIt();
+
+    // The lead is captured BEFORE the redirect, every time. A visitor who
+    // abandons on Stripe's page is still somebody who asked for a price on a
+    // game we do not carry, and that is the signal this whole page exists for.
+    capture(total);
+    try { if (window.fbq) window.fbq("track", "Lead", { content_name: game }); } catch (err) {}
+    if (window.esbTrack) window.esbTrack("generate_lead", { method: "custom_quote" });
+
+    var pay = document.querySelector("[data-cu-pay]");
+    pay.disabled = true;
+    fetch("/api/checkout", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        service: "custom", custom_game: game, rungs: rungs,
+        from: fromEl.value.trim(), to: toEl.value.trim(),
+        mode: "Solo", email: mailEl.value.trim(),
+        client_total: total,
+        currency: (window.ESB_LOCALE && window.ESB_LOCALE.currency) || "USD"
+      })
+    }).then(function (r) { return r.json().catch(function () { return {}; }); })
+      .then(function (res) {
+        if (res && res.url) { window.location.href = res.url; return; }
+        // Unconfigured or refused — degrade, never pretend. The request is
+        // already stored, so the honest line is that we will mail the price.
+        form.hidden = true;
+        (res && res.error === "payments_not_configured" ? done : errEl).hidden = false;
+      })
+      .catch(function () {
+        form.hidden = true;
+        errEl.hidden = false;
+      });
+  });
+
+  restart.addEventListener("click", function () {
+    at = 0; rungs = 0; overridden = false;
+    log.innerHTML = "";
+    box.value = ""; fromEl.value = ""; toEl.value = ""; mailEl.value = "";
+    done.hidden = true; errEl.hidden = true; form.hidden = false;
+    var pay = document.querySelector("[data-cu-pay]");
+    if (pay) pay.disabled = false;
+    Array.prototype.forEach.call(document.querySelectorAll("[data-cu-rung]"), function (o) {
+      o.setAttribute("aria-pressed", "false");
+    });
+    show(); paint(); box.focus();
+  });
+
+  // One ad set per game can deep-link ?q=<game>, so /ops → Demand reads back
+  // which creative actually produced leads rather than which one we guessed.
+  show();
+  try {
+    var pre = new URLSearchParams(location.search).get("q");
+    if (pre) { box.value = pre.slice(0, 80); paint(); }
+  } catch (e) {}
+})();
+</script>
+"""
+    return layout("/custom.html",
+                  "Boosting for any ranked game — %s" % D.BRAND,
+                  "Name your game and we price the climb. %d games are live on the "
+                  "site with an instant price; anything else is priced against the "
+                  "ladder you actually play." % len(D.GAMES),
+                  body, extra_js=js, body_class="cu-page")
+
+
 # ══════════════════════════════════════════════════════════════════════════
 #  the demo page — design_handoff_track_order
 # ══════════════════════════════════════════════════════════════════════════
@@ -10745,6 +11329,7 @@ OPS_TABS = [
     ("outbox", "Outbox"),
     ("boosters", "Boosters"),
     ("apps", "Applications"),
+    ("demand", "Demand"),
     ("acquisition", "Acquisition"), ("friction", "Friction"), ("abandoned", "Abandoned"),
     ("live", "Stream"),
 ]
@@ -11052,6 +11637,19 @@ def client_data():
         # [data-when-game]; this is for the receipt strings app.js rebuilds.
         "picks": {g["name"]: D.picks_label(g["name"]) for g in D.GAMES},
         "slugs": {g["name"]: g["slug"] for g in D.GAMES},
+        # The short codes, for /custom.html's matcher. Without them "lol" and
+        # "cod" — the two things somebody arriving from an ad is most likely to
+        # type — miss every game and fall through to the quote form, offering a
+        # hand-priced order for a ladder the site sells with a live price.
+        "shorts": {g["name"]: (g.get("short") or "") for g in D.GAMES},
+        # What /custom.html prices an unlisted ladder with. The factor is the
+        # catalogue median, computed in pricing.py so it moves with the
+        # catalogue; shipping the number rather than the rule keeps the one
+        # derivation on the server.
+        "custom": {"factor": pricing.custom_factor(),
+                   "rungMin": pricing.CUSTOM_RUNG_MIN,
+                   "rungMax": pricing.CUSTOM_RUNG_MAX,
+                   "duo": pricing.DUO_MULT},
         "regions": {g["name"]: g["regions"] for g in D.GAMES},
         "regionShort": D.REGION_SHORT,
         # Which server the form opens on. The page is static, so the client
@@ -11328,6 +11926,7 @@ def main():
         ("/how-it-works.html", page_how()),
         ("/guarantee.html", page_guarantee()),
         ("/support.html", page_support()),
+        ("/custom.html", page_custom()),
         (DEMO_HREF, page_demo()),
         (ORDERS_HREF, page_orders()),
         ("/checkout.html", page_checkout()),

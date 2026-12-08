@@ -87,6 +87,55 @@ ACCOUNT_DAYS = 0
 # app.js — change one, change the other.
 DUO_MULT = 1.55
 
+
+# ── a game the catalogue does not carry ───────────────────────────────────
+# /custom.html takes an order for ANY ranked game, and it has to show a price
+# there and then. The formula needs two things a game we do not carry cannot
+# supply: how many rungs the climb spans, and that game's own `factor`.
+#
+# The rung count is asked for — the visitor plays the ladder and knows how far
+# apart their two ranks are, where we do not. The factor is the CATALOGUE
+# MEDIAN, computed rather than typed, so it moves with the catalogue instead of
+# going stale: half the games we price are dearer per rung and half cheaper, so
+# it is the least wrong single number available and it is a real one.
+#
+# ⚠ What this is NOT is a per-division quote. It cannot be: no ladder, so no
+# rung table and no climb multiplier. `climb` is pinned at the floor, exactly
+# as `unranked` placements are — which makes the figure CONSERVATIVE rather
+# than flattering, and that is the right direction for a number somebody may be
+# charged. Treat it as a real price for the climb the customer described; if
+# they describe it wrong the order is wrong, which is why the page restates the
+# rung count beside the money.
+CUSTOM_RUNG_MIN = 1
+CUSTOM_RUNG_MAX = 40
+
+
+def custom_factor():
+    """The catalogue's median per-game factor. Computed, never written down."""
+    fs = sorted(g["factor"] for g in D.GAMES)
+    n = len(fs)
+    if not n:
+        return 1.0
+    mid = n // 2
+    return fs[mid] if n % 2 else (fs[mid - 1] + fs[mid]) / 2.0
+
+
+def custom_quote(rungs, mode="Solo"):
+    """`{total, days, eta_text, rungs}` for a climb on a ladder we do not carry.
+
+    Same constants as every other quote — `D.PER_STEP`, `DAYS_*`, `DUO_MULT` —
+    so a custom order cannot drift from the rest of the price list.
+    """
+    try:
+        r = int(rungs)
+    except (TypeError, ValueError):
+        r = 0
+    r = max(CUSTOM_RUNG_MIN, min(r, CUSTOM_RUNG_MAX))
+    duo = DUO_MULT if mode == "Duo queue" else 1.0
+    total = _jsround(r * D.PER_STEP * custom_factor() * duo)
+    days = max(1, int(round(DAYS_SETUP + r * DAYS_PER_RUNG)))
+    return {"total": total, "days": days, "eta_text": eta_text(days), "rungs": r}
+
 # ── the delivery schedule ───────────────────────────────────────────────────
 # `days` is the whole ETA: a fixed start-up allowance plus a per-rung rate, and
 # on the games with no per-tier price table a per-climb term so a high-rank rung
@@ -366,6 +415,32 @@ def quote(state):
     """`state` is the client order dict: game, service, from, to, mode, wins,
     placements, addons. Returns price fields plus `total` (whole USD) and
     `total_cents` for Stripe. `invalid` marks an impossible configuration."""
+    # A custom order is priced BEFORE the catalogue lookup, because there is no
+    # catalogue entry to look up — that is the whole product. /custom.html sells
+    # a ladder the site does not carry, so the two inputs the formula is missing
+    # come from elsewhere: the rung count from the customer (they play it, we do
+    # not) and the factor from the catalogue median. Everything else is the same
+    # arithmetic as a division climb, so a custom order cannot drift away from
+    # the rest of the price list. See custom_quote().
+    if state.get("service") == "custom":
+        mode = state.get("mode", "Solo")
+        cq = custom_quote(state.get("rungs"), mode)
+        name = str(state.get("custom_game") or "").strip()[:80] or "your game"
+        frm = str(state.get("from") or "").strip()[:60]
+        to = str(state.get("to") or "").strip()[:60]
+        climb = ("%s → %s" % (frm, to)) if (frm and to) else (
+            "%d ranks" % cq["rungs"])
+        total = cq["total"]
+        return dict(
+            invalid=False, total=total, total_cents=total * 100,
+            subtotal=total, discount=0,
+            promo_code="", promo_label="", promo_pct=0, promo_ends="",
+            base=total, addons=0, days=cq["days"],
+            rungs=cq["rungs"], custom=True, custom_game=name,
+            summary="%s · %s · %s" % (name, climb, mode),
+            eta=cq["eta_text"],
+        )
+
     game = state.get("game")
     g = BY_NAME.get(game)
     if not g:
