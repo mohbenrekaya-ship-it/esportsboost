@@ -877,10 +877,23 @@
       "Search games": "Rechercher un jeu",
       "Clear search": "Effacer la recherche",
       "No game matches": "Aucun jeu ne correspond à",
-      "We boost ranked ladders — if your game has one and it is not here, ask and we will look at adding it.":
-        "On boost les ladders classés — si ton jeu en a un et qu’il n’est pas là, demande et on regarde pour l’ajouter.",
+      /* The ask form. Its copy was rewritten when the empty state stopped
+         pointing at the support form and started RECORDING the demand, and the
+         keys were not rewritten with it — so the one surface on this page that
+         asks for an email shipped in English to both translated readers while
+         the two keys below sat in the dictionary, translated, rendered by
+         nothing. Shop copy, so `tu`; the old orphans are deleted rather than
+         left to look live. */
+      "We price any ranked ladder. Tell us the climb and your price comes back by email.":
+        "On chiffre n’importe quel ladder classé. Dis-nous la montée et ton prix te revient par e-mail.",
+      "Get a price for it": "Obtenir un prix",
+      "Where you are now, and where you want to be.": "Où tu en es, et où tu veux aller.",
+      "Ask for a price": "Demander mon prix",
+      "Your price comes straight back by email, on the same money-back terms as every other order.":
+        "Ton prix te revient directement par e-mail, avec les mêmes conditions de remboursement que n’importe quelle autre commande.",
+      "Got it — your price is on its way to that address.":
+        "C’est noté — ton prix est en route vers cette adresse.",
       "Show all games": "Afficher tous les jeux",
-      "Ask for a game": "Demander un jeu",
       "Show all {}": "Afficher les {}",
       "Which service": "Quel service",
       "Four ways to buy a climb.": "Quatre façons d’acheter une montée.",
@@ -2682,10 +2695,17 @@
       "Search games": "Spiele suchen",
       "Clear search": "Suche löschen",
       "No game matches": "Kein Spiel passt zu",
-      "We boost ranked ladders — if your game has one and it is not here, ask and we will look at adding it.":
-        "Wir boosten Ranked-Ladders — wenn dein Spiel eine hat und hier fehlt, frag nach und wir sehen uns das an.",
+      /* The ask form — see the note on the French block. */
+      "We price any ranked ladder. Tell us the climb and your price comes back by email.":
+        "Wir machen dir für jede Ranked-Ladder einen Preis. Sag uns den Aufstieg, und dein Preis kommt per E-Mail zurück.",
+      "Get a price for it": "Preis bekommen",
+      "Where you are now, and where you want to be.": "Wo du gerade stehst, und wo du hinwillst.",
+      "Ask for a price": "Preis anfragen",
+      "Your price comes straight back by email, on the same money-back terms as every other order.":
+        "Dein Preis kommt direkt per E-Mail zurück, mit denselben Geld-zurück-Bedingungen wie bei jeder anderen Bestellung.",
+      "Got it — your price is on its way to that address.":
+        "Alles klar — dein Preis ist unterwegs zu dieser Adresse.",
       "Show all games": "Alle Spiele anzeigen",
-      "Ask for a game": "Spiel vorschlagen",
       "Show all {}": "Alle {} anzeigen",
       "Which service": "Welcher Service",
       "Four ways to buy a climb.": "Vier Wege, einen Aufstieg zu kaufen.",
