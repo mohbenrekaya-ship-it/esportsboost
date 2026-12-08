@@ -5545,21 +5545,41 @@ def _gc_keys(g):
 
 
 def gc_card(g, i, featured=False):
-    """One title. The whole card is the link; the arrow disc is decorative.
+    """One game, drawn as a 2:3 POSTER (2026-12-08, the owner's call, after a
+    competitor's board). The whole card is the link.
 
-    The three booleans the toolbar filters on and the two sort keys ride on the
-    element as `data-*`, so the board keeps working if this grid is ever paged or
-    rendered from a store — the same contract `data-rst-row` gives the roster.
+    It was a 92px landscape art band over a stacked body: name, four service
+    chips, price, arrow. The poster is the same generated scene rendered tall
+    (`poster-<slug>.svg` — see emit_art()), which is the shape our art has
+    always wanted: `scene()` sets the mark at 0.74w × 0.30h a third of the way
+    down, so a wide crop was always a compromise and a tall one is not.
+
+    ⚠ **The chips became a COUNT, and that was only honest once the standfirst
+    came off.** The head used to say "each card says which" — a promise this
+    card had to keep, and a count says how many, not which. That sentence was
+    removed in the same pass, so the badge is the whole claim the card makes
+    and the game page is where the products are named. Put the sentence back
+    and the chips have to come back with it.
+
+    The figure is `len(services_of(g))`, read off the same list that drew the
+    chips — never typed — so a ladder that gains coaching gains a number here.
+    It carries an `aria-label`, because "4" beside a game name is not a claim a
+    screen reader can resolve on its own — a `{}` pattern (`"{} services"`), so
+    it is not a fixed key that goes stale, and deliberately NOT a `title` naming
+    the four: a joined run of service names matches no dictionary entry and
+    would hang an English tooltip off a French card.
+
+    The three filter booleans and the two sort keys still ride on the element
+    even though nothing reads them (see gc_toolbar()), and `data-gc-name` /
+    `data-gc-letter` / `data-gc-keys` keep their order and their spacing,
+    because `test_catalog.py` matches the three as one run.
     """
-    chips = "".join('<span class="gc-svc">%s</span>' % esc(s) for s in services_of(g))
+    n = len(services_of(g))
     # Same badge and the same wording as the homepage mosaic's lead tile: one
     # claim about order volume, said once, with the standing STATS has. It is
     # not a second figure — see games_grid().
     badge = (f'<span class="gc-badge">{_ico("bolt", 11, "ico")}<span>Most ordered</span></span>'
              if featured else "")
-    go = '<span class="gc-go-l">Configure</span>' if featured else ""
-    # The band crop, not the 1200x700 key art: this art zone is 92px and the
-    # wordmarks do not survive a fifth-of-height crop. See emit_art().
     return f"""<a class="gc-card{' is-feat' if featured else ''}" href="/games/{g['slug']}.html"
       data-gc-card data-gc-riot="{1 if D.publisher(g) == 'Riot' else 0}"
       data-gc-valve="{1 if D.publisher(g) == 'Valve' else 0}"
@@ -5568,7 +5588,7 @@ def gc_card(g, i, featured=False):
       data-gc-letter="{gc_letter(g['name'])}" data-gc-keys="{esc(_gc_keys(g))}"
       style="--h: {g['hue']}">
       <span class="gc-art">
-        <img src="{img('/assets/img/band-%s.svg' % g['slug'])}" alt="" width="1200" height="300" loading="lazy">
+        <img src="{img('/assets/img/poster-%s.svg' % g['slug'])}" alt="" width="600" height="900" loading="lazy">
         <span class="gc-veil" aria-hidden="true"></span>
         {badge}
       </span>
@@ -5579,14 +5599,11 @@ def gc_card(g, i, featured=False):
              wash and the hover edge. -->
         <span class="gc-name-row">
           <span class="gc-name">{esc(g['name'])}</span>
+          <span class="gc-svcn" aria-label="{n} services"><b>{n}</b>{_ico("list", 11, "ico", stroke=True)}</span>
         </span>
-        <span class="gc-svcs">{chips}</span>
-        <span class="gc-cardfoot">
-          <span class="gc-price">
-            <span class="gc-from">From</span>
-            <span class="gc-fig">{money(from_price(g))}</span>
-          </span>
-          <span class="gc-go">{go}<span class="gc-arrow" aria-hidden="true">{_ico("arrow", 13, "ico", stroke=True)}</span></span>
+        <span class="gc-price">
+          <span class="gc-from">From</span>
+          <span class="gc-fig">{money(from_price(g))}</span>
         </span>
       </span>
     </a>"""
@@ -5600,7 +5617,9 @@ def gc_pop_card(g, n):
     second full card with the filter's own attributes on it would be counted by
     `initCatalog()`, re-sorted into the grid, and returned twice by one search.
     The shelf is a shortcut into that board, so it is drawn as a shelf — art,
-    name, price — and reads as one rather than as a duplicate catalogue.
+    name, price — and reads as one rather than as a duplicate catalogue. It
+    draws the SAME 2:3 poster the board does, so the shelf and the game two
+    screens below it are one picture, not two crops of one.
 
     The numeral is the shelf's order and nothing else. ⚠ No figure is printed
     beside a game here: the ranking is editorial (see `D.POPULAR_SLUGS`) and a
@@ -5609,7 +5628,7 @@ def gc_pop_card(g, n):
     return f"""<a class="gc-pop-card" href="/games/{g['slug']}.html"
       data-gc-pop-card style="--h: {g['hue']}">
       <span class="gc-pop-art">
-        <img src="{img('/assets/img/band-%s.svg' % g['slug'])}" alt="" width="1200" height="300" loading="lazy">
+        <img src="{img('/assets/img/poster-%s.svg' % g['slug'])}" alt="" width="600" height="900" loading="lazy">
         <span class="gc-pop-veil" aria-hidden="true"></span>
         <span class="gc-pop-rank" aria-hidden="true">{n:02d}</span>
       </span>
@@ -5668,10 +5687,9 @@ def gc_count(cls=""):
     """"Showing N of M games." — the figures in their own nodes so the words
     around them stay whole translatable text nodes.
 
-    Rendered twice, deliberately: once under the search field, where it is that
-    field's live feedback as the board narrows, and once in the filtered footer
-    under the grid. Those are two places in the document and one
-    `[data-gc-shown]` selector fills both.
+    Rendered once, in the filtered footer under the grid, and written by
+    `[data-gc-shown]` — a selector rather than an id because this line has been
+    drawn in two places before and may be again.
     """
     return (f'<span class="gc-count{(" " + cls) if cls else ""}"><span>Showing</span> '
             f'<b data-gc-shown>{len(D.GAMES)}</b> <span>of</span> <b>{len(D.GAMES)}</b> '
@@ -5790,9 +5808,10 @@ def gc_toolbar():
         those figures were published; the FAQ and the services band still read
         them off `gc_facts()`, so nothing else moved.
 
-    The count line sits under the field rather than beside a sort control,
-    because it is now the field's own feedback: `[data-gc-shown]` is rewritten
-    on every keystroke, so typing shows the board narrowing as you go.
+    Nothing sits under the field — no hint line and no count (the owner's call,
+    2026-12-08). The placeholder already says what to type, and `[data-gc-shown]`
+    still reports the narrowed board from the footer under the grid, which is
+    where somebody looking at a short list of hits actually is.
     """
     return f"""<div class="gc-tools">
       <div class="gc-find">
@@ -5800,11 +5819,6 @@ def gc_toolbar():
           {_ico("bolt", 13, "gc-find-i", stroke=True)}<span>The quickest way to find your game</span>
         </span>
         {gc_search()}
-        <p class="gc-find-h">
-          <span>Type the name or a short code — lol, cs2, mlbb — or scroll the
-          A–Z board below.</span>
-          {gc_count("gc-count-live")}
-        </p>
       </div>
     </div>"""
 
@@ -5830,21 +5844,20 @@ def gc_catalog():
     # blocked-script connection actually gets.
     #
     # So A–Z is the order in the HTML, not a sort JS applies on load: the page
-    # is findable before a single byte of script runs, and `initCatalog()` only
-    # re-orders when the visitor asks for a different sort. `data-gc-order`
-    # still carries the catalogue index, so "Featured" remains one click away.
+    # is findable before a single byte of script runs.
+    #
+    # ⚠ THE LETTER DIVIDERS CAME OFF WITH THE POSTER CARDS (2026-12-08). Each
+    # one was `grid-column: 1 / -1`, so every letter started a fresh row and a
+    # letter with one game left six empty cells: sixteen dividers across
+    # forty-one games cost ~3,900px of a 6,242px board, 62% of it, which a 2:3
+    # card turns from untidy into unusable. The ORDER is what the no-JS and
+    # crawler argument was ever about and it is untouched, `gc_letter()` still
+    # stamps `data-gc-letter` on every card, and `test_catalog.py` still asserts
+    # the document order — so an index rail, a sticky letter or grouped sections
+    # can all be built off what is already there. A full-width row cannot.
     order = {g["slug"]: i for i, g in enumerate(D.GAMES)}
-    cards, letter = [], ""
+    cards = []
     for g in sorted(D.GAMES, key=lambda x: x["name"].lower()):
-        this = gc_letter(g["name"])
-        if this != letter:
-            letter = this
-            # `role="separator"`, deliberately not a heading: twenty-six <h2>s
-            # ahead of the page's real section headings would wreck the outline
-            # the CRO audit asks this page to keep, and a letter is a divider
-            # rather than a section of content.
-            cards.append('<span class="gc-letter" data-gc-letter="%s" role="separator" '
-                         'aria-label="%s"><b>%s</b></span>' % (this, this, this))
         cards.append(gc_card(g, order[g["slug"]], featured=(g is lead)))
     cards = "".join(cards)
     return f"""<section class="gc-band gc-cat">
@@ -5855,17 +5868,6 @@ def gc_catalog():
         <span class="gc-kicker">{esc(spell(len(D.GAMES)).capitalize())} games</span>
         <h1 class="gc-h1">Pick your game.</h1>
       </div>
-      <!-- One whole text node, and deliberately carrying no figure. It used to
-           say placements, net wins and duo were on "every title", which was
-           true of the nine originals and is false across the wider catalogue —
-           a card ladder has no placement run and a 1v1 game has no duo seat.
-           The honest version is per game, and the card is where that belongs,
-           so the sentence points at the card instead of counting for it.
-           Fragmenting it into four spans around three counts would also leave
-           French and German translating "of them, placements on" as a phrase. -->
-      <p class="gc-head-p"><span>Prices are per division and shown before you sign in.
-      Placements, net wins, duo and coaching are offered on the ladders that have
-      them — each card says which.</span></p>
     </div>
     <!-- The field sits ABOVE the popular shelf, not between it and the board.
          It is advertised as the quickest way in, and a control a visitor has to
@@ -11631,6 +11633,12 @@ def client_data():
         "prices": {g["name"]: g["prices"] for g in D.GAMES if g.get("prices")},
         "winPrices": {g["name"]: g["win_prices"] for g in D.GAMES if g.get("win_prices")},
         "placePrices": {g["name"]: g["placement_prices"] for g in D.GAMES if g.get("placement_prices")},
+        # Per-rung day floors, for the ladders where one rung is a whole tier
+        # span. app.js's quote() adds them to the ETA exactly as pricing.py does
+        # — without this the browser quotes "about 1 day" on an order the server
+        # quotes at six weeks, and the two sides disagree on the one figure the
+        # guarantee page pays a credit against.
+        "rungDays": {g["name"]: g["rung_days"] for g in D.GAMES if g.get("rung_days")},
         "services": {g["name"]: g["services"] for g in D.GAMES},
         # What the picks add-on is called on each game (champions / agents /
         # heroes / a playlist). Picker rows ship every wording in the DOM behind
@@ -11851,6 +11859,19 @@ def emit_art():
         # "art that crops to a wide band".
         place("/assets/img/band-%s.svg" % g["slug"], "band/" + g["slug"],
               art.keyart(g["slug"], g["name"], 1200, 300, hue=g["hue"])); n += 1
+        # The 2:3 poster the catalogue and the popular shelf are drawn on.
+        # Same scene, a third size: `art.keyart()` takes w/h, which is why the
+        # band crop above exists at all, so a portrait render is a parameter
+        # rather than new art. A tall box is what the mark has always wanted —
+        # `scene()` sets it at 0.74w x 0.30h centred a third down, which on a
+        # 92px band crop was a compromise and here is the composition.
+        #
+        # It goes through place(), so every game gets a `poster/<slug>` drop-in
+        # slot: a real poster filed there wins over the generated one, exactly
+        # the way `_logos/` works for the nine marks that have one. That is the
+        # upgrade path — the layout does not wait on the artwork.
+        place("/assets/img/poster-%s.svg" % g["slug"], "poster/" + g["slug"],
+              art.keyart(g["slug"], g["name"], 600, 900, hue=g["hue"])); n += 1
         place("/assets/img/emblem-%s.svg" % g["slug"], "emblem/" + g["slug"],
               art.emblem(g["slug"], g["short"], hue=g["hue"])); n += 1
     for b in D.BOOSTERS:

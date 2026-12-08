@@ -619,6 +619,11 @@ def quote(state):
             base = steps * D.PER_STEP * factor * (1 + climb * 0.045) * duo
             days = max(1, _jsround(DAYS_SETUP + steps * DAYS_PER_RUNG
                                    + climb * DAYS_PER_CLIMB))
+        # A rung that is really a TIER SPAN carries its own day floor, ADDED to the
+        # rate above rather than maxed against it: Iron IV → Challenger crosses the
+        # whole ladder AND both apex spans, so its ETA has to be the sum. See
+        # D.rung_days(). Mirrored in app.js.
+        days += sum(D.rung_days(g, ladder[k]) for k in range(i + 1, j + 1))
         summary = "%s → %s · %s" % (frm, to, mode)
 
     # A bundle (opt-in, division only) REPLACES the sitewide sale when the current

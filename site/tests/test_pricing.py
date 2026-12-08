@@ -721,10 +721,32 @@ def test_eta_is_never_a_bare_long_figure():
           "(got %r)" % ((pricing.DAYS_SETUP, pricing.DAYS_PER_RUNG,
                          pricing.DAYS_PER_CLIMB),))
     lol = next(g for g in D.GAMES if g["slug"] == "league-of-legends")
+    # Measured against the DIVISION part of the ladder, which is what the rate
+    # above governs. League gained Grandmaster and Challenger on 2026-12-08 and
+    # those two rungs are tier spans carrying their own multi-week floors
+    # (D.rung_days), so `ladder[-1]` is no longer a climb this rate describes —
+    # it is this rate plus ten weeks of apex work, and asserting 7 against it
+    # would force the floors back off to keep a green tick.
+    top_div = [r for r in lol["ladder"] if not D.rung_days(lol, r)][-1]
     full = pricing.quote({"game": lol["name"], "service": "division",
-                          "from": lol["ladder"][0], "to": lol["ladder"][-1],
+                          "from": lol["ladder"][0], "to": top_div,
                           "mode": "Solo", "addons": []})["days"]
-    check(full <= 7, "a full League climb is %d days (the cut put it at 7)" % full)
+    check(full <= 7, "a full League division climb (Iron IV → %s) is %d days "
+                     "(the cut put it at 7)" % (top_div, full))
+    # ⚠ And the floors themselves: a rung that is really a tier span must not be
+    # quoted at the per-rung rate. The guarantee page pays a 15% credit past the
+    # ETA, so "about 1 day" on a $637 Grandmaster → Challenger order is a refund
+    # owed on every one of them — which is exactly what shipped the moment those
+    # two ranks were added to the ladder and before rung_days existed.
+    for g, frm, to in ((lol, "Master", "Grandmaster"),
+                       (lol, "Grandmaster", "Challenger"),
+                       (next(x for x in D.GAMES if x["slug"] == "valorant"),
+                        "Immortal 3", "Radiant")):
+        q = pricing.quote({"game": g["name"], "service": "division",
+                           "from": frm, "to": to, "mode": "Solo", "addons": []})
+        check(q["days"] >= D.rung_days(g, to) and q["days"] > 7,
+              "%s %s → %s is quoted in weeks, not days (%d days, %s)"
+              % (g["short"], frm, to, q["days"], q["eta"]))
     print("     longest climb in the catalogue: %d days" % longest)
 
 

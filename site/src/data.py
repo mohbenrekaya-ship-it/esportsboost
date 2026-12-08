@@ -205,6 +205,28 @@ def publisher(g):
     return PUBLISHERS.get(g["slug"], "The publisher")
 
 
+def rung_days(g, rank):
+    """Minimum days to deliver the single rung that LANDS on `rank`, or 0.
+
+    A game may set `rung_days` where one rung of its ladder is not one rung of
+    work — League's Master → Grandmaster and Valorant's Immortal 3 → Radiant are
+    whole tier spans worth weeks, and the shared `DAYS_PER_RUNG` rate quotes them
+    at about a day. The ETA is a contractual promise (the guarantee page pays a
+    15% credit past it), so those rungs carry their own floor.
+
+    Resolved against the tier the rank belongs to, exactly like a `prices` row,
+    so one entry covers every division of a tier if one ever gains divisions.
+    ⚠ Mirrored in app.js as `rungDays` — change one, change the other.
+    """
+    table = g.get("rung_days")
+    if not table:
+        return 0
+    for tier, ranks in g["divmap"].items():
+        if rank in ranks:
+            return table.get(tier, 0)
+    return 0
+
+
 def _attach_structure(g):
     """Derive `tiers` (the ladder's main ranks) and `divmap` (tier → its
     ordered sub-ranks) for every game, including flat ladders like CS2 where
@@ -258,6 +280,15 @@ GAMES = [
         prices={"Iron": 4.63, "Bronze": 6.18, "Silver": 6.95, "Gold": 9.27,
                 "Platinum": 14.67, "Emerald": 23.17, "Diamond": 37.07, "Master": 46.33,
                 "Grandmaster": 399.00, "Challenger": 749.00},
+        # ⚠ The two apex rungs need a DAY floor as much as a price, and for the same
+        # reason: they are tier spans, not divisions. `DAYS_PER_RUNG` quotes one rung at
+        # about a day, which on a $637 Grandmaster → Challenger order is a promise the
+        # guarantee page pays a 15% credit against — on every single one of them. The
+        # sellers quoting these orders quote 3–5 weeks for Master → Grandmaster and 4–8
+        # weeks for Grandmaster → Challenger, so these sit at the TOP of each band
+        # rather than the middle: an ETA is a contract, and the cost of quoting it long
+        # is a lost sale where the cost of quoting it short is a refund plus the work.
+        rung_days={"Grandmaster": 28, "Challenger": 42},
         # Per-tier price of one net win (flat within a tier), keyed on the rank
         # the player is currently at. Present → the wins service prices off this
         # table instead of the shared per/climb formula, the same way `prices`
@@ -325,6 +356,11 @@ GAMES = [
         prices={"Iron": 3.09, "Bronze": 3.09, "Silver": 3.86, "Gold": 5.41,
                 "Platinum": 6.95, "Diamond": 13.9, "Ascendant": 27.03, "Immortal": 77.22,
                 "Radiant": 499.00},
+        # ⚠ Same reasoning as League's: Radiant is a tier span, so the per-rung day rate
+        # would quote a $424 order at about a day. The one seller publishing a delivery
+        # time for Immortal 3 → Radiant quotes 10 days; this is set at 21 because that
+        # seller is pricing a short RR push and the cutoff moves daily.
+        rung_days={"Radiant": 21},
         # Per-tier price of one net win (flat within a tier), same shape as LoL's.
         # ⚠ Every tier on the ladder must appear here — a missing row prices that rank's
         # win at zero. Radiant is NOT the whole-tier span the division table carries: a
@@ -566,9 +602,17 @@ GAMES.extend([
     dict(
         name="Brawlhalla", slug="brawlhalla", short="BH", factor=0.6, hue=50,
         picks="Legends & weapons",
-        ladder=subdivide(["Tin", "Bronze", "Silver", "Gold", "Platinum", "Diamond"],
+        # ⚠ VALHALLAN IS A RANK, not a title — brawlhalla.com's own announcement is
+        # headed "New Rank: Valhallan" and calls it "a brand new rank above Diamond".
+        # What is separate is the permanent TITLE it grants, which survives demotion
+        # where the rank itself is revoked at the daily reset. Carrying it is also
+        # what makes this ladder consistent with the rest of the catalogue: Apex
+        # Predator, PUBG Mobile's Conqueror and PUBG's Survivor are all live regional
+        # cutoffs and all of them are rungs here.
+        ladder=subdivide(["Tin", "Bronze", "Silver", "Gold", "Platinum", "Diamond",
+                          "Valhallan"],
                          ["1", "2", "3", "4", "5"],
-                         apex=("Diamond",)),
+                         apex=("Diamond", "Valhallan")),
         services="Rank boost · placements · net wins · duo",
         regions=["North America", "Europe", "Asia", "South America", "Oceania"],
         blurb="Tin to Diamond in ranked, on the legends and weapons you actually play. "
@@ -576,8 +620,11 @@ GAMES.extend([
               "a reset floor.",
         meta="Brawlhalla rank boost, Tin to Diamond. Live pricing, 1v1 or 2v2, duo "
               "available.",
-        note="Diamond is one open band above 2000 Elo with no divisions and no deranking out "
-              "of it; Valhallan is a regional title on top of it, not a rank.",
+        note="Diamond is one open band above 2000 Elo with no divisions and no "
+             "deranking out of it. Valhallan sits above it as a regional cutoff — "
+             "Diamond in 1v1 or 2v2, 100+ wins in the season and a top placing in "
+             "your region — re-checked at every daily reset, so those orders are "
+             "quoted per order.",
     ),
     # source: support.activision.com black-ops-7-ranked-play (official) + the G FUEL
     #   Black Ops 7 Season 2 ranked guide: Bronze→Iridescent each carry THREE sub-tiers
@@ -1034,9 +1081,14 @@ GAMES.extend([
     dict(
         name="Splitgate 2", slug="splitgate-2", short="SG2", factor=0.85, hue=174,
         picks="Factions & loadouts",
-        ladder=subdivide(["Bronze", "Silver", "Gold", "Platinum", "Diamond", "Proelium", "Champion"],
+        # support.splitgate.com Ranked Arena: "with the exception of Champion and Top
+        # 100 rank, all ranks are divided into 5 divisions" — so Top 100 is one of the
+        # game's own ranks rather than a board beside them, and it is carried for the
+        # same reason Apex Predator and Conqueror are.
+        ladder=subdivide(["Bronze", "Silver", "Gold", "Platinum", "Diamond", "Proelium",
+                          "Champion", "Top 100"],
                          ["I", "II", "III", "IV", "V"],
-                         apex=("Champion",)),
+                         apex=("Champion", "Top 100")),
         services="Rank boost · placements · net wins · duo",
         regions=["North America", "Europe", "Asia", "South America", "Oceania"],
         blurb="Bronze to Proelium in Ranked Arena, across Hot Zone, Firecracker and "
@@ -1090,7 +1142,16 @@ GAMES.extend([
                "Cavalry", "Warrior", "Assailant", "Dominator", "Vanquisher", "Destroyer",
                "Eliminator", "Garyu", "Shinryu", "Tenryu", "Mighty Ruler", "Flame Ruler",
                "Battle Ruler", "Fujin", "Raijin", "Kishin", "Bushin", "Tekken King",
-               "Tekken Emperor", "Tekken God", "Tekken God Supreme", "God of Destruction"],
+               "Tekken Emperor", "Tekken God", "Tekken God Supreme", "God of Destruction",
+               # ⚠ Season 2 added EIGHT ranks above God of Destruction — I–VII and
+               # ∞ (Ouroboros) — and the patch notes say the climb past the base rank
+               # gets significantly harder. They were left off the ladder and the
+               # `note` sent them to a per-order quote, which is the right answer for
+               # a price and the wrong one for a rank PICKER: a Tekken God Supreme
+               # could not name the rank they were actually buying. 30 rungs → 38.
+               "God of Destruction I", "God of Destruction II", "God of Destruction III",
+               "God of Destruction IV", "God of Destruction V", "God of Destruction VI",
+               "God of Destruction VII", "God of Destruction ∞"],
         services="Rank boost · net wins · coaching",
         regions=["North America", "Europe", "Asia", "South America"],
         blurb="Beginner to God of Destruction in Ranked Match, on the character you actually "
@@ -1098,8 +1159,9 @@ GAMES.extend([
               "different fighter's climb.",
         meta="Tekken 8 rank boost, Beginner to God of Destruction. Live pricing, per- "
               "character runs, coaching available.",
-        note="Ranks are held per character, and the eight tiers above God of Destruction "
-              "added in Season 2 are quoted per order.",
+        note="Ranks are held per character. The eight God of Destruction ranks added "
+             "in Season 2 climb on points that rise steeply, so those orders are "
+             "re-quoted before you pay.",
     ),
     # source: id.embark.games faq/80-ranked-cashout (official); esports.gg; games.gg
     dict(

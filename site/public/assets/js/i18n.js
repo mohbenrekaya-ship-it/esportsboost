@@ -858,8 +858,6 @@
          stale the moment a game was added, and went stale SILENTLY. */
       "{} games": "{} jeux",
       "Pick your battlefield.": "Choisissez votre champ de bataille.",
-      "Prices are per division and shown before you sign in. Placements, net wins, duo and coaching are offered on the ladders that have them — each card says which.":
-        "Les prix sont à la division et affichés avant toute connexion. Placements, victoires nettes, duo et coaching sont proposés sur les ladders qui les ont — chaque carte le précise.",
       "of them.": "d’entre eux.",
       /* the popular shelf. "Popular games" is the shelf's own heading; the
          subhead below it reuses the "All games" chip label, which is why that
@@ -874,8 +872,7 @@
          gc_search()), and the empty state is required rather than optional:
          the chips could never return nothing and a search can. */
       "The quickest way to find your game": "Le moyen le plus rapide de trouver ton jeu",
-      "Type the name or a short code — lol, cs2, mlbb — or scroll the A–Z board below.":
-        "Tape le nom ou un code court — lol, cs2, mlbb — ou parcours le tableau A–Z ci-dessous.",
+      "{} services": "{} services",
       "Find your game": "Trouve ton jeu",
       "Search games": "Rechercher un jeu",
       "Clear search": "Effacer la recherche",
@@ -2662,8 +2659,6 @@
       /* games catalogue — design_handoff_games_page (see the fr block) */
       "{} games": "{} Spiele",
       "Pick your battlefield.": "Wähle dein Schlachtfeld.",
-      "Prices are per division and shown before you sign in. Placements, net wins, duo and coaching are offered on the ladders that have them — each card says which.":
-        "Die Preise gelten pro Division und werden angezeigt, bevor du dich anmeldest. Placements, Netto-Siege, Duo und Coaching gibt es auf den Ladders, die sie haben — jede Karte sagt, welche.",
       "of them.": "davon.",
       /* the popular shelf — see the note on the French block */
       "Popular games": "Beliebte Spiele",
@@ -2673,8 +2668,7 @@
       /* the search field, the empty state and the A–Z dividers — see the note
          on the French block. */
       "The quickest way to find your game": "Der schnellste Weg, dein Spiel zu finden",
-      "Type the name or a short code — lol, cs2, mlbb — or scroll the A–Z board below.":
-        "Tippe den Namen oder ein Kürzel — lol, cs2, mlbb — oder scrolle durch das A–Z-Board unten.",
+      "{} services": "{} Services",
       "Find your game": "Finde dein Spiel",
       "Search games": "Spiele suchen",
       "Clear search": "Suche löschen",

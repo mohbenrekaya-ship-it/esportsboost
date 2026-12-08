@@ -67,9 +67,9 @@ rule that keeps the flat deck honest, and the follow-up: revive-not-reissue, one
 per-hour claim that drops itself when it stops arguing for the order, the halfway
 warning's window, the config beacon's allowlist and the figures the mails are
 built from) and `python3 site/tests/test_catalog.py` (the games catalogue: that the grid is
-server-rendered A–Z with its letter dividers, that `gc_letter()` and app.js's `letterOf()` fold the
-same way, that every card is searchable, that the empty state exists, that a game ships only the
-product tabs its ladder has — and that the original nine still ship all of them) and `python3
+server-rendered A–Z and that no full-row letter divider is in it, that `gc_letter()` still groups
+every game, that every card is searchable, that the empty state exists, that the board ships no
+filter or sort control, that a game ships only the product tabs its ladder has — and that the original nine still ship all of them) and `python3
 site/tests/test_applications.py` (the booster-application store: that an application survives a
 mailbox that is unconfigured or refusing, that the honeypot writes nothing, that a game index can
 only resolve to a real slug, that `hired` is unreachable except through `promote()`, that the roster
@@ -179,7 +179,21 @@ render 1 day as "about 1 day", 2–3 as a figure, and anything past `ETA_EXACT` 
 the computed value: 7 days is "7–9 days". The band is proportional (`ETA_SPAN_PCT`, never under
 `ETA_SPAN_MIN`), so a ladder longer than any shipped today widens it rather than quoting a fortnight to
 the day. `days` itself stays an int — the demo order's "N days left", the booster profiles' completed
-orders and `/orders.html` all read it as a number. The schedule was cut from 0.35/rung + 0.08/climb,
+orders and `/orders.html` all read it as a number.
+
+⚠ **`rung_days` is the per-rung day FLOOR, and it is a fourth mirrored pair** — `D.rung_days()` in
+data.py against `rungDays()` in app.js, shipped to the client as `rungDays` by `client_data()`.
+It exists because the shared `DAYS_PER_RUNG` rate assumes one rung is one rung of work, and on two
+ladders it is not: League's Master → Grandmaster and Grandmaster → Challenger, and Valorant's
+Immortal 3 → Radiant, are whole tier spans the market delivers in **three to eight weeks**. The
+rate quoted them at "about 1 day" on orders of $339–$637, and the guarantee page pays a **15%
+credit past the ETA** — so that is a refund owed on every one of those orders, which is exactly
+what shipped the moment those ranks joined the ladder. The floors are **added** to the computed
+days rather than maxed against them, because a full-ladder order crosses the ladder *and* the
+spans. They are set at the TOP of each market band, not the middle: a long ETA costs a sale, a
+short one costs a refund plus the work. `test_pricing.py` holds both halves — that the ordinary
+division rate is untouched (Iron IV → Master is still 6 days) and that the three span rungs are
+quoted in weeks. The schedule was cut from 0.35/rung + 0.08/climb,
 which quoted a full ladder at 12 days; the slowest climb on the site is now 7. The guarantee page
 promises a 15% credit past the ETA, so a re-tune downward is a real commitment, not a copy change.
 
@@ -279,7 +293,7 @@ reuse these rather than inventing new hooks:
 | `data-ts` / `data-mins` | A relative timestamp, on any `.lf-ago` — the feed's rows and the demo page's order-card footer. `data-ts` (epoch seconds) is what a feed wired to the orders table emits and wins; `data-mins` counts back from page load and is the placeholder stand-in. `initFeed()` selects on the attribute, not on `.lf-row`, and re-derives the relative label and the clock from whichever is present |
 | `data-rst-*` | The roster board. `data-rst-row` carries `data-game` / `data-free` / `data-win` — the filter reads only these, so a server-rendered board keeps working. `data-rst-game\|avail\|sort` are the three controls, `data-rst-body\|shown\|fgame\|ffree\|more\|reset\|empty*` the things `initRoster()` rewrites |
 | `data-bp-*` | A profile's completed orders: `data-bp-row` (+ `data-mode`), `data-bp-filter`, `data-bp-body\|shown\|total\|more` |
-| `data-gc-*` | The catalogue grid on `/games/`. `data-gc-card` carries `data-gc-riot\|valve\|coaching` (the filter reads only these, so a filter is one attribute), `data-gc-order\|price\|name` (the three sorts), `data-gc-letter` (its A–Z group, folded by `gc_letter()`) and `data-gc-keys` (the search haystack: name + short + tab + publisher, lower-cased server-side). `data-gc-q` is the search field — the band's one control — with `data-gc-qclear` on both ways out of it (`data-gc-q-x` marks the one that hides itself when the field is empty), and `data-gc-grid\|foot\|shown\|reset\|pop\|subhead\|dots\|dot` are what `initCatalog()` rewrites. `data-gc-riot\|valve\|coaching` and `data-gc-order\|price` still ride on every card and nothing reads them: they were the filter's and the sort's inputs, and both controls came off (2026-12-08). `data-gc-empty` is the no-match state and `data-gc-echo` the node the query is written back into. A `[data-gc-letter][role=separator]` is a divider the grid re-places; a `[data-gc-card]` with the same attribute is a card |
+| `data-gc-*` | The catalogue grid on `/games/`. `data-gc-card` carries `data-gc-riot\|valve\|coaching`, `data-gc-order\|price\|name`, `data-gc-letter` (its A–Z group, folded by `gc_letter()` — nothing reads it since the dividers came off) and `data-gc-keys` (the search haystack: name + short + tab + publisher, lower-cased server-side). `data-gc-q` is the search field — the band's one control — with `data-gc-qclear` on both ways out of it (`data-gc-q-x` marks the one that hides itself when the field is empty), and `data-gc-grid\|foot\|shown\|reset\|pop\|subhead\|dots\|dot` are what `initCatalog()` rewrites. `data-gc-riot\|valve\|coaching` and `data-gc-order\|price` still ride on every card and nothing reads them: they were the filter's and the sort's inputs, and both controls came off (2026-12-08). `data-gc-empty` is the no-match state and `data-gc-echo` the node the query is written back into. A `[data-gc-letter][role=separator]` is a divider the grid re-places; a `[data-gc-card]` with the same attribute is a card |
 | `data-ac-*` | The accounts shop (`/accounts.html`). `data-ac-shop` is the root and `data-ac-step="server\|tiers"` the two steps, switched by `hidden`. `data-ac-server="<region>"` is a server card and `data-ac-change` returns to step 1; `data-ac-server-name\|code\|stock` are the bar's readouts. `data-ac-kind="all\|unranked\|ranked"` are the three filters, with `data-ac-kindmeta` and `data-ac-pagelabel` beside them. `data-ac-track\|prev\|next\|dots` are the carousel. Each `data-ac-card` carries `data-ac-id` / `data-ac-kind`, and the nodes that move with the shard are `data-ac-price` (a `money_parts()` span), `data-ac-was`, `data-ac-code`, `data-ac-shard-name`, `data-ac-stock` and `data-ac-cta`. ⚠ The CTA keys are the STOCK STATES — `ok\|out` — and both CTAs and both `data-ac-sv` lines ride in the DOM with one of each hidden, per the whole-text-node rule (a third, `low`, drew a Reserve button on a scarce listing and was removed with the state itself — a state the DOM has no CTA for hides every CTA on the card); those lines state the warranty window and the delivery, not a unit count (`data-ac-units` is gone from the card, and `data-ac-sv-units` is step 1's). `data-ac-nojs` is the line JS removes |
 | `data-rv-stars` / `data-rv-game` | The two facts the reviews page filters and sorts a card on, emitted by `review_card(filterable=True)`. The whole feed reads only these, so a server-paged feed keeps working |
 | `data-rvp-*` | The reviews feed's controls: `data-rvp-game\|rating\|sort` (three radio groups) and `data-rvp-dist` (the distribution rows, `aria-pressed` toggles). Both rating controls write one state — `initReviews()` re-marks both whenever either fires. `data-rvp-grid\|shown\|total\|crumb\|clear\|empty\|more\|more-label` are what it rewrites; `data-rvp-worst` is the hero's "Read the worst first" |
@@ -1275,10 +1289,18 @@ player we do not play their game.
     no Gold II → Gold I, which is most of what Ranked Play customers buy. 8 → 22.
   - **Fortnite** was 18 rungs; **Elite and Champion each gained three divisions** in v40.20 (April
     2026), and those four missing rungs are the top of the climb. 18 → 22.
-  ⚠ **The two apex price rows this added — League's Grandmaster / Challenger and Valorant's
-  Radiant — are PLACEHOLDERS**, the only unsigned-off figures in those two hand-set tables, and
-  they are flagged as such in `data.py`. A tier missing from a `prices` table prices that rank at
-  **zero**, so every tier on a ladder must appear in it whether or not its figure is settled.
+  ⚠ **The three apex rows this added — League's Grandmaster / Challenger and Valorant's Radiant —
+  are PRICED OFF THE MARKET, not off the table's own ramp**, because they are tier SPANS rather
+  than divisions: each is the whole climb from one cutoff to the next, which is weeks of play.
+  Continuing the ramp charged a fifth of what the work costs anywhere. The quotes they are set
+  against are recorded per row in `data.py` (eloascend's $667.99 Master → Grandmaster and
+  $1,226.99 Grandmaster → Challenger, the $280–$1,100 band on Immortal 3 → Radiant), and each sits
+  at roughly 60% of the top-end seller — where the rest of the table sits. **They remain a
+  business call**: they buy a cutoff that moves daily, so each game's `note` says the order is
+  re-quoted before payment and the advertised figure is a floor, never the contract.
+  A tier missing from a `prices` table prices that rank at **zero**, so every tier on a ladder
+  must appear in it — `win_prices` and `placement_prices` too, where the new rows are set from the
+  one seller that prices all the apex ranks per win on the same sheet.
 - **What qualifies a game at all: an ORDERED competitive ladder `quote()` can price `from → to`.**
   Games whose boosting market is *progression* rather than rank are not here and cannot be, because
   the engine has no service for them — World of Warcraft's raids and Mythic+ keys, Escape from
@@ -1482,17 +1504,24 @@ trust · 04 FAQ · close.
   their letter dividers in the markup, so the page is an ordered, findable board **before a byte of
   script runs** — which is also what a crawler and a blocked-script connection get. A regression
   here looks like a working page, which is why `test_catalog.py` asserts the document order.
-  - **The letter dividers are `role="separator"`, deliberately not headings** — forty-odd `<h2>`s
-    ahead of the page's real section headings would wreck the heading outline the CRO audit asks
-    this page to keep, and a letter is a divider, not a section of content. `grid-column: 1 / -1`
-    so one rule covers all three column counts.
-  - **`gc_letter()` in build.py and `letterOf()` in app.js must fold identically** — anything
-    outside A–Z groups under `#`. The dividers are server-rendered and JS only re-places them, so a
-    disagreement puts a card under the wrong letter. Mirrored pair, same standing as `DAYS_*`.
-  - The dividers are drawn **only with no query**: over three search hits a letter heading is noise
-    around the thing found.
+  - ⚠ **THE LETTER DIVIDERS ARE GONE** (2026-12-08, with the poster cards). Each was
+    `grid-column: 1 / -1`, so every letter opened a fresh row and a letter with one game left the
+    rest of it empty: sixteen dividers across forty-one games were **3,900px of a 6,242px board**,
+    62% of it, which a 2:3 card turns from untidy into unusable. The board is 2,771px now — less
+    than half what it was, and shorter than the landscape version it replaced.
+    - **What survives is the ORDER**, which is all the no-JS and crawler argument was ever about,
+      and `gc_letter()`, which still stamps `data-gc-letter` on every card. So an index rail, a
+      sticky letter or per-letter sections can all be built on what already ships. A full-width
+      grid row cannot.
+    - `letterOf()` in app.js went with them — it existed only to re-place dividers, so there is no
+      mirrored pair here any more and `gc_letter()` is the one fold.
 - **The search field is the band's one control** (`gc_search()` → `[data-gc-q]`), and the kicker
-  above it says so. The only question this page is actually asked is "do you sell mine?".
+  above it says so. The only question this page is actually asked is "do you sell mine?". Nothing
+  is drawn under it — no hint line, no live count (the owner's call, 2026-12-08); the placeholder
+  says what to type and `[data-gc-shown]` reports the narrowed board from the footer under the
+  grid, which is where somebody reading a short list of hits already is.
+- ⚠ **The standfirst beside the H1 is gone too** (same call). It is the sentence that said
+  "each card says which", so the card's service chips went with it — see the poster note below.
   - It matches a substring against `data-gc-keys`, built server-side from the name, the short code,
     the tab label and the publisher — so "lol", "cs", "mlbb" and "riot" all land somewhere sensible.
     On the card rather than rebuilt in JS, for the reason every other filter here reads a `data-*`
@@ -1520,11 +1549,31 @@ trust · 04 FAQ · close.
   order, so the page is correct with no JS and legible to a crawler — this is the page a search
   engine reads to learn which titles exist. `initCatalog()` filters, sorts and counts through the
   `data-gc-*` contract, the same trade-off the roster board and the reviews feed make.
+- ⚠ **THE CARDS ARE 2:3 POSTERS** (2026-12-08, the owner's call, after a competitor's board), on
+  the A–Z grid and on the popular shelf alike. Six across (five at 1200, four at 1000, two on the
+  phone); the shelf runs five, so the recommendation is visibly the larger object.
+  - **The art is `poster-<slug>.svg`, a third render of the same scene.** `art.keyart()` takes a
+    width and a height — which is why the 1200×300 band crop exists at all — so a 600×900 portrait
+    is a parameter in `emit_art()`, not new art. It is the shape the mark always wanted: `scene()`
+    sets it at 0.74w × 0.30h a third of the way down, which a 92px band could only approximate.
+  - **It goes through `place()`, so every game has a `poster/<slug>` drop-in slot.** A real poster
+    filed there wins over the generated one, exactly as `_logos/` works for the nine marks that
+    have one — the layout does not wait on the artwork. ⚠ And it must not borrow anybody else's:
+    publisher key art is the line `pay_marks()`, the Trustpilot star and the films all hold.
+  - ⚠ **The four service CHIPS became a COUNT, and only because the standfirst came off.** The head
+    used to say "each card says which" — a promise the card had to keep, and a count says how many,
+    not which. Both went in the same pass. **Put the sentence back and the chips come back with
+    it.** The figure is `len(services_of(g))`, read not typed, with a `{} services` aria-label
+    because "4" beside a game name resolves to nothing in a screen reader.
+  - **Six columns, not seven, and the reason is the names.** At seven a card is 184px and
+    "Pokémon TCG Pocket", "Rocket League Sideswipe" and "PUBG: Battlegrounds" all clip mid-word;
+    215px carries them, leaving three genuinely long colon-names to the ellipsis. A name is
+    `nowrap` + ellipsis and never wraps: one two-line name in a row of six puts that row's price
+    on a different baseline from the other five.
 - **A card's accent is one number, not a colour.** Each card carries its game's `hue` as `--h`
   (data.py's, the same hue its key art is generated from) and the art wash and hover edge are both
   `hsl(var(--h) …)`. A per-title colour table — the handoff ships one — drifts from the art the
-  moment a game is re-tinted. Art is the `band-<slug>.svg` crop, not the 1200×700 key art: the zone
-  is 92px and a wordmark does not survive a fifth-of-height crop.
+  moment a game is re-tinted.
 - **The name row carries no lettermark.** The handoff puts an initial in a tinted box beside the
   title, which on this build sits directly under art that already *is* the game's wordmark — so the
   tile said the name twice, once as a logo and again as a letter. `.gc-name-row` survives as the

@@ -592,6 +592,14 @@
         || t.replace(/[^A-Za-z0-9]/g, "").slice(0, 2).toUpperCase();
   }
   // per-division tier price for a rank, from the game's price table (or null)
+
+  // Minimum days for the single rung landing on `rank`, or 0 — the mirror of
+  // data.py's rung_days(). Resolved through tierOf(), exactly as rungPrice()
+  // resolves a price row, so one entry covers every division of a tier.
+  function rungDays(game, rank) {
+    var t = D.rungDays && D.rungDays[game];
+    return t ? (t[tierOf(game, rank)] || 0) : 0;
+  }
   function rungPrice(game, rank) {
     var p = D.prices && D.prices[game];
     return p ? (p[tierOf(game, rank)] || 0) : null;
@@ -1050,6 +1058,12 @@
         days = Math.max(1, Math.round(DAYS_SETUP + steps * DAYS_PER_RUNG
                                       + climb * DAYS_PER_CLIMB));
       }
+      // A rung that is really a TIER SPAN (League's Master → Grandmaster,
+      // Valorant's Immortal 3 → Radiant) carries its own day floor, ADDED to the
+      // rate above rather than maxed against it — a full-ladder order crosses the
+      // ladder AND the spans. Mirror of D.rung_days() in data.py; change one,
+      // change the other.
+      for (var dk = i + 1; dk <= j; dk++) days += rungDays(s.game, ladder[dk]);
       summary = s.from + " → " + s.to + " · " + T(s.mode);
     }
 
@@ -1412,7 +1426,11 @@
       if (!el || !root.clientWidth || root.getAttribute("data-for") === state.game) return;
       root.setAttribute("data-for", state.game);
       var names = tiersOf(state.game), keep = el.textContent, step = 0;
-      for (; step < 3; step++) {
+      /* Five steps, not three: the two below the handoff's floor are for ladders
+         whose tier names are prefixes of each other (Tekken 8's "God of
+         Destruction" vs "God of Destruction ∞"), where clipping names a real but
+         WRONG rank. See the data-dense rules in site.css. */
+      for (; step < 5; step++) {
         root.setAttribute("data-dense", String(step));
         var fits = names.every(function (n) {
           el.textContent = n;
@@ -3385,8 +3403,8 @@
      (2026-12-08) and the field took the row — see gc_toolbar(). So there is ONE
      piece of state here, the query, and the only thing it does is hide.
 
-     Every card is already in the DOM in A–Z order with its letter dividers, so
-     the grid is complete and ordered before this runs — the same trade-off the
+     Every card is already in the DOM in A–Z order, so the grid is complete
+     and ordered before this runs — the same trade-off the
      roster board and the reviews feed make, and the reason is the same: this is
      the page a crawler reads to learn which games exist.
 
@@ -3399,7 +3417,6 @@
     if (!cards.length) return;
     var foot = document.querySelector("[data-gc-foot]");
     var shown = [].slice.call(document.querySelectorAll("[data-gc-shown]"));
-    var dividers = [].slice.call(grid.querySelectorAll("[data-gc-letter][role=separator]"));
     var qbox = document.querySelector("[data-gc-q]");
     var empty = document.querySelector("[data-gc-empty]");
     var echo = document.querySelector("[data-gc-echo]");
@@ -3407,20 +3424,6 @@
     // before any of this runs — see gc_catalog(). There is no sort control to
     // take it out of that order, and `draw()` re-appends hits in the same one.
     var st = { q: "", raw: "" };
-
-    /* The alphabetical group a name falls under — the mirror of build.py's
-       `gc_letter()`. The dividers are server-rendered and this only re-places
-       them, so the two have to fold the same way: anything outside A–Z groups
-       under `#`. */
-    function letterOf(name) {
-      var c = (name || "#").trim().charAt(0).toUpperCase();
-      return (c >= "A" && c <= "Z") ? c : "#";
-    }
-
-    var byLetter = {};
-    dividers.forEach(function (el) {
-      byLetter[el.getAttribute("data-gc-letter")] = el;
-    });
 
     cards.forEach(function (el) {
       // `data-gc-order` and `data-gc-price` still ride on every card and are
@@ -3431,7 +3434,6 @@
       // publisher, built server-side. Falling back to the name alone keeps a
       // cached card from before this shipped searchable.
       el._keys = (el.getAttribute("data-gc-keys") || el._name).toLowerCase();
-      el._letter = el.getAttribute("data-gc-letter") || letterOf(el._name);
     });
 
     function matches(el) {
@@ -3442,17 +3444,10 @@
       var hits = cards.filter(matches);
       hits.sort(function (a, b) { return a._name.localeCompare(b._name); });
       cards.forEach(function (el) { el.hidden = true; });
-      dividers.forEach(function (el) { el.hidden = true; });
-      // The dividers belong to the whole board: over a handful of search hits
-      // a letter heading is noise around the thing found.
-      var withLetters = !st.q;
-      var seen = "";
+      // The letter dividers came off with the poster cards — see gc_catalog().
+      // `data-gc-letter` still rides on every card, so a grouped treatment that
+      // does not cost a full grid row can be built without touching the server.
       hits.forEach(function (el) {
-        if (withLetters && el._letter !== seen) {
-          seen = el._letter;
-          var head = byLetter[el._letter];
-          if (head) { grid.appendChild(head); head.hidden = false; }
-        }
         grid.appendChild(el);
         el.hidden = false;
       });

@@ -80,13 +80,15 @@ def test_the_grid_is_alphabetical_before_any_js_runs():
           "one card per game (%d of %d)" % (len(names), len(D.GAMES)))
     check(names == sorted(names, key=str.lower),
           "cards are in A–Z document order, not catalogue order")
-    want = []
-    for g in sorted(D.GAMES, key=lambda x: x["name"].lower()):
-        L = build.gc_letter(g["name"])
-        if L not in want:
-            want.append(L)
-    got = re.findall(r'class="gc-letter" data-gc-letter="([A-Z#])"', grid)
-    check(got == want, "one divider per letter, in order (%s)" % "".join(got))
+    # ⚠ The letter DIVIDERS came off with the poster cards (2026-12-08) — each
+    # was a full grid row and they were 62% of the board's height. The ORDER is
+    # what this test has always been for and it is unchanged, and every card
+    # still carries its group, so a cheaper grouped treatment can be built on
+    # what ships.
+    check('role="separator"' not in grid, "no full-row letter dividers in the grid")
+    groups = re.findall(r'data-gc-letter="([A-Z#])"', grid)
+    check(len(groups) == len(D.GAMES), "every card still carries its A–Z group")
+    check(groups == sorted(groups), "the groups are themselves in order")
     # The chips and the sort came off (2026-12-08) and the search field took
     # the row — so A–Z is no longer "the sort the page ships pressed", it is the
     # only order the page has, and nothing may offer to leave it.
@@ -144,18 +146,17 @@ def test_the_popular_shelf_leads_the_board():
           "the shelf and the subhead hide themselves once the board is narrowed")
 
 
-def test_the_letter_fold_is_mirrored_in_app_js():
-    """build.py's gc_letter() and app.js's letterOf() must agree: the dividers
-    are server-rendered and JS only re-places them."""
-    js = open(APP_JS, encoding="utf-8").read()
-    check("function letterOf(" in js, "app.js carries letterOf()")
-    # The fold is the thing that has to match — anything outside A–Z is "#".
-    check('(c >= "A" && c <= "Z") ? c : "#"' in js,
-          "app.js folds non-A–Z to '#', the same way gc_letter() does")
+def test_the_letter_fold_groups_every_game():
+    """`gc_letter()` is the one fold now: it stamps `data-gc-letter` on every
+    card and nothing in app.js mirrors it any more, because the dividers it fed
+    are gone. Anything outside A–Z groups under `#`."""
     for name, want in (("Valorant", "V"), ("2XKO", "#"), ("  dota", "D"),
                        ("Épée", "#"), ("", "#")):
         check(build.gc_letter(name) == want,
               "gc_letter(%r) == %r" % (name, want))
+    for g in D.GAMES:
+        L = build.gc_letter(g["name"])
+        check(L == "#" or ("A" <= L <= "Z"), "%s groups under a real letter" % g["slug"])
 
 
 # ── the search ──────────────────────────────────────────────────────────────
@@ -335,7 +336,7 @@ def main():
     for fn in (test_the_grid_is_alphabetical_before_any_js_runs,
                test_the_popular_shelf_leads_the_board,
                test_the_original_nine_still_sell_everything_they_always_did,
-               test_the_letter_fold_is_mirrored_in_app_js,
+               test_the_letter_fold_groups_every_game,
                test_every_card_is_searchable,
                test_the_empty_state_is_designed,
                test_the_board_says_games_not_titles,
