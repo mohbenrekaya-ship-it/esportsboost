@@ -3494,7 +3494,7 @@ CATALOG_SERVICES = [
      "The season just reset"),
     ("monitor", "Coaching",
      "An hour with a coach from the roster, live on Discord, screen shared and recorded for "
-     "you to keep. Live on {coach} of the {n} titles.",
+     "you to keep. Live on {coach} of the {n} games.",
      "You want to climb it yourself"),
 ]
 
@@ -3505,31 +3505,31 @@ CATALOG_SERVICES = [
 # Ids are a public contract: support links people at #faq-<id>, so renaming one
 # breaks the links in old tickets.
 CATALOG_FAQ = [
-    ("titles", "Are these all the titles you cover?",
+    ("titles", "Are these all the games you cover?",
      "These {n} are the ones with a live board and enough boosters to claim an order "
-     "quickly. We take one-off requests on other titles in Discord, but there is no page "
+     "quickly. We take one-off requests on other games in Discord, but there is no page "
      "and no instant price for them — if the queue cannot claim it, we say so rather than "
      "take the money."),
     ("price-differs", "Why is {cheap} cheaper than {dear}?",
      "A division is not the same amount of work in every game. Ladders are different "
      "lengths, matches are different lengths, and one rung near the top of a ladder can "
-     "cost several near the bottom of another. Each title carries its own multiplier, and "
+     "cost several near the bottom of another. Each game carries its own multiplier, and "
      "it is on screen before you sign in: the cheapest single division is {cp} on {cheap} "
      "and {dp} on {dear}."),
     ("one-game", "Does one booster cover several games?",
-     "No. Everyone on the board plays exactly one title, and their profile carries the peak "
+     "No. Everyone on the board plays exactly one game, and their profile carries the peak "
      "rank, the win rate, the on-time record and the orders they have delivered on it. "
      "Somebody claiming three ladders at once is somebody we did not hire."),
-    ("two-titles", "Can I order two titles at once?",
+    ("two-titles", "Can I order two games at once?",
      "Yes, as two orders — each gets its own booster, price and dashboard. There is no "
-     "cross-title bundle, because a discount spanning two boosters would be paying one of "
+     "cross-game bundle, because a discount spanning two boosters would be paying one of "
      "them less."),
     # `{oneof}` is the "and the bundle is the deeper cut" clause. build.py only
     # The bundle half of this answer came off with the bundles (2026-09-09); the
     # never-stack rule it states is still the one resolve_promo() enforces for a
     # typed code, a recovery token and a mystery card alike.
     ("sale", "Do prices change during a sale?",
-     "{code} takes {pct} off the whole catalogue with nothing to type — every title, every "
+     "{code} takes {pct} off the whole catalogue with nothing to type — every game, every "
      "service, nothing to enter. There is only ever one discount on an order: a code you type "
      "replaces it rather than adding to it, so you always pay the better of the two, never both."),
 ]
