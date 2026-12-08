@@ -545,8 +545,8 @@ can take their order. It is now resolved from where the visitor is.
 A key may carry `{}` placeholders — `"Our {} boosters."`, `"on the roster, all {} or above."` — and
 the translation puts the placeholder where its own word order wants it. This is what makes
 interpolated copy translatable at all: splitting a sentence into fragments around a `<b>` cannot move
-the fragment, which is why the whole-text-node rule elsewhere says never to interpolate. Three
-properties keep it safe, and all three are load-bearing:
+the fragment, which is why the whole-text-node rule elsewhere says never to interpolate. Four
+properties keep it safe, and all four are load-bearing:
 
 - **Only keys written with `{}` take part**, and they are tried **only after an exact lookup misses**,
   so no existing entry changes behaviour.
@@ -557,6 +557,20 @@ properties keep it safe, and all three are load-bearing:
   word with no entry passes through in English — add it rather than leaving it.
 - **Keep the literal part long enough to be unambiguous.** `{}` is non-greedy but still matches
   anything; `"Starts at {}"` is about as short as one should get.
+- ⚠ **A capture can MOVE inside the sentence; it cannot change the grammar AROUND it.** That is what
+  disqualifies a string from being a pattern at all, and the note above says what patterns are for
+  without saying this, which cost an afternoon. The game-page FAQ's `"Can I choose the X they
+  play?"` is the case: X is the game's own word for what a booster picks, so it looks like a
+  textbook `{}`. But French genders the article (**les** champions, **la** playlist) and German
+  agrees the verb (die gespielt **werden**, but die Playlist … **wird**), and both sit OUTSIDE the
+  placeholder — `"Puis-je choisir les {} qu'il joue ?"` renders "les playlist" on Rocket League.
+  It is one written sentence per noun in each language instead. **The test before reaching for
+  `{}`: does anything outside the placeholder have to agree with what goes inside it — article,
+  gender, number, case ending?** If it does, write the sentences; a capture carries none of that.
+  It fails silently and only on the one word with the other gender, so it ships looking correct.
+  The same rule is why a figure is captured **without** its mark — `"is ${} on {}"`, never
+  `"is {} on {}"` — since "$3" copied verbatim into French reads "à $3 sur" where French wants
+  "3 $", and the mark's side of the number is the formatter's business, not the sentence's.
 
 `esbT()` uses the same patterns, so a runtime string app.js builds around a game name resolves the
 way its server-rendered twin does. `ANYPATS` is the pattern half of `ANYDICT`: asked once per node
