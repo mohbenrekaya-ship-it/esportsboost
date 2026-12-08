@@ -8,14 +8,15 @@ A static-site generator for the `esportsboost.com` redesign, written in **plain 
 dependencies** (no package manager, no lockfile — there IS a local `node` at
 `~/.local/node/bin/node`, which is useful for `node --check` on the client scripts and nothing else;
 the build itself never touches it). `python3 site/build.py` generates every page of `site/dist/`
-from `site/src/data.py` — the shop plus one page per game plus one profile per booster (41 games
-and 88 boosters today, so 147 in total).
+from `site/src/data.py` — the shop plus one page per game plus one profile per booster (16 games
+and 88 boosters today, so 123 in total).
 
 ⚠ **"nine games" throughout this document means the NINE THE SITE LAUNCHED WITH**
-(`D.ORIGINAL_SLUGS`). The catalogue is 41 — see
-[The wider catalogue](#the-wider-catalogue--41-games-and-the-rules-that-got-them-in). The nine
+(`D.ORIGINAL_SLUGS`). The catalogue is 16 — see
+[The wider catalogue](#the-wider-catalogue--16-games-and-the-rules-that-got-them-in). The nine
 originals are still the ones with the hand-set price tables, the roster and the ad spend, and
-several rules below apply only to them.
+several rules below apply only to them — and since the 2026-12-08 cut they are also nine of the
+sixteen, so "the nine" is now most of the board rather than a fifth of it.
 
 Not a git repository. The README is in French; the site copy and the design handoffs are in English.
 
@@ -37,7 +38,7 @@ python3 site/tools/stock_import.py --status                                    #
 python3 site/tools/stock_import.py --sku lol-gold --region EUW -f gold.txt     # load user:pass lines
 python3 site/tools/stock_import.py --purge-sold                                # prune old credentials
 
-# the real game logos — 9 of 41 games have one; the rest fall back to a wordmark
+# the real game logos — 9 of 16 games have one; the rest fall back to a wordmark
 python3 site/tools/logo_import.py                        # what is filed, what is missing
 python3 site/tools/logo_import.py --dir ~/Downloads      # match a folder of downloads to slugs
 ```
@@ -74,7 +75,7 @@ site/tests/test_applications.py` (the booster-application store: that an applica
 mailbox that is unconfigured or refusing, that the honeypot writes nothing, that a game index can
 only resolve to a real slug, that `hired` is unreachable except through `promote()`, that the roster
 floor is enforced, and that the funnel counts a step rather than a stock) — the build
-succeeds (prints `built 147 pages + 303 images … (+ /ops console)`), then load the affected pages
+succeeds (prints `built 123 pages + 244 images … (+ /ops console)`), then load the affected pages
 and check the browser console. There is no linter or formatter.
 
 `node --check site/public/assets/js/app.js` (and `i18n.js`) is worth running after touching either:
@@ -1244,11 +1245,23 @@ authoritative for the whole site, not adopt the handoff's separate PER_TIER mode
   ladders (CS2: one slot per rung) as well as LoL's divisions. Captions (`data-tier-caps`) are now
   tinted per tier when in-span. The old `data-ticks` render hook is dead but left in place.
 
-## The wider catalogue — 41 games, and the rules that got them in
+## The wider catalogue — 16 games, and the rules that got them in
 
-The site launched with nine ladders and ran paid search against them. It sells 41 now. The nine
-originals are `D.ORIGINAL_SLUGS` and are unchanged; everything else was added in one pass
-(2026-11-25) under the rules below, and the rules are the point — a game page is read by somebody
+The site launched with nine ladders and ran paid search against them. It expanded to 41 in one pass
+(2026-11-25) and was **cut back to 16 on 2026-12-08** — the owner's call, on the criterion that
+ranked has to be genuinely the point of the game and the population has to be real. The nine
+originals all survived it, so the catalogue is those nine plus seven: Call of Duty, Deadlock,
+Mobile Legends, Rainbow Six Siege, Street Fighter 6, Tekken 8 and Wild Rift.
+
+⚠ **The sourcing rules below are still the bar, but they are no longer the WHOLE bar.** They were
+written when the question was "can we price this ladder honestly?", and they answer only that. The
+cut added a second question in front of it — is ranked what this game is *for*, and are there
+enough people playing it — and that one is a business call no amount of sourcing satisfies. A
+ladder read off a publisher page is now necessary and nowhere near sufficient. This matters most
+for [the deferred list](#the-games-this-pass-deliberately-did-not-add) further down, which reads
+like a to-do list and is not one.
+
+The rules are still the point, because a game page is read by somebody
 who already knows the ladder by heart, so a wrong rung is not a typo, it is the page telling a
 player we do not play their game.
 
@@ -1266,7 +1279,7 @@ player we do not play their game.
   **Champion its own five divisions** in Ranked 3.0; Legends of Runeterra has **no Emerald** (that is
   League's ladder). Re-read the publisher's page before editing one of these.
 - ⚠ **THE ORIGINAL NINE WERE NEVER HELD TO THAT BAR, AND NINE OF THE 41 LADDERS WERE WRONG.** The
-  rule above covers the 32 games added in the catalogue expansion; the nine the site launched with
+  rule above covered the 32 games added in the catalogue expansion; the nine the site launched with
   came from the design handoff with no source behind them and were audited for the first time on
   **2026-12-08**. What that audit found, all now fixed, each with its sources in a `# source:`
   comment on the game:
@@ -1289,6 +1302,11 @@ player we do not play their game.
     no Gold II → Gold I, which is most of what Ranked Play customers buy. 8 → 22.
   - **Fortnite** was 18 rungs; **Elite and Champion each gained three divisions** in v40.20 (April
     2026), and those four missing rungs are the top of the climb. 18 → 22.
+  ⚠ **Four of those nine have since left the catalogue** — Clash Royale and Fortnite in the
+  2026-12-08 cut, along with Brawlhalla and Splitgate 2, whose top ranks were added on the same
+  audit. The findings are kept rather than pruned because the lesson is not about those games: it
+  is that **a ladder nobody sourced is wrong about a third of the time**, and the nine originals
+  went to market unsourced for months. Every ladder still shipping was checked on the same pass.
   ⚠ **The three apex rows this added — League's Grandmaster / Challenger and Valorant's Radiant —
   are PRICED OFF THE MARKET, not off the table's own ramp**, because they are tier SPANS rather
   than divisions: each is the whole climb from one cutoff to the next, which is weeks of play.
@@ -1301,6 +1319,31 @@ player we do not play their game.
   A tier missing from a `prices` table prices that rank at **zero**, so every tier on a ladder
   must appear in it — `win_prices` and `placement_prices` too, where the new rows are set from the
   one seller that prices all the apex ranks per win on the same sheet.
+- **Three more ladders stopped short of a rank the publisher calls a rank**, found on the same
+  pass and fixed by the rule the rest of the catalogue already follows — Apex Predator, PUBG
+  Mobile's Conqueror and PUBG's Survivor are all live regional cutoffs and all of them are rungs,
+  so these are too: **Tekken 8** gained the eight Season 2 God of Destruction ranks (I–VII and ∞,
+  30 → 38); **Brawlhalla** gained **Valhallan**, which brawlhalla.com's own announcement is headed
+  "New Rank: Valhallan" (what is separate is the permanent *title* it grants, which survives
+  demotion where the rank is revoked at the daily reset); and **Splitgate 2** gained **Top 100**,
+  which its support article names as a rank. Overwatch's **Top 500** is deliberately NOT one —
+  Blizzard calls Champion 1 the highest rank you can hold and Top 500 a leaderboard above it.
+- ⚠ **FOR HONOR'S MASTER IS A KNOWN, DECIDED CONFLICT — do not re-open it without new evidence.**
+  Two of Ubisoft's own pages disagree: the dedicated **Ranked FAQ** says there are no divisions in
+  Master or Grandmaster, and the **2.70.1 patch notes** list Bronze→Master as the main ranks, each
+  subdivided into five. This build follows the FAQ, which is the document written to answer this
+  question, so Master and Grandmaster stay single rungs (27 rungs total). Checked on 2026-12-08 and
+  left deliberately — the owner's call. If the patch notes turn out to be right the ladder is four
+  rungs short at the top; the evidence that would settle it is Ubisoft's current in-game ranked
+  screen, not another guide site.
+  ⚠ **Tekken's new names broke the rank plate, and that fix is load-bearing.** `.ob-tiername`'s
+  size ramp stopped at 12.5px, where "God of Destruction ∞" needs 129px in a 114px plate — so it
+  clipped to exactly "God of Destruction", **which is a different real rung of the same ladder**.
+  Everywhere else a name that will not fit is allowed to clip (`.ob-cap` says so); on this control
+  it cannot, because the clip names the wrong rank rather than a shortened one. Two steps were
+  added below the handoff's floor (11.5px and 10.5px, `data-dense` 4 and 5, loop extended to 5 in
+  app.js). They also caught two names that were already clipping: Rocket League's **Supersonic
+  Legend** and Clash Royale's **Ultimate Champion** both now land on step 4 and fit exactly.
 - **What qualifies a game at all: an ORDERED competitive ladder `quote()` can price `from → to`.**
   Games whose boosting market is *progression* rather than rank are not here and cannot be, because
   the engine has no service for them — World of Warcraft's raids and Mythic+ keys, Escape from
@@ -1338,7 +1381,7 @@ player we do not play their game.
   file in `assets-in/_logos/`, which `art.scene()` inlines over the glow. Everything else used to get
   a 15px mono caption in the bottom corner at 30% opacity — and `band-<slug>.svg` is the same scene
   rendered at 1200×300 *precisely so the mark lands inside the crop*, which that caption did not, so
-  32 games rendered as anonymous gradients on the catalogue card. `art.wordmark()` now sets the game's
+  32 of the then-41 games rendered as anonymous gradients on the catalogue card. `art.wordmark()` now sets the game's
   own name in the slot the logo would occupy, with the same whitening and the same bloom, so a card
   reads the same way whichever it has and dropping a real logo in later moves nothing around it.
   Load-bearing: it is set in the **platform's own bold sans**, because an SVG served as an `<img>`
@@ -1348,20 +1391,29 @@ player we do not play their game.
   the edge) and why the fit takes whichever of one line or two yields larger type. `tools/logo_import.py`
   is how a real logo gets filed; see [site/assets-in/README.md](site/assets-in/README.md).
 - ⚠ **The per-game prose is ENGLISH ONLY on the French and German pages.** Each new game carries a
-  `GAME_SUBS` line, a `blurb`, a `meta` and a `note`, and none of the 32 × 4 is in `i18n.js`. The
+  `GAME_SUBS` line, a `blurb`, a `meta` and a `note`, and none of them is in `i18n.js`. The
   framework strings around them (the search field, the empty state, the chips, the count line) ARE
   translated in both. This is deliberate triage, not an oversight: the catalogue copy is new and
   still settling, the site opens in English for everybody (see the ⚠ in the i18n section), and
-  `fr`/`de` parity is preserved because neither language has any of it. It is real debt — about 128
-  strings per language — and it is listed here so the next pass does not discover it.
+  `fr`/`de` parity is preserved because neither language has any of it.
+  **The 2026-12-08 cut is the one thing that made this smaller rather than just different**: it was
+  32 games × 4 strings, about 128 per language, and it is now the seven kept non-originals × 4 —
+  **28 strings per language**. That is small enough to actually clear, which is the first time it
+  has been true, so it is a task rather than a standing debt.
 
 ### The games this pass deliberately did NOT add
 
-Each failed the sourcing bar, and each line says what would clear it. Do not add one from memory.
-Two that nearly joined it were rescued by a second, domain-targeted search and ARE in the
-catalogue: **Marvel Snap** (12 named ranks over levels 1–100) and **Splitgate 2** (whose sixth tier
-is **Proelium** on the official support page — a guide's "Battle" is a translation of it). When a
-game on this list matters commercially, a sharper query at the publisher's own domain is the move.
+⚠ **THIS IS A RECORD, NOT A BACKLOG, and the 2026-12-08 cut is what changed it.** Every line below
+says what would clear the SOURCING bar — and sourcing is no longer the bar that decides. The
+catalogue was cut from 41 to 16 on the test that ranked has to be the point of the game and the
+population has to be real, and most of the table would fail *that* however well its ladder were
+sourced. So clearing a line here earns a game a hearing, not a slot. Read it as "here is why we
+could not have added this even if we wanted to", and take the wanting-to question somewhere else.
+The two games this table records as rescued, **Marvel Snap** and **Splitgate 2**, were both cut —
+which is the point made concretely: both were sourced, and sourced was not enough.
+
+Each line still says what would clear the sourcing bar. Do not add one from memory. When a game on
+this list matters commercially, a sharper query at the publisher's own domain is the move.
 
 | Game | Why not |
 | --- | --- |
@@ -1400,9 +1452,10 @@ locks each.
   dropped, a literal sequence printed **"01 · 02 · 04"** — a visible hole. `gp_bands()`
   renders the six in order and numbers only the ones that come back non-empty, so
   the reading order stays contiguous whatever a game has behind it. It is also the
-  one place to add or drop a band. On the 32 new games both "Who plays it" (no
-  roster) and "Reviews" (no reviews for that ladder) drop, leaving four numbered
-  bands: How it runs · While it runs · Safety · FAQ.
+  one place to add or drop a band. On the seven kept non-originals (Call of Duty,
+  Deadlock, Mobile Legends, Rainbow Six Siege, Street Fighter 6, Tekken 8, Wild
+  Rift) both "Who plays it" (no roster) and "Reviews" (no reviews for that ladder)
+  drop, leaving four numbered bands: How it runs · While it runs · Safety · FAQ.
 
 ### The product gates — a game ships only the tabs its ladder has
 
@@ -1458,8 +1511,9 @@ trust · 04 FAQ · close.
 - ⚠ **THE CHIPS AND THE SORT ARE GONE, AND THE SEARCH FIELD IS THE BAND'S ONLY CONTROL**
   (2026-12-08, the owner's call). The row was All / Riot games / Valve games / With coaching beside
   a three-option sort; both answer **browsing** questions — "whose games do you sell?" and "which is
-  cheapest?" — on a page nobody browses. At 41 ladders a visitor arrives knowing which game they
-  play, so the band is one control, sized as one (56px, a resting ember edge) and labelled as what
+  cheapest?" — on a page nobody browses. A visitor arrives knowing which game they
+  play — that was true of the 41 ladders this was decided against and is only more true of the 16
+  the catalogue was cut to the same day — so the band is one control, sized as one (56px, a resting ember edge) and labelled as what
   it is: "The quickest way to find your game", with the live count underneath.
   - **The field sits ABOVE the popular shelf**, not between it and the A–Z board. A control
     advertised as the quickest way in is not reachable past a ten-card shelf; `[data-gc-pop]` and
@@ -1477,6 +1531,12 @@ trust · 04 FAQ · close.
   order for somebody who arrives knowing their game and the wrong one for everybody else: the first
   screen opened on Apex Legends and Battlefield REDSEC while the games the shop actually runs on sat
   four rows down behind the alphabet.
+  - ⚠ **TEN IS A STANDING DECISION.** The catalogue was cut 41 → 16 the day after this shipped,
+    which turned the shelf from a shortcut past the alphabet into a shelf covering nearly two
+    thirds of the board under it. Cutting it to six was put to the owner with that reasoning and
+    **declined** (2026-12-08). Do not "fix" the size on a later pass; the near-duplicate shape is
+    known and accepted. Deadlock was raised as a swap at the same time (100–170k concurrent on
+    Steam, ~303k peak) and not taken — it is also one of the games with no roster.
   - ⚠ **The order is EDITORIAL and it is the business's call, not a measurement.** It is hand-ranked
     by how many people play the ladder, weighted toward what we can deliver — nine of the ten are
     `ORIGINAL_SLUGS`, the games with the price tables, the roster and the ad spend. Re-rank it by
@@ -1506,7 +1566,8 @@ trust · 04 FAQ · close.
   here looks like a working page, which is why `test_catalog.py` asserts the document order.
   - ⚠ **THE LETTER DIVIDERS ARE GONE** (2026-12-08, with the poster cards). Each was
     `grid-column: 1 / -1`, so every letter opened a fresh row and a letter with one game left the
-    rest of it empty: sixteen dividers across forty-one games were **3,900px of a 6,242px board**,
+    rest of it empty: sixteen dividers across the then forty-one games were **3,900px of a
+    6,242px board**,
     62% of it, which a 2:3 card turns from untidy into unusable. The board is 2,771px now — less
     than half what it was, and shorter than the landscape version it replaced.
     - **What survives is the ORDER**, which is all the no-JS and crawler argument was ever about,
@@ -2840,28 +2901,33 @@ admission. That is a design constraint, not just a copy one:
 every game except League of Legends are **invented placeholders** carried over from the handoff, as is
 the key art (`keyart()` generates labelled SVG placeholders).
 
-⚠ **The 32 games added in the catalogue expansion are a different kind of unverified, and the
-distinction matters.** Their **ladders are sourced** — every rung was read off a current publisher
-page or two agreeing guides, and the source is recorded per game (see
-[The wider catalogue](#the-wider-catalogue--41-games-and-the-rules-that-got-them-in)). What is NOT
+⚠ **The seven kept non-originals are a different kind of unverified, and the distinction
+matters.** Call of Duty, Deadlock, Mobile Legends, Rainbow Six Siege, Street Fighter 6, Tekken 8
+and Wild Rift came in with the catalogue expansion and survived the 2026-12-08 cut. Their
+**ladders are sourced** — every rung was read off a current publisher page or two agreeing guides,
+and the source is recorded per game (see
+[The wider catalogue](#the-wider-catalogue--16-games-and-the-rules-that-got-them-in)). What is NOT
 verified is everything around them:
 
 - **their prices are plausible defaults**, `PER_STEP` × a hand-picked `factor`, with no per-tier
   table and nobody's sign-off — same standing as the accounts price list;
-- ⚠ **each one is a claim that the roster covers that game.** The nine originals have 88 invented
-  boosters between them and the new 32 have **none**: a new game page's "Who plays it" band and the
-  roster filter both read `BOOSTERS`, so those pages argue the ladder is covered by people who do
-  not exist in the store at all. That is 32 rosters to brief, not one, and it is the single largest
-  operational commitment the expansion makes. It is also the thing a buyer finds out about after
-  paying;
-- **their copy is English-only on the `fr`/`de` pages** (the ⚠ in the catalogue section);
-- **`WATCH_GAMES` is every catalogue game**, so all 32 now advertise the live screen share that
+- ⚠ **each one is a claim that the roster covers that game, and the CUT MADE THIS RATIO WORSE.**
+  The nine originals have all 88 invented boosters between them and these seven have **none**: a
+  game page's "Who plays it" band and the roster filter both read `BOOSTERS`, so those pages argue
+  the ladder is covered by people who do not exist in the store at all. It was 32 of 41 uncovered,
+  which read as an expansion outrunning its hiring; it is **7 of 16** now — a smaller number and a
+  worse share, on a board that fits on two screens and invites a visitor to compare. Seven rosters
+  to brief is also, for the first time, a number ops could actually hit. It is still the thing a
+  buyer finds out about after paying;
+- **their copy is English-only on the `fr`/`de` pages** — 28 strings per language after the cut
+  (the ⚠ in the catalogue section);
+- **`WATCH_GAMES` is every catalogue game**, so all 16 advertise the live screen share that
   `streams.py` does not implement — see [Watch live](#watch-live--the-boosters-screen-share--watch_panel). Three of these read most like live data
 and are not:
 the homepage feed renders exactly the four rows in `LIVE_FEED` and nothing on the page ever adds a
 fifth; `DEMO_ORDER` is one invented order drawn as a product screenshot in the dashboard section and as
 the whole of `/demo.html`, which is why that page carries an Example pill in both places it shows the
-order code; and **the fifty booster profiles are fifty invented people** — handles,
+order code; and **the 88 booster profiles are 88 invented people** — handles,
 ranks, ratings, on-time rates, dispute counts, order histories and testimonials. A profile reads like a
 personnel record, which is exactly why none of it can go live unverified, and `VETTING`'s 1,840 / 96 /
 11 are load-bearing claims — the applications queue now exists and counts the real three beside them
@@ -2976,7 +3042,7 @@ quietly becomes a slide in a real meeting. Clear the store before the site takes
 The **roster store** (`src/boosters.py`, see [The roster store](#the-roster-store--boosters-in-the-backend))
 is the same kind of hazard, now that the boosters board, the "On shift now" rail and the "Delivered
 today" feed read it live instead of from the frozen HTML. `tools/seed_boosters.py` fills it with the
-same fifty invented people and tags every row `syn: 1`; the public `/api/boosters` payload reports
+same 88 invented people and tags every row `syn: 1`; the public `/api/boosters` payload reports
 `syn`, and the `/ops` Boosters tab shows a standing banner. The derived feed is **not** a log of real
 deliveries — it is invented from the roster on the fly. Clear the store and load the real roster
 (wired to the applications queue and the orders table) before launch.
@@ -3936,7 +4002,7 @@ data.py BOOSTERS ──seed_boosters.py──► boosters store ──► GET /a
   fetched on demand and CSV-exportable. A standing banner names it a placeholder store; a second
   banner appears if any row carries `syn` (the seeder's flag). It is read-only by design — writes go
   through the seed tool, not the console.
-- **Still placeholder data — blocking for launch.** The seeded roster is the same fifty invented
+- **Still placeholder data — blocking for launch.** The seeded roster is the same 88 invented
   people `data.py` carries (see [Placeholder data](#placeholder-data--do-not-present-as-real)), and
   the derived feed is not a record of real deliveries. Clear the store and load the real roster —
   wired to the applications queue and the orders table — before the site takes real traffic.
