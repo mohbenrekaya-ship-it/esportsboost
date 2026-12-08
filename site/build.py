@@ -3090,7 +3090,7 @@ def dashboard_section(num=None, on_demo=False, note=None, cta_href="/games"):
     same block with no kicker.
 
     `note` is the paragraph the games-catalogue handoff draws under the heading
-    ("same dashboard on all nine titles"). Only that page passes one: on the
+    ("same dashboard on all N games"). Only that page passes one: on the
     homepage the three benefit rows below already carry the argument, and a
     fourth block of prose there pushes the CTA out of the viewport.
 
@@ -5432,7 +5432,8 @@ def page_home():
     # an order" drops to an outline rather than splitting the click.
     return layout("/", "Game Boosting Platform - %s" % D.BRAND,
                   "The game boosting platform for competitive games. Climb the ranks in League of "
-                  "Legends, Valorant, CS2 and 6 more titles with verified, vetted boosters.",
+                  "Legends, Valorant, CS2 and %d more games with verified, vetted boosters."
+                  % (len(D.GAMES) - 3),
                   body, current=None, jsonld=ld, mobile_bar=True, nav_outline=True)
 
 
@@ -6002,7 +6003,7 @@ def gc_trust():
 def gc_faq_items():
     """The five questions, with every figure substituted from the engine.
 
-    The two prices in the "why do titles differ" answer are `pricing.quote()`
+    The two prices in the "why do games differ" answer are `pricing.quote()`
     through `from_price()`, and the pair they compare is the catalogue's actual
     cheapest and dearest — the handoff types "Valorant vs Dota", which stops
     being the right pair the moment a factor is re-tuned.
