@@ -909,8 +909,8 @@
       "We play up to five of your season games, on a ranked account or a fresh one. The rank you land is the rank you keep.":
         "On joue jusqu’à cinq de tes parties de classement, sur un compte classé ou un compte tout neuf. Le rang obtenu est celui que tu gardes.",
       "The season just reset": "La saison vient de repartir",
-      "An hour with a coach from the roster, live on Discord, screen shared and recorded for you to keep. Live on four of the nine titles.":
-        "Une heure avec un coach du roster, en direct sur Discord, écran partagé et enregistré pour toi. Disponible sur quatre des neuf jeux.",
+      "An hour with a coach from the roster, live on Discord, screen shared and recorded for you to keep. Live on {} of the {} titles.":
+        "Une heure avec un coach du roster, en direct sur Discord, écran partagé et enregistré pour toi. Disponible sur {} des {} jeux.",
       "You want to climb it yourself": "Tu veux monter toi-même",
       "Three steps, then it's out of your hands": "Trois étapes, puis ce n’est plus ton problème",
       "Same dashboard on all nine titles. It opens from the link we email you — no password, no app — and updates as games finish.":
@@ -919,12 +919,12 @@
       "Title-specific questions live on each game's page. These are the ones about all nine.":
         "Les questions propres à un jeu sont sur sa page. Voici celles qui concernent les neuf.",
       "Are these all the titles you cover?": "Est-ce là tous les jeux que vous couvrez ?",
-      "These nine are the ones with a live board and enough boosters to claim an order quickly. We take one-off requests on other titles in Discord, but there is no page and no instant price for them — if the queue cannot claim it, we say so rather than take the money.":
-        "Ces neuf-là ont un tableau actif et assez de boosters pour prendre une commande vite. On accepte des demandes ponctuelles sur d’autres jeux via Discord, mais sans page ni prix instantané — si la file ne peut pas la prendre, on le dit plutôt que d’encaisser.",
-      "Why is Valorant cheaper than Counter-Strike 2?":
-        "Pourquoi Valorant est-il moins cher que Counter-Strike 2 ?",
-      "A division is not the same amount of work in every game. Ladders are different lengths, matches are different lengths, and one rung near the top of a ladder can cost several near the bottom of another. Each title carries its own multiplier, and it is on screen before you sign in: the cheapest single division is $3 on Brawl Stars and $7 on Counter-Strike 2.":
-        "Une division ne représente pas le même travail dans chaque jeu. Les ladders n’ont pas la même longueur, les parties non plus, et un échelon près du sommet d’un ladder peut en coûter plusieurs en bas d’un autre. Chaque jeu a son propre multiplicateur, affiché avant toute connexion : la division la moins chère est à 3 $ sur Brawl Stars et à 7 $ sur Counter-Strike 2.",
+      "These {} are the ones with a live board and enough boosters to claim an order quickly. We take one-off requests on other titles in Discord, but there is no page and no instant price for them — if the queue cannot claim it, we say so rather than take the money.":
+        "Ces {} jeux ont un tableau actif et assez de boosters pour prendre une commande vite. On accepte des demandes ponctuelles sur d’autres jeux via Discord, mais sans page ni prix instantané — si la file ne peut pas la prendre, on le dit plutôt que d’encaisser.",
+      "Why is {} cheaper than {}?":
+        "Pourquoi {} est-il moins cher que {} ?",
+      "A division is not the same amount of work in every game. Ladders are different lengths, matches are different lengths, and one rung near the top of a ladder can cost several near the bottom of another. Each title carries its own multiplier, and it is on screen before you sign in: the cheapest single division is ${} on {} and ${} on {}.":
+        "Une division ne représente pas le même travail dans chaque jeu. Les ladders n’ont pas la même longueur, les parties non plus, et un échelon près du sommet d’un ladder peut en coûter plusieurs en bas d’un autre. Chaque jeu a son propre multiplicateur, affiché avant toute connexion : la division la moins chère est à {} $ sur {} et à {} $ sur {}.",
       "Does one booster cover several games?": "Un booster couvre-t-il plusieurs jeux ?",
       "No. Everyone on the board plays exactly one title, and their profile carries the peak rank, the win rate, the on-time record and the orders they have delivered on it. Somebody claiming three ladders at once is somebody we did not hire.":
         "Non. Chaque personne du roster joue exactement un jeu, et son profil affiche son peak, son winrate, sa ponctualité et les commandes qu’elle y a livrées. Quelqu’un qui prétend tenir trois ladders à la fois est quelqu’un qu’on n’a pas recruté.",
@@ -1585,6 +1585,12 @@
       "The confirmation email carries a link that is the login. It never expires, works on any device, and opens the same dashboard shown above. Lost it? The demo page resends it to the address you paid with.":
         "L’e-mail de confirmation contient un lien qui tient lieu de connexion. Il n’expire jamais, marche sur tous les appareils et ouvre le tableau de bord montré ci-dessus. Perdu ? La page de démo le renvoie à l’adresse utilisée pour payer.",
       "Can I choose the champions they play?": "Puis-je choisir les champions qu’il joue ?",
+      "Can I choose the characters they play?": "Puis-je choisir les personnages qu’il joue ?",
+      "Can I choose the comps they play?": "Puis-je choisir les comps qu’il joue ?",
+      "Can I choose the heroes they play?": "Puis-je choisir les héros qu’il joue ?",
+      "Can I choose the legends they play?": "Puis-je choisir les légendes qu’il joue ?",
+      "Can I choose the loadouts they play?": "Puis-je choisir les loadouts qu’il joue ?",
+      "Can I choose the operators they play?": "Puis-je choisir les opérateurs qu’il joue ?",
       "Can I choose the agents they play?": "Puis-je choisir les agents qu’il joue ?",
       "Can I choose the roles they play?": "Puis-je choisir les rôles qu’il joue ?",
       "Can I choose the playlist they play?": "Puis-je choisir la playlist qu’il joue ?",
@@ -2040,6 +2046,7 @@
          patterns so a re-tuned warranty window or catalogue size cannot
          leave the sentence rendering in English — see CLAUDE.md. */
       "four": "quatre",
+      "eight": "huit",
       "eleven": "onze",
       "Buy League of Legends accounts": "Acheter un compte League of Legends",
       "Ranked ready, full email access, no grind": "Prêt pour le classé, accès e-mail complet, zéro grind",
@@ -2721,8 +2728,8 @@
       "We play up to five of your season games, on a ranked account or a fresh one. The rank you land is the rank you keep.":
         "Wir spielen bis zu fünf deiner Saisonspiele, auf einem gewerteten oder einem frischen Account. Der Rang, auf dem du landest, bleibt dir.",
       "The season just reset": "Die Saison hat gerade neu begonnen",
-      "An hour with a coach from the roster, live on Discord, screen shared and recorded for you to keep. Live on four of the nine titles.":
-        "Eine Stunde mit einem Coach aus dem Roster, live auf Discord, mit geteiltem Bildschirm und Aufzeichnung für dich. Bei vier der neun Titel verfügbar.",
+      "An hour with a coach from the roster, live on Discord, screen shared and recorded for you to keep. Live on {} of the {} titles.":
+        "Eine Stunde mit einem Coach aus dem Roster, live auf Discord, mit geteiltem Bildschirm und Aufzeichnung für dich. Bei {} der {} Titel verfügbar.",
       "You want to climb it yourself": "Du willst selbst aufsteigen",
       "Three steps, then it's out of your hands": "Drei Schritte, dann ist es nicht mehr dein Problem",
       "Same dashboard on all nine titles. It opens from the link we email you — no password, no app — and updates as games finish.":
@@ -2731,12 +2738,12 @@
       "Title-specific questions live on each game's page. These are the ones about all nine.":
         "Titelspezifische Fragen stehen auf der jeweiligen Spielseite. Hier geht es um alle neun.",
       "Are these all the titles you cover?": "Sind das alle Titel, die ihr abdeckt?",
-      "These nine are the ones with a live board and enough boosters to claim an order quickly. We take one-off requests on other titles in Discord, but there is no page and no instant price for them — if the queue cannot claim it, we say so rather than take the money.":
-        "Diese neun haben ein aktives Board und genug Booster, um eine Bestellung schnell zu übernehmen. Einzelanfragen zu anderen Titeln nehmen wir über Discord an, aber es gibt dafür keine Seite und keinen Sofortpreis — wenn die Warteschlange sie nicht übernehmen kann, sagen wir das, statt das Geld zu nehmen.",
-      "Why is Valorant cheaper than Counter-Strike 2?":
-        "Warum ist Valorant günstiger als Counter-Strike 2?",
-      "A division is not the same amount of work in every game. Ladders are different lengths, matches are different lengths, and one rung near the top of a ladder can cost several near the bottom of another. Each title carries its own multiplier, and it is on screen before you sign in: the cheapest single division is $3 on Brawl Stars and $7 on Counter-Strike 2.":
-        "Eine Division bedeutet nicht in jedem Spiel gleich viel Arbeit. Ladders sind unterschiedlich lang, Matches ebenso, und eine Sprosse nahe der Spitze einer Ladder kann so viel kosten wie mehrere am unteren Ende einer anderen. Jeder Titel hat seinen eigenen Multiplikator, und er steht vor der Anmeldung auf dem Bildschirm: die günstigste einzelne Division kostet 3 $ bei Brawl Stars und 7 $ bei Counter-Strike 2.",
+      "These {} are the ones with a live board and enough boosters to claim an order quickly. We take one-off requests on other titles in Discord, but there is no page and no instant price for them — if the queue cannot claim it, we say so rather than take the money.":
+        "Diese {} Spiele haben ein aktives Board und genug Booster, um eine Bestellung schnell zu übernehmen. Einzelanfragen zu anderen Titeln nehmen wir über Discord an, aber es gibt dafür keine Seite und keinen Sofortpreis — wenn die Warteschlange sie nicht übernehmen kann, sagen wir das, statt das Geld zu nehmen.",
+      "Why is {} cheaper than {}?":
+        "Warum ist {} günstiger als {}?",
+      "A division is not the same amount of work in every game. Ladders are different lengths, matches are different lengths, and one rung near the top of a ladder can cost several near the bottom of another. Each title carries its own multiplier, and it is on screen before you sign in: the cheapest single division is ${} on {} and ${} on {}.":
+        "Eine Division bedeutet nicht in jedem Spiel gleich viel Arbeit. Ladders sind unterschiedlich lang, Matches ebenso, und eine Sprosse nahe der Spitze einer Ladder kann so viel kosten wie mehrere am unteren Ende einer anderen. Jeder Titel hat seinen eigenen Multiplikator, und er steht vor der Anmeldung auf dem Bildschirm: die günstigste einzelne Division kostet {} $ bei {} und {} $ bei {}.",
       "Does one booster cover several games?": "Deckt ein Booster mehrere Spiele ab?",
       "No. Everyone on the board plays exactly one title, and their profile carries the peak rank, the win rate, the on-time record and the orders they have delivered on it. Somebody claiming three ladders at once is somebody we did not hire.":
         "Nein. Jede Person im Kader spielt genau einen Titel, und ihr Profil zeigt Peak, Winrate, Pünktlichkeit und die dort gelieferten Bestellungen. Wer drei Ladders gleichzeitig für sich beansprucht, ist jemand, den wir nicht eingestellt haben.",
@@ -2877,6 +2884,12 @@
       "The confirmation email carries a link that is the login. It never expires, works on any device, and opens the same dashboard shown above. Lost it? The demo page resends it to the address you paid with.":
         "In der Bestätigungs-E-Mail steckt ein Link, der der Login ist. Er läuft nie ab, funktioniert auf jedem Gerät und öffnet genau das Dashboard von oben. Verloren? Die Demo-Seite schickt ihn erneut an die Adresse, mit der du bezahlt hast.",
       "Can I choose the champions they play?": "Kann ich die Champions aussuchen, die gespielt werden?",
+      "Can I choose the characters they play?": "Kann ich die Charaktere aussuchen, die gespielt werden?",
+      "Can I choose the comps they play?": "Kann ich die Comps aussuchen, die gespielt werden?",
+      "Can I choose the heroes they play?": "Kann ich die Helden aussuchen, die gespielt werden?",
+      "Can I choose the legends they play?": "Kann ich die Legenden aussuchen, die gespielt werden?",
+      "Can I choose the loadouts they play?": "Kann ich die Loadouts aussuchen, die gespielt werden?",
+      "Can I choose the operators they play?": "Kann ich die Operator aussuchen, die gespielt werden?",
       "Can I choose the agents they play?": "Kann ich die Agenten aussuchen, die gespielt werden?",
       "Can I choose the roles they play?": "Kann ich die Rollen aussuchen, die gespielt werden?",
       "Can I choose the playlist they play?": "Kann ich die Playlist aussuchen, die gespielt wird?",
@@ -3813,6 +3826,7 @@
          patterns so a re-tuned warranty window or catalogue size cannot
          leave the sentence rendering in English — see CLAUDE.md. */
       "four": "vier",
+      "eight": "acht",
       "eleven": "elf",
       "Buy League of Legends accounts": "League of Legends Accounts kaufen",
       "Ranked ready, full email access, no grind": "Ranked-ready, voller E-Mail-Zugang, kein Grind",
