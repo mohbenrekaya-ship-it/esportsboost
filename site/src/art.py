@@ -195,6 +195,32 @@ def _logo_image(uri, x, y, bw, bh):
             f'preserveAspectRatio="xMidYMid meet"/>')
 
 
+# ── The mark slot — ONE box, whether the mark is a real logo or a wordmark ──
+#
+# ⚠ Every game has to present the same way, and this is the single place that
+# decides it. The two branches of `scene()` used to reserve different boxes —
+# the logo 0.46w x 0.34h, the wordmark 0.74w x 0.30h — so a generated wordmark
+# rendered 61% WIDER than a real logo at the same centre. On the catalogue
+# board that is the difference between "CALL OF DUTY" shouting across the whole
+# poster and "APEX LEGENDS" sitting politely in the middle of the next one, and
+# the board stopped reading as one set of cards. The nine games with a file in
+# assets-in/_logos/ were the quiet ones and the other 32 were the loud ones,
+# which is exactly backwards from what those files are worth.
+#
+# The old width bonus was bought for the 1200x300 BAND, where height is scarce
+# and a long name sets small ("Magic: The Gathering Arena" at 52px instead of
+# 40). That is a real constraint but it is one aspect ratio's, and it was being
+# charged to every render — including the 2:3 poster, which has height to spare
+# and is the surface the whole catalogue is scanned on.
+#
+# So: one box, one centre, both branches. A logo `meet`-fits inside it and a
+# wordmark fills it, which is as close to one treatment as two different kinds
+# of artwork can get. Widening a slot here grows the real marks too, so the two
+# can never drift apart again.
+MARK_W = 0.62             # of the render's width
+MARK_H = 0.32             # of its height
+MARK_CY = 0.36            # centre of the slot, as a fraction of the height
+
 EMBER = "#ff4a1f"
 AMBER = "#ffb046"
 PALE = "#ffd39a"
@@ -449,23 +475,27 @@ def _foreground(r, w, h):
             % (" ".join(pts), " ".join(edge), max(1.2, h / 340.0)))
 
 
-def scene(uid, kind, hue, w, h, seed, label=None, heat=(0.62, 0.44), ha=0.85, hb=0.28, logo_slug=None):
+def scene(uid, kind, hue, w, h, seed, label=None, heat=(0.62, 0.44), ha=0.85, hb=0.28, logo_slug=None,
+          mark_cy=None):
     """A full Ashfall composition at any aspect ratio. When `logo_slug` names a
     game with a logo in assets-in/_logos/, the real mark sits in the upper field
     over the glow (inlined vector, crisp at any DPR) and the mono caption is
     dropped."""
     r = Rng(seed)
     hx, hy = heat
+    mcy = MARK_CY if mark_cy is None else mark_cy
     depth = _depth(r, w, h, hue).replace("hazeH", "haze" + uid)
     fore = _foreground(r, w, h).replace("rimH", "rim" + uid)
     mono = "ui-monospace, SFMono-Regular, Menlo, monospace"
     cap = ""
     overlay = ""
     if logo_slug and logo_uri(logo_slug):
-        bw = w * 0.46
-        bh = h * 0.34
+        # The shared slot — see MARK_W above. A real mark is fitted into it with
+        # `meet`, so it keeps its own proportions and simply stops at the box.
+        bw = w * MARK_W
+        bh = h * MARK_H
         lx = (w - bw) / 2
-        ly = h * 0.19
+        ly = h * mcy - bh / 2
         blur = max(4, w // 90)
         # Whiten every logo to one pale silhouette (Ashfall keeps a single hot
         # colour; a neutral mark fits and stays legible whatever its native
@@ -480,16 +510,16 @@ def scene(uid, kind, hue, w, h, seed, label=None, heat=(0.62, 0.44), ha=0.85, hb
   {logo_layer(logo_slug, lx, ly + 8, bw, bh, filter_id="lg" + uid)}
   {logo_layer(logo_slug, lx, ly, bw, bh, filter_id="lw" + uid)}"""
     elif label:
-        # No real logo, so the name IS the mark. Same box, same whitening and
-        # same bloom as the logo branch above, so a game reads the same way
-        # whichever of the two it has — and so dropping a real logo in later
-        # changes the art without moving anything around it.
-        # Wider than the logo box's 0.46: a logo is a compact mark and a name
-        # is a line of type, and the extra width is what lets "MAGIC: THE
-        # GATHERING ARENA" set at 52px on the band instead of 40.
-        bw = w * 0.74
-        bh = h * 0.30
-        cy = h * 0.36
+        # No real logo, so the name IS the mark — and it gets the SAME box, the
+        # same centre, the same whitening and the same bloom as the logo branch
+        # above. That is what makes a game read the same way whichever of the
+        # two it has, and what makes dropping a real logo in later change the
+        # art without moving anything around it. The box used to be wider here
+        # (0.74 against the logo's 0.46), which is the one thing that stopped
+        # either of those being true — see MARK_W.
+        bw = w * MARK_W
+        bh = h * MARK_H
+        cy = h * mcy
         blur = max(4, w // 90)
         overlay = f"""<filter id="lw{uid}" x="-10%" y="-10%" width="120%" height="120%" color-interpolation-filters="sRGB">
     <feColorMatrix type="matrix" values="0 0 0 0 0.97  0 0 0 0 0.95  0 0 0 0 0.90  0 0 0 1 0"/>
@@ -535,8 +565,24 @@ def keyart(slug, name, w=1200, h=700, hue=None):
         heat = (0.5, 0.32)
     else:
         heat = (r.rng(0.42, 0.58), r.rng(0.28, 0.38))
+    # ⚠ Where the mark sits depends on how much of this render is ever SEEN, and
+    # the three sizes this one function produces are cropped very differently:
+    #   · poster 600x900  — a 2:3 card shows it whole, so a third of the way
+    #     down is the composition and `MARK_CY` is right;
+    #   · band  1200x300  — a 4.6:1 strip of a 4:1 render, ~93% of the height;
+    #   · keyart 1200x700 — the homepage's lead tile is 732x220, a 3.3:1 window
+    #     on a 1.7:1 picture, so `object-fit: cover` shows only the middle
+    #     24%–76% of it.
+    # A mark at 0.36 spans 20%–52% of the height, so on that last one its top
+    # was being sliced off — 5.2% of the height for a real logo, which is why
+    # the League tile read as "EAGUE OF LEGENDS". That is older than the shared
+    # slot above and is not caused by it; the slot just made it worth fixing
+    # properly rather than per branch. Centring the mark in the render centres
+    # it in the crop too, and nothing else moves.
+    whole = h >= w or h <= w * 0.3        # the poster, and the band
     return scene("k" + slug.replace("-", ""), kind, hue, w, h, seed_of(slug),
-                 label=name.upper(), heat=heat, ha=0.72, hb=0.24, logo_slug=slug)
+                 label=name.upper(), heat=heat, ha=0.72, hb=0.24, logo_slug=slug,
+                 mark_cy=None if whole else 0.50)
 
 
 def hero(w=1600, h=900):

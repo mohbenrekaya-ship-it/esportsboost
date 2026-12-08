@@ -2853,9 +2853,24 @@ body.hd-locked {
    not fit is allowed to clip (see `.ob-cap`); on this control it cannot. */
 .ob-sel-txt[data-dense="4"] .ob-tiername { font-size: 11.5px; letter-spacing: -.01em; }
 .ob-sel-txt[data-dense="5"] .ob-tiername { font-size: 10.5px; letter-spacing: -.02em; }
-.ob-change {
+/* ⚠ SCOPED, and it has to be: `.ob-change` names two different objects. The
+   other one is the order card's "← Change" BUTTON back to step 1 (~2704), a
+   bordered 11.5px pill — and this block used to be a bare `.ob-change` too, so
+   it tied with that rule on specificity and overrode only the properties it
+   actually listed: the font, the tracking, the case and the colour. Everything
+   else came through, which meant the rank plate's hint inherited `border: 1px`,
+   `padding: 5px 8px` and `border-radius: 8px` and rendered as a 195×21 rounded
+   bordered box with 8.5px grey text in it — i.e. as an EMPTY INPUT FIELD,
+   directly under the tier name, inside a form where every other box is one.
+   On a phone that reads as a required field you have not filled in, on the one
+   control the whole order goes through. It is a static hint: the hit target is
+   the row, and the real control is the invisible <select> laid over it. So the
+   chrome is reset here rather than the button's rule being narrowed, which
+   would move a second component for a bug in this one. */
+.ob-sel-txt .ob-change {
   font-family: var(--body); font-weight: 600; font-size: 8.5px; line-height: 1;
   letter-spacing: .1em; text-transform: uppercase; color: var(--h-faint, #7b746d);
+  border: 0; padding: 0; border-radius: 0; background: none;
 }
 .ob-updown { color: var(--h-muted); flex: none; }
 
@@ -4434,6 +4449,11 @@ body.hd-locked {
   font-family: var(--body); font-weight: 600; font-size: 11.5px; line-height: 1;
   letter-spacing: .13em; text-transform: uppercase; color: #8d8781;
 }
+/* The phone's shorter wording, shipped beside the long one and hidden here —
+   i18n matches whole text nodes, so the swap has to be two nodes and a CSS
+   pick, never a string written in by JS. It carries `.co-step-l` too, so it
+   inherits every rule above and the two can never drift apart. */
+.co-step-l-sm { display: none; }
 .co-step[data-state="on"] .co-step-n,
 .co-step[data-state="done"] .co-step-n {
   background: rgba(255, 90, 31, .14); border-color: #ff5a1f; color: #ffb887;
@@ -4846,16 +4866,31 @@ body.hd-locked {
   .co-form, .co-done { margin-top: 18px; padding: 16px; }
   .co-sum { padding: 16px; }
   .co-two { grid-template-columns: 1fr; }
-  /* Three labelled steps do not fit one line on a phone, and a rail that wraps
-     to two rows reads as two rails. Only the step you are on keeps its label;
-     the other two stay as circles, so the progress is still legible. (The
-     README's alternative is a "Step 1 of 3" string — same information, one more
-     thing to translate.) On the success page nothing is "on", so all three
-     collapse to their check circles. */
-  .co-steps { gap: 12px; padding-top: 16px; }
-  .co-step:not(:last-child)::after { width: 22px; }
-  .co-step:not([data-state="on"]) .co-step-l { display: none; }
-  .co-step-l { font-size: 10.5px; letter-spacing: .1em; }
+  /* The three LONG labels do not fit one line on a phone and a rail that wraps
+     to two rows reads as two rails — so the phone takes the short set instead
+     (co_steps() ships both and this picks). It used to keep only the label of
+     the step you were ON, which left "1 YOUR EMAIL — 2 — 3": that says two more
+     steps are coming and refuses to say what they are, on the one page where
+     "how much more of this is there" is the question. Measured at 375px with
+     the 22px connectors below: 287px in English, 317 in French, 324 in German,
+     against the ~340px the gutters leave. (The README's alternative is a
+     "Step 1 of 3" string — same information, and it needs translating, which
+     the short set does not: every word of it is already a key in both.)
+     On the success page nothing is "on" and all three now read as named,
+     checked steps rather than three bare circles.
+     ⚠ The sm rule must stay BELOW the plain one: the short span carries both
+     classes, the two tie on specificity, and source order is what picks it. */
+  /* Measured, not guessed: uppercase at .1em tracking is a good deal wider than
+     it reads, and the first attempt at this wrapped by ~2px. The three gaps are
+     what buy the room — the rail's own 12→9, the circle-to-label 11→8 and the
+     connector 22→16 — and the result is 312px in English, 300 in French and 306
+     in German against the 335px a 375px screen leaves. Re-measure all three if
+     a label changes. */
+  .co-steps { gap: 9px; padding-top: 16px; flex-wrap: nowrap; }
+  .co-step { gap: 8px; min-width: 0; }
+  .co-step:not(:last-child)::after { width: 16px; }
+  .co-step-l { font-size: 10.5px; letter-spacing: .1em; display: none; }
+  .co-step-l-sm { display: block; white-space: nowrap; }
   /* The label row is a long uppercase phrase against a right-aligned marker.
      "Anything the booster should know" + "Optional" needs 302px of the 301px a
      375px screen leaves — tightening the tracking and the gap buys the ~10px,

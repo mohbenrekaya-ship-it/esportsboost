@@ -10264,16 +10264,31 @@ def co_steps(active=1):
 
     Was 9px mono tracked to .16em. These are the only words telling the buyer
     how much is still ahead of them, so they are 11.5px with 26px circles.
+
+    Each step carries TWO labels and CSS picks one — the whole-text-node i18n
+    rule, the same trade the rank plate's "You are" / "Current rank" pair makes.
+    The phone used to show the name of the step you were ON and nothing else,
+    because the three long ones wrap to a second row at 375px and a wrapped rail
+    reads as two rails. But that drops exactly the information the rail exists
+    to give: "1 YOUR EMAIL — 2 — 3" says there are two more steps and refuses to
+    say whether step 2 is a password wall or a dozen address fields, which is
+    the anxiety a guest checkout is trying to remove. The short set fits on one
+    row in all three languages, and every word of it is ALREADY a dictionary key
+    in both `fr` and `de` ("E-mail · Commande · Paiement", "E-Mail · Bestellung
+    · Zahlung"), so this costs no new translation — which was the stated reason
+    the README's "Step 1 of 3" alternative was turned down.
     """
-    labels = ["Your email", "Order details", "Payment"]
+    labels = [("Your email", "Email"), ("Order details", "Order"),
+              ("Payment", "Payment")]
     out = []
-    for i, label in enumerate(labels, 1):
+    for i, (label, short) in enumerate(labels, 1):
         state = "done" if i < active else ("on" if i == active else "off")
         mark = _ico("check", 12, "ico", stroke=True) if state == "done" else str(i)
         current = ' aria-current="step"' if state == "on" else ""
         out.append(f'<li class="co-step" data-step="{i}" data-state="{state}"{current}>'
                    f'<span class="co-step-n">{mark}</span>'
-                   f'<span class="co-step-l">{esc(label)}</span></li>')
+                   f'<span class="co-step-l">{esc(label)}</span>'
+                   f'<span class="co-step-l co-step-l-sm">{esc(short)}</span></li>')
     return '<ol class="co-steps">%s</ol>' % "".join(out)
 
 
@@ -10342,8 +10357,18 @@ def page_checkout():
     <div class="co-grid">
       <div class="co-col">
         <h1 class="co-h1">Checkout</h1>
-        <p class="co-lede">No account needed. We create the order under your email and send a
-        one-click link to follow it. You can set a password afterwards if you want one.</p>
+        <!-- ⚠ Keep this OFF the order-link mechanic. The note under the field
+             states what the address is used for — the order link, the cart, and
+             the no-marketing promise — and it is attached to the field it
+             describes. The lede said the same thing 200px higher ("send a
+             one-click link to follow it" / "Used for your order link"), which
+             cost four lines above the one required input on a phone and
+             answered a question nobody had yet. What belongs here is the single
+             objection a one-field checkout raises — do I have to make an
+             account — and the optional-account contract, which is deliberately
+             kept at phone width where the guest traffic is. -->
+        <p class="co-lede">No account needed — just your email. You can set a password
+        afterwards if you want one.</p>
 
         <form class="co-card co-form" data-checkout novalidate>
           <div class="co-lab-row">

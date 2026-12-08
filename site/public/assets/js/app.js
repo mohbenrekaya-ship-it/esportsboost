@@ -4324,11 +4324,30 @@
     document.addEventListener("esb:render", function () { rails.forEach(sync); });
   }
 
-  /* ── sticky checkout bar: reveal on scroll ───────────────────────────────
+  /* ── sticky checkout bar: reveal whenever the real button is off screen ──
      The fixed bar (.mobile-bar on a game page, .co-bar on checkout) mirrors the
-     page's own primary checkout button but stays hidden until that button has
-     scrolled up out of view — so only ever one checkout button is on screen.
-     Scrolling back up to the button hides the bar again. */
+     page's own primary checkout button, and the invariant is that exactly one
+     of the two is on screen at a time. So the bar is hidden while the button is
+     in view and shown whenever it is NOT — which is either side of the
+     viewport, not just above it.
+
+     ⚠ It used to reveal only on `r.bottom < 0`, i.e. only once the button had
+     scrolled up out of view, and that left the money off screen for the whole
+     part of the page where it is being decided. The button is the LAST thing in
+     both layouts: on a game page below 1000px the aside stacks under the form,
+     so the order is ranks → add-ons → queue/server → price → CTA and the total
+     sits ~1,520px down a 375×812 phone; on checkout the summary is ~1,070px
+     down. The visitor therefore chose a climb, ticked add-ons and switched
+     Solo → Duo (+55%) against a figure that was nowhere, and on checkout read
+     the whole form with no price on the page at all. The desktop column fixed
+     this by making the aside sticky; this is the same fix for every width that
+     has no aside. The reserve (`body.has-bar`) is applied off the class on
+     <body>, never off `.is-revealed`, so showing the bar earlier costs no
+     layout shift — the space was already being held open for it.
+
+     Step 1 of the order card is unaffected: CSS hides the bar outright at
+     `html[data-ob-view="pick"]`, and the CTA is inside the `hidden` step-2
+     panel, whose rect is all zeros and satisfies neither test. */
   function initStickyBar() {
     var bar = document.querySelector(".mobile-bar, .co-bar");
     if (!bar) return;
@@ -4343,13 +4362,15 @@
     function sweep() {
       ticking = false;
       var r = anchor.getBoundingClientRect();
-      // Reveal once the button's bottom edge has passed above the viewport top.
-      // A display:none anchor (desktop) reports 0, which never crosses — the bar
-      // is display:none there anyway, so the class is harmless.
-      var past = r.bottom < 0;
-      if (past === shown) return;
-      shown = past;
-      bar.classList.toggle("is-revealed", past);
+      // Off screen in EITHER direction: scrolled up past the top, or still
+      // below the fold. A display:none anchor (desktop, and step 1's hidden
+      // panel) reports an all-zero rect, which satisfies neither test — the bar
+      // is display:none at those widths anyway, so the class is harmless.
+      var off = r.bottom < 0 || r.top > (window.innerHeight ||
+                document.documentElement.clientHeight);
+      if (off === shown) return;
+      shown = off;
+      bar.classList.toggle("is-revealed", off);
     }
     function onScroll() {
       if (ticking) return;

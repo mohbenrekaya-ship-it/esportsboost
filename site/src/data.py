@@ -1612,6 +1612,27 @@ STREAM_WAS_NOTE = "What this is worth"
 # soften it before launch.
 STREAM_CLAIM_VERIFIED = False
 
+# ⚠ And here is where that flag is actually APPLIED, which it was not for the
+# whole life of the row: the constant above said UNVERIFIED while the superlative
+# shipped on every game page and at checkout, in all three languages, because
+# nothing read it. `followup.py` gates its own version of the claim on this same
+# flag; the add-on table did not, so the two disagreed about what we are willing
+# to assert. While the flag is False the row states only what is checkable about
+# OUR offer — `note_sm`, which is already the softened wording and is already
+# translated in both `fr` and `de`, so this ships complete rather than dropping
+# French and German readers back to English. Flipping the flag to True restores
+# the comparative sentence with no other change, the way `rating_ld()` waits on
+# TRUSTPILOT_URL.
+def _soften_stream_claim():
+    if STREAM_CLAIM_VERIFIED:
+        return
+    for addon in ADDONS:
+        if addon["id"] == "stream" and addon.get("note_sm"):
+            addon["note"] = addon["note_sm"]
+
+
+_soften_stream_claim()
+
 
 def addon_is_free_opt(addon):
     """Whether this add-on is free BUT still the buyer's choice.
