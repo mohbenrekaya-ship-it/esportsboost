@@ -909,32 +909,32 @@
       "We play up to five of your season games, on a ranked account or a fresh one. The rank you land is the rank you keep.":
         "On joue jusqu’à cinq de tes parties de classement, sur un compte classé ou un compte tout neuf. Le rang obtenu est celui que tu gardes.",
       "The season just reset": "La saison vient de repartir",
-      "An hour with a coach from the roster, live on Discord, screen shared and recorded for you to keep. Live on four of the nine titles.":
-        "Une heure avec un coach du roster, en direct sur Discord, écran partagé et enregistré pour toi. Disponible sur quatre des neuf jeux.",
+      "An hour with a coach from the roster, live on Discord, screen shared and recorded for you to keep. Live on {} of the {} games.":
+        "Une heure avec un coach du roster, en direct sur Discord, écran partagé et enregistré pour toi. Disponible sur {} des {} jeux.",
       "You want to climb it yourself": "Tu veux monter toi-même",
       "Three steps, then it's out of your hands": "Trois étapes, puis ce n’est plus ton problème",
-      "Same dashboard on all nine titles. It opens from the link we email you — no password, no app — and updates as games finish.":
-        "Le même tableau de bord sur les neuf jeux. Il s’ouvre depuis le lien qu’on t’envoie par e-mail — sans mot de passe, sans application — et se met à jour à la fin de chaque partie.",
+      "Same dashboard on all {} games. It opens from the link we email you — no password, no app — and updates as games finish.":
+        "Le même tableau de bord sur les {} jeux. Il s’ouvre depuis le lien qu’on t’envoie par e-mail — sans mot de passe, sans application — et se met à jour à la fin de chaque partie.",
       "Asked on this page": "Questions posées sur cette page",
-      "Title-specific questions live on each game's page. These are the ones about all nine.":
-        "Les questions propres à un jeu sont sur sa page. Voici celles qui concernent les neuf.",
-      "Are these all the titles you cover?": "Est-ce là tous les jeux que vous couvrez ?",
-      "These nine are the ones with a live board and enough boosters to claim an order quickly. We take one-off requests on other titles in Discord, but there is no page and no instant price for them — if the queue cannot claim it, we say so rather than take the money.":
-        "Ces neuf-là ont un tableau actif et assez de boosters pour prendre une commande vite. On accepte des demandes ponctuelles sur d’autres jeux via Discord, mais sans page ni prix instantané — si la file ne peut pas la prendre, on le dit plutôt que d’encaisser.",
-      "Why is Valorant cheaper than Counter-Strike 2?":
-        "Pourquoi Valorant est-il moins cher que Counter-Strike 2 ?",
-      "A division is not the same amount of work in every game. Ladders are different lengths, matches are different lengths, and one rung near the top of a ladder can cost several near the bottom of another. Each title carries its own multiplier, and it is on screen before you sign in: the cheapest single division is $3 on Brawl Stars and $7 on Counter-Strike 2.":
-        "Une division ne représente pas le même travail dans chaque jeu. Les ladders n’ont pas la même longueur, les parties non plus, et un échelon près du sommet d’un ladder peut en coûter plusieurs en bas d’un autre. Chaque jeu a son propre multiplicateur, affiché avant toute connexion : la division la moins chère est à 3 $ sur Brawl Stars et à 7 $ sur Counter-Strike 2.",
+      "Game-specific questions live on each game's page. These are the ones about all {}.":
+        "Les questions propres à un jeu sont sur sa page. Voici celles qui concernent les {}.",
+      "Are these all the games you cover?": "Est-ce là tous les jeux que vous couvrez ?",
+      "These {} are the ones with a live board and enough boosters to claim an order quickly. We take one-off requests on other games in Discord, but there is no page and no instant price for them — if the queue cannot claim it, we say so rather than take the money.":
+        "Ces {} jeux ont un tableau actif et assez de boosters pour prendre une commande vite. On accepte des demandes ponctuelles sur d’autres jeux via Discord, mais sans page ni prix instantané — si la file ne peut pas la prendre, on le dit plutôt que d’encaisser.",
+      "Why is {} cheaper than {}?":
+        "Pourquoi {} est-il moins cher que {} ?",
+      "A division is not the same amount of work in every game. Ladders are different lengths, matches are different lengths, and one rung near the top of a ladder can cost several near the bottom of another. Each game carries its own multiplier, and it is on screen before you sign in: the cheapest single division is ${} on {} and ${} on {}.":
+        "Une division ne représente pas le même travail dans chaque jeu. Les ladders n’ont pas la même longueur, les parties non plus, et un échelon près du sommet d’un ladder peut en coûter plusieurs en bas d’un autre. Chaque jeu a son propre multiplicateur, affiché avant toute connexion : la division la moins chère est à {} $ sur {} et à {} $ sur {}.",
       "Does one booster cover several games?": "Un booster couvre-t-il plusieurs jeux ?",
-      "No. Everyone on the board plays exactly one title, and their profile carries the peak rank, the win rate, the on-time record and the orders they have delivered on it. Somebody claiming three ladders at once is somebody we did not hire.":
+      "No. Everyone on the board plays exactly one game, and their profile carries the peak rank, the win rate, the on-time record and the orders they have delivered on it. Somebody claiming three ladders at once is somebody we did not hire.":
         "Non. Chaque personne du roster joue exactement un jeu, et son profil affiche son peak, son winrate, sa ponctualité et les commandes qu’elle y a livrées. Quelqu’un qui prétend tenir trois ladders à la fois est quelqu’un qu’on n’a pas recruté.",
-      "Can I order two titles at once?": "Puis-je commander deux jeux à la fois ?",
-      "Yes, as two orders — each gets its own booster, price and dashboard. There is no cross-title bundle, because a discount spanning two boosters would be paying one of them less.":
+      "Can I order two games at once?": "Puis-je commander deux jeux à la fois ?",
+      "Yes, as two orders — each gets its own booster, price and dashboard. There is no cross-game bundle, because a discount spanning two boosters would be paying one of them less.":
         "Oui, en deux commandes — chacune avec son booster, son prix et son tableau de bord. Il n’existe pas de pack multi-jeux : une remise à cheval sur deux boosters reviendrait à en payer un moins.",
       "Do prices change during a sale?": "Les prix changent-ils pendant une promo ?",
-      "SPLIT15 takes 15% off the whole catalogue with nothing to type — every title, every service, nothing to enter. There is only ever one discount on an order: a code you type replaces it rather than adding to it, so you always pay the better of the two, never both.":
+      "SPLIT15 takes 15% off the whole catalogue with nothing to type — every game, every service, nothing to enter. There is only ever one discount on an order: a code you type replaces it rather than adding to it, so you always pay the better of the two, never both.":
         "SPLIT15 enlève 15 % sur tout le catalogue, sans rien à saisir — tous les jeux, tous les services, rien à taper. Il n’y a jamais qu’une seule remise par commande : un code que tu saisis remplace la promo au lieu de s’y ajouter, donc tu paies toujours la plus avantageuse des deux, jamais les deux.",
-      "Nine titles, one guarantee.": "Neuf jeux, une garantie.",
+      "{} games, one guarantee.": "{} jeux, une garantie.",
       "Refunded in full until a booster claims it, pro-rated after that, and claimed in 18 min on average.":
         "Remboursé intégralement jusqu’à la prise en charge, au prorata ensuite, et pris en charge en 18 min en moyenne.",
       "Start with League": "Commencer par League",
@@ -1503,6 +1503,8 @@
          all sixteen"). A capture is looked up EXACTLY, so both forms are
          entries — and both sizes are here so the cut from 41 to 16 cannot
          leave the sentence rendering in English on the way through. */
+      "Eight": "Huit",
+      "eight": "huit",
       "Sixteen": "Seize",
       "sixteen": "seize",
       "Forty-one": "Quarante et un",
@@ -2721,32 +2723,32 @@
       "We play up to five of your season games, on a ranked account or a fresh one. The rank you land is the rank you keep.":
         "Wir spielen bis zu fünf deiner Saisonspiele, auf einem gewerteten oder einem frischen Account. Der Rang, auf dem du landest, bleibt dir.",
       "The season just reset": "Die Saison hat gerade neu begonnen",
-      "An hour with a coach from the roster, live on Discord, screen shared and recorded for you to keep. Live on four of the nine titles.":
-        "Eine Stunde mit einem Coach aus dem Roster, live auf Discord, mit geteiltem Bildschirm und Aufzeichnung für dich. Bei vier der neun Titel verfügbar.",
+      "An hour with a coach from the roster, live on Discord, screen shared and recorded for you to keep. Live on {} of the {} games.":
+        "Eine Stunde mit einem Coach aus dem Roster, live auf Discord, mit geteiltem Bildschirm und Aufzeichnung für dich. Bei {} der {} Spiele verfügbar.",
       "You want to climb it yourself": "Du willst selbst aufsteigen",
       "Three steps, then it's out of your hands": "Drei Schritte, dann ist es nicht mehr dein Problem",
-      "Same dashboard on all nine titles. It opens from the link we email you — no password, no app — and updates as games finish.":
-        "Dasselbe Dashboard bei allen neun Titeln. Es öffnet sich über den Link, den wir dir per E-Mail schicken — ohne Passwort, ohne App — und aktualisiert sich, sobald Spiele enden.",
+      "Same dashboard on all {} games. It opens from the link we email you — no password, no app — and updates as games finish.":
+        "Dasselbe Dashboard bei allen {} Spielen. Es öffnet sich über den Link, den wir dir per E-Mail schicken — ohne Passwort, ohne App — und aktualisiert sich, sobald Spiele enden.",
       "Asked on this page": "Auf dieser Seite gefragt",
-      "Title-specific questions live on each game's page. These are the ones about all nine.":
-        "Titelspezifische Fragen stehen auf der jeweiligen Spielseite. Hier geht es um alle neun.",
-      "Are these all the titles you cover?": "Sind das alle Titel, die ihr abdeckt?",
-      "These nine are the ones with a live board and enough boosters to claim an order quickly. We take one-off requests on other titles in Discord, but there is no page and no instant price for them — if the queue cannot claim it, we say so rather than take the money.":
-        "Diese neun haben ein aktives Board und genug Booster, um eine Bestellung schnell zu übernehmen. Einzelanfragen zu anderen Titeln nehmen wir über Discord an, aber es gibt dafür keine Seite und keinen Sofortpreis — wenn die Warteschlange sie nicht übernehmen kann, sagen wir das, statt das Geld zu nehmen.",
-      "Why is Valorant cheaper than Counter-Strike 2?":
-        "Warum ist Valorant günstiger als Counter-Strike 2?",
-      "A division is not the same amount of work in every game. Ladders are different lengths, matches are different lengths, and one rung near the top of a ladder can cost several near the bottom of another. Each title carries its own multiplier, and it is on screen before you sign in: the cheapest single division is $3 on Brawl Stars and $7 on Counter-Strike 2.":
-        "Eine Division bedeutet nicht in jedem Spiel gleich viel Arbeit. Ladders sind unterschiedlich lang, Matches ebenso, und eine Sprosse nahe der Spitze einer Ladder kann so viel kosten wie mehrere am unteren Ende einer anderen. Jeder Titel hat seinen eigenen Multiplikator, und er steht vor der Anmeldung auf dem Bildschirm: die günstigste einzelne Division kostet 3 $ bei Brawl Stars und 7 $ bei Counter-Strike 2.",
+      "Game-specific questions live on each game's page. These are the ones about all {}.":
+        "Spielspezifische Fragen stehen auf der jeweiligen Spielseite. Hier geht es um alle {}.",
+      "Are these all the games you cover?": "Sind das alle Spiele, die ihr abdeckt?",
+      "These {} are the ones with a live board and enough boosters to claim an order quickly. We take one-off requests on other games in Discord, but there is no page and no instant price for them — if the queue cannot claim it, we say so rather than take the money.":
+        "Diese {} Spiele haben ein aktives Board und genug Booster, um eine Bestellung schnell zu übernehmen. Einzelanfragen zu anderen Spielen nehmen wir über Discord an, aber es gibt dafür keine Seite und keinen Sofortpreis — wenn die Warteschlange sie nicht übernehmen kann, sagen wir das, statt das Geld zu nehmen.",
+      "Why is {} cheaper than {}?":
+        "Warum ist {} günstiger als {}?",
+      "A division is not the same amount of work in every game. Ladders are different lengths, matches are different lengths, and one rung near the top of a ladder can cost several near the bottom of another. Each game carries its own multiplier, and it is on screen before you sign in: the cheapest single division is ${} on {} and ${} on {}.":
+        "Eine Division bedeutet nicht in jedem Spiel gleich viel Arbeit. Ladders sind unterschiedlich lang, Matches ebenso, und eine Sprosse nahe der Spitze einer Ladder kann so viel kosten wie mehrere am unteren Ende einer anderen. Jedes Spiel hat seinen eigenen Multiplikator, und er steht vor der Anmeldung auf dem Bildschirm: die günstigste einzelne Division kostet {} $ bei {} und {} $ bei {}.",
       "Does one booster cover several games?": "Deckt ein Booster mehrere Spiele ab?",
-      "No. Everyone on the board plays exactly one title, and their profile carries the peak rank, the win rate, the on-time record and the orders they have delivered on it. Somebody claiming three ladders at once is somebody we did not hire.":
-        "Nein. Jede Person im Kader spielt genau einen Titel, und ihr Profil zeigt Peak, Winrate, Pünktlichkeit und die dort gelieferten Bestellungen. Wer drei Ladders gleichzeitig für sich beansprucht, ist jemand, den wir nicht eingestellt haben.",
-      "Can I order two titles at once?": "Kann ich zwei Titel gleichzeitig bestellen?",
-      "Yes, as two orders — each gets its own booster, price and dashboard. There is no cross-title bundle, because a discount spanning two boosters would be paying one of them less.":
+      "No. Everyone on the board plays exactly one game, and their profile carries the peak rank, the win rate, the on-time record and the orders they have delivered on it. Somebody claiming three ladders at once is somebody we did not hire.":
+        "Nein. Jede Person im Kader spielt genau ein Spiel, und ihr Profil zeigt Peak, Winrate, Pünktlichkeit und die dort gelieferten Bestellungen. Wer drei Ladders gleichzeitig für sich beansprucht, ist jemand, den wir nicht eingestellt haben.",
+      "Can I order two games at once?": "Kann ich zwei Spiele gleichzeitig bestellen?",
+      "Yes, as two orders — each gets its own booster, price and dashboard. There is no cross-game bundle, because a discount spanning two boosters would be paying one of them less.":
         "Ja, als zwei Bestellungen — jede mit eigenem Booster, eigenem Preis und eigenem Dashboard. Ein titelübergreifendes Bundle gibt es nicht, denn ein Rabatt über zwei Booster hinweg hieße, einen von beiden schlechter zu bezahlen.",
       "Do prices change during a sale?": "Ändern sich die Preise während eines Sales?",
-      "SPLIT15 takes 15% off the whole catalogue with nothing to type — every title, every service, nothing to enter. There is only ever one discount on an order: a code you type replaces it rather than adding to it, so you always pay the better of the two, never both.":
+      "SPLIT15 takes 15% off the whole catalogue with nothing to type — every game, every service, nothing to enter. There is only ever one discount on an order: a code you type replaces it rather than adding to it, so you always pay the better of the two, never both.":
         "SPLIT15 zieht 15 % vom gesamten Katalog ab, ohne dass du etwas eingeben musst — jedes Spiel, jeder Service, nichts zu tippen. Es gibt immer nur einen Rabatt pro Bestellung: Ein Code, den du eingibst, ersetzt ihn, statt sich dazuzuaddieren — du zahlst also immer den besseren von beiden, nie beide.",
-      "Nine titles, one guarantee.": "Neun Titel, eine Garantie.",
+      "{} games, one guarantee.": "{} Spiele, eine Garantie.",
       "Refunded in full until a booster claims it, pro-rated after that, and claimed in 18 min on average.":
         "Volle Erstattung, bis ein Booster übernimmt, danach anteilig — im Schnitt in 18 Min. übernommen.",
       "Start with League": "Mit League starten",
@@ -3553,6 +3555,8 @@
       "Twenty-nine": "Neunundzwanzig",
       "Thirty-one": "Einunddreißig",
       /* The catalogue's own count — see the note on the French block. */
+      "Eight": "Acht",
+      "eight": "acht",
       "Sixteen": "Sechzehn",
       "sixteen": "sechzehn",
       "Forty-one": "Einundvierzig",

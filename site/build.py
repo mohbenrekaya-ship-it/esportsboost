@@ -6040,7 +6040,7 @@ def gc_faq(items):
     <div class="gc-faq-copy">
       {gc_eyebrow("04", "FAQ")}
       <h2 class="gc-h2 gc-h2-sm">Asked on this page</h2>
-      <p class="gc-faq-note">Title-specific questions live on each game's page. These are the
+      <p class="gc-faq-note">Game-specific questions live on each game's page. These are the
       ones about all {esc(spell(len(D.GAMES)))}.</p>
       <a class="btn btn-outline btn-sm gc-ask" href="/support.html">{_ico("chat", 15, "ico")}Ask support</a>
     </div>
@@ -6075,7 +6075,7 @@ def page_games_index():
   {gc_how()}
 </div>
 
-{dashboard_section("03", note="Same dashboard on all %s titles. It opens from the link we email "
+{dashboard_section("03", note="Same dashboard on all %s games. It opens from the link we email "
                               "you — no password, no app — and updates as games finish."
                               % spell(len(D.GAMES)))}
 
@@ -6084,7 +6084,7 @@ def page_games_index():
   {gc_faq(faq)}
 </div>
 
-{cta_band(title="%s titles, one guarantee." % n,
+{cta_band(title="%s games, one guarantee." % n,
           sub="Refunded in full until a booster claims it, pro-rated after that, and claimed in "
               "%s on average." % D.STATS["median_claim"],
           cta=("Start with %s" % (lead.get("tab") or lead["short"]),
