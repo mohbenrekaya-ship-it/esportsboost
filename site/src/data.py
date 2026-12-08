@@ -166,37 +166,12 @@ PUBLISHERS = {
     "counter-strike-2": "Valve", "dota-2": "Valve",
     "marvel-rivals": "NetEase", "overwatch-2": "Blizzard",
     "apex-legends": "EA", "rocket-league": "Psyonix",
-    "battlefield-redsec": "EA",
-    "brawl-stars": "Supercell",
-    "brawlhalla": "Ubisoft",
     "call-of-duty": "Activision",
-    "cod-mobile": "Activision",
-    "clash-royale": "Supercell",
-    "dead-by-daylight": "Behaviour Interactive",
     "deadlock": "Valve",
-    "destiny-2": "Bungie",
-    "ea-sports-fc": "EA",
-    "for-honor": "Ubisoft",
-    "fortnite": "Epic Games",
-    "halo-infinite": "Microsoft",
-    "hearthstone": "Blizzard",
-    "heroes-of-the-storm": "Blizzard",
-    "legends-of-runeterra": "Riot",
-    "magic-arena": "Wizards of the Coast",
-    "marvel-snap": "Second Dinner",
     "mobile-legends": "Moonton",
-    "paladins": "Hi-Rez",
-    "pokemon-tcg-pocket": "The Pokémon Company",
-    "pokemon-unite": "The Pokémon Company",
-    "pubg-mobile": "Krafton",
-    "pubg": "Krafton",
     "rainbow-six-siege": "Ubisoft",
-    "rocket-league-sideswipe": "Psyonix",
-    "splitgate-2": "1047 Games",
-    "starcraft-2": "Blizzard",
     "street-fighter-6": "Capcom",
     "tekken-8": "Bandai Namco",
-    "the-finals": "Embark Studios",
     "wild-rift": "Riot",
 }
 
@@ -558,74 +533,6 @@ GAMES = [
 # market is progression rather than rank (raids, keys, quest lines) are not
 # here, because `quote()` has no service for them.
 GAMES.extend([
-    # source: ea.com redsec ranked-battle-royale-guide-overview + help.ea.com ranked-guide
-    #   (both official): Rookie..Master x 5 divisions I..V (I lowest), promotion restarts at
-    #   division I, Elite Top 250 above Master. Career Rank 5 to queue. Season 4 reset.
-    dict(
-        name="Battlefield REDSEC", slug="battlefield-redsec", short="RDSC", factor=0.9, hue=104,
-        tab="REDSEC",
-        picks="Classes & loadouts",
-        ladder=subdivide(["Rookie", "Bronze", "Silver", "Gold", "Platinum", "Diamond", "Master",
-                         "Elite Top 250"],
-                         ["I", "II", "III", "IV", "V"],
-                         apex=("Elite Top 250",)),
-        services="Rank boost · net wins · duo",
-        regions=["North America", "Europe", "Asia", "South America", "Oceania"],
-        blurb="Rookie to Master in Ranked Battle Royale, where rank points come from "
-              "placement as much as from kills — and the per-match cap on kill points is why "
-              "this climb is played for the win rather than for the feed.",
-        meta="Battlefield REDSEC rank boost, Rookie to Master. Live pricing, ranked battle "
-              "royale, duo available.",
-        note="A promotion restarts you at division I of the next rank, and the Elite Top 250 "
-              "is a live leaderboard above Master — those orders are quoted per order.",
-    ),
-    # source: trophycoach.com; boostroom.com; gameleap release notes
-    dict(
-        name="Brawl Stars", slug="brawl-stars", short="BS", factor=0.6, hue=48,
-        picks="Brawlers & modes",
-        ladder=subdivide(["Bronze", "Silver", "Gold", "Diamond", "Mythic", "Legendary", "Masters", "Pro"],
-                         ["I", "II", "III"],
-                         apex=("Pro",)),
-        services="Rank boost · net wins · duo",
-        regions=["Europe", "North America", "Asia", "South America"],
-        blurb="Bronze to Masters on the ranked ladder, drafted around the brawlers you "
-              "actually have levelled. Played inside your normal hours, or in a duo where "
-              "your account stays yours.",
-        meta="Brawl Stars ranked boost, Bronze to Masters. Live pricing, draft and ban "
-              "played properly, duo available.",
-        note="Ranked opens at a thousand trophies, and Pro is a single rank above Masters "
-              "III with no divisions of its own.",
-    ),
-    # source: si.com brawlhalla ranked-system + esports.net + dotesports: Tin..Platinum x5
-    #   divisions, Diamond is one open band from 2000 Elo with no deranking out of it. ⚠ The
-    #   Elo CUTOFFS disagree across sources and are deliberately never quoted here.
-    dict(
-        name="Brawlhalla", slug="brawlhalla", short="BH", factor=0.6, hue=50,
-        picks="Legends & weapons",
-        # ⚠ VALHALLAN IS A RANK, not a title — brawlhalla.com's own announcement is
-        # headed "New Rank: Valhallan" and calls it "a brand new rank above Diamond".
-        # What is separate is the permanent TITLE it grants, which survives demotion
-        # where the rank itself is revoked at the daily reset. Carrying it is also
-        # what makes this ladder consistent with the rest of the catalogue: Apex
-        # Predator, PUBG Mobile's Conqueror and PUBG's Survivor are all live regional
-        # cutoffs and all of them are rungs here.
-        ladder=subdivide(["Tin", "Bronze", "Silver", "Gold", "Platinum", "Diamond",
-                          "Valhallan"],
-                         ["1", "2", "3", "4", "5"],
-                         apex=("Diamond", "Valhallan")),
-        services="Rank boost · placements · net wins · duo",
-        regions=["North America", "Europe", "Asia", "South America", "Oceania"],
-        blurb="Tin to Diamond in ranked, on the legends and weapons you actually play. "
-              "Placements set the opening Elo and the climb runs from there rather than from "
-              "a reset floor.",
-        meta="Brawlhalla rank boost, Tin to Diamond. Live pricing, 1v1 or 2v2, duo "
-              "available.",
-        note="Diamond is one open band above 2000 Elo with no divisions and no "
-             "deranking out of it. Valhallan sits above it as a regional cutoff — "
-             "Diamond in 1v1 or 2v2, 100+ wins in the season and a top placing in "
-             "your region — re-checked at every daily reset, so those orders are "
-             "quoted per order.",
-    ),
     # source: support.activision.com black-ops-7-ranked-play (official) + the G FUEL
     #   Black Ops 7 Season 2 ranked guide: Bronze→Iridescent each carry THREE sub-tiers
     #   (I, II, III) on an SR track, Iridescent opens at 10,000 SR, and Top 250 is the
@@ -650,68 +557,6 @@ GAMES.extend([
              "is a live leaderboard rather than an SR threshold, so those orders are "
              "re-quoted daily.",
     ),
-    # source: esports.gg codm ranked system + gamsgo 2026 + sportskeeda: 7 ranks, the first
-    #   FOUR carry 5 subdivisions (I lowest), Master/Grandmaster/Legendary carry none. Reset
-    #   every two battle passes. PocketGamer's 'three subdivisions' is stale.
-    dict(
-        name="Call of Duty: Mobile", slug="cod-mobile", short="CODM", factor=0.65, hue=40,
-        tab="COD Mobile",
-        picks="Loadouts & roles",
-        ladder=subdivide(["Rookie", "Veteran", "Elite", "Pro", "Master", "Grandmaster", "Legendary"],
-                         ["I", "II", "III", "IV", "V"],
-                         apex=("Master", "Grandmaster", "Legendary")),
-        services="Rank boost · net wins · duo",
-        regions=["North America", "Europe", "Asia", "South America", "Middle East"],
-        blurb="Rookie to Legendary on your own server, in multiplayer or battle royale, "
-              "played on the loadouts you have unlocked. Points move per match, so the rank "
-              "holds up after the order closes.",
-        meta="Call of Duty Mobile rank boost, Rookie to Legendary. Live pricing, MP or BR, "
-              "duo available.",
-        note="Only the first four ranks carry subdivisions, and the ladder resets every two "
-              "battle passes — a late-series order is quoted on what is left of it.",
-    ),
-    # source: supercell.com/clashroyale blog; support.clashroyale.com 49484907381019
-    dict(
-        name="Clash Royale", slug="clash-royale", short="CR", factor=0.65, hue=206,
-        picks="Decks & win conditions",
-        # ⚠ CHALLENGER I–III WERE REMOVED FROM THE GAME in Supercell's June 2025 update
-        # and Ranked now starts at Master I — seven leagues, not ten. (supercell.com
-        # clashroyale release-notes/june-update-2025 · support.clashroyale.com
-        # 49484907381019 "Ranked" · clashroyale.fandom.com/wiki/Ranked.) They were still
-        # on this ladder until 2026-12-08, so the shop's entry rank, its blurb, its meta
-        # and the catalogue line all named three leagues that no longer exist. The mode
-        # is called Ranked now, not Path of Legends.
-        ladder=["Master I", "Master II", "Master III",
-                "Champion", "Grand Champion", "Royal Champion", "Ultimate Champion"],
-        services="Ranked · net wins",
-        regions=["Europe", "North America", "Asia", "South America"],
-        blurb="Master I to Ultimate Champion on Ranked, where card levels are "
-              "capped per league and the deck has to be played rather than overlevelled. Your "
-              "ladder, your deck, your account inside your normal hours.",
-        meta="Clash Royale Ranked boost, Master I to Ultimate Champion. Live pricing, "
-             "level-capped play, no bots.",
-        note="Ranked caps card levels per league and is gated behind a Trophy Road "
-             "requirement Supercell raises through the year, so a run is played on the "
-             "cap rather than around it. Seasons reset everyone to Master I.",
-    ),
-    # source: deadbydaylight.wiki.gg/wiki/Grades + timesaver.gg (Patch 10.2.0, 2026-10-06):
-    #   5 qualities x 4 levels = 20 grades, 85 pips for a full climb, reset on the 13th.
-    dict(
-        name="Dead by Daylight", slug="dead-by-daylight", short="DBD", factor=0.7, hue=330,
-        picks="Killers & survivors",
-        ladder=subdivide(["Ash", "Bronze", "Silver", "Gold", "Iridescent"],
-                         ["IV", "III", "II", "I"]),
-        services="Grade boost · net wins · duo",
-        regions=["North America", "Europe", "Asia", "South America"],
-        blurb="Ash to Iridescent on either side of the fog, killer or survivor, played on the "
-              "perks you own. Pips come from the four emblems a trial scores, so a grade is "
-              "earned on play rather than farmed off disconnects.",
-        meta="Dead by Daylight grade boost, Ash to Iridescent. Live pricing, killer or "
-              "survivor, duo available.",
-        note="Grades reset on the thirteenth of every month and the hidden matchmaking "
-              "rating is untouched by them, so a late-month order is quoted on what is left "
-              "of the period.",
-    ),
     # source: deadlock.wiki/Ranked; metabot.gg/deadlock/ranks; seemeta.com
     dict(
         name="Deadlock", slug="deadlock", short="DL", factor=1.05, hue=286,
@@ -728,194 +573,6 @@ GAMES.extend([
               "calibration runs, duo available.",
         note="Obscurus is the uncalibrated placeholder shown before placements rather than a "
               "rank, so a fresh account is quoted as a calibration run.",
-    ),
-    # source: help.bungie.net 11269047447956-Crucible-Competitive-Divisions (official)
-    dict(
-        name="Destiny 2", slug="destiny-2", short="D2", factor=1.0, hue=228,
-        picks="Loadouts & subclasses",
-        ladder=subdivide(["Copper", "Bronze", "Silver", "Gold", "Platinum", "Adept", "Ascendant"],
-                         ["III", "II", "I"]),
-        services="Competitive boost · net wins · duo",
-        regions=["North America", "Europe", "Asia", "South America"],
-        blurb="Copper to Ascendant in the Competitive playlist, played on your own loadout "
-              "and subclass. Your booster plays inside your normal hours, or joins the "
-              "fireteam beside you and never touches the login.",
-        meta="Destiny 2 Competitive boost, Copper to Ascendant. Live pricing, division "
-              "rating, duo available.",
-        note="Competitive Divisions replaced Glory, and holding Gold III or above asks for a "
-              "weekly match — a paused order is quoted with that in mind.",
-    ),
-    # source: help.ea.com/help/ea-sports-fc/fc-ultimate-team-rivals (official);
-    #   fifauteam.com
-    dict(
-        name="EA Sports FC", slug="ea-sports-fc", short="FC", factor=0.9, hue=120,
-        tab="EA FC",
-        picks="Squads & tactics",
-        ladder=["Division 10", "Division 9", "Division 8", "Division 7", "Division 6", "Division 5",
-               "Division 4", "Division 3", "Division 2", "Division 1", "Elite Division"],
-        services="Division Rivals · net wins · coaching",
-        regions=["Europe", "North America", "South America", "Asia"],
-        blurb="Division 10 up to the Elite Division in Ultimate Team Rivals, played on your "
-              "club with your own squad. Weekly rewards land on your account, and the run is "
-              "paced so the points are banked before reset.",
-        meta="EA Sports FC Division Rivals boost, Division 10 to Elite. Live pricing, weekly "
-              "rewards banked, coaching available.",
-        note="Rivals rewards reset weekly, so a run is paced to bank the points before the "
-              "Thursday reset rather than across it.",
-    ),
-    # source: ubisoft.com for-honor ranked-faq + patch notes 2.71.1 (official): 7 ranks, 5
-    #   divisions on the first five, Master/Grandmaster point-based leaderboards,
-    #   Grandmaster = top 100 of Master. Season 0 from 2026-09-10.
-    dict(
-        name="For Honor", slug="for-honor", short="FH", factor=0.95, hue=24,
-        picks="Heroes & factions",
-        ladder=subdivide(["Bronze", "Silver", "Gold", "Platinum", "Diamond", "Master", "Grandmaster"],
-                         ["V", "IV", "III", "II", "I"],
-                         apex=("Master", "Grandmaster")),
-        services="Rank boost · net wins · duo",
-        regions=["North America", "Europe", "Asia"],
-        blurb="Bronze to Diamond in Ranked Duel or Dominion, played on the hero and faction "
-              "you actually run. Rank points move per match against your own division, so a "
-              "run is a climb rather than a smurf.",
-        meta="For Honor rank boost, Bronze to Diamond. Live pricing, Duel or Dominion, duo "
-              "available.",
-        note="Ranked opens at Reputation 5, and Master and Grandmaster are point-based "
-              "leaderboards rather than divisions — Grandmaster is the top hundred in Master.",
-    ),
-    # source: epicgames.com help a24421350 (official); esports.gg; g2a.com
-    dict(
-        name="Fortnite", slug="fortnite", short="FN", factor=0.85, hue=276,
-        picks="Modes & playstyle",
-        # ⚠ ELITE AND CHAMPION GAINED THREE DIVISIONS EACH in update v40.20 (April
-        # 2026); only Unreal is still a single rank, placed off the global leaderboard.
-        # That took the ladder from 18 steps to 22, and it was still carrying 18 here
-        # until 2026-12-08 — the four missing rungs are the top of the climb, which is
-        # the half of the ladder anybody pays for.
-        ladder=subdivide(["Bronze", "Silver", "Gold", "Platinum", "Diamond", "Elite",
-                          "Champion", "Unreal"],
-                         ["I", "II", "III"], apex=("Unreal",)),
-        services="Rank boost · net wins · duo · coaching",
-        regions=["North America East", "North America West", "Europe", "Brazil", "Asia", "Oceania",
-                 "Middle East"],
-        blurb="Bronze to Unreal across Battle Royale and Zero Build, on your own platform and "
-              "region. Placement and eliminations both move the rating, so the climb is "
-              "played properly rather than farmed off early drops.",
-        meta="Fortnite ranked boost, Bronze to Unreal. Live pricing, Battle Royale or Zero "
-              "Build, duo available.",
-        note="Unreal is a single rank placed off the global leaderboard rather than a "
-             "set of divisions, so those runs are quoted per order.",
-    ),
-    # source: shacknews 127802; windowscentral; sportskeeda
-    dict(
-        name="Halo Infinite", slug="halo-infinite", short="HALO", factor=0.9, hue=186,
-        picks="Playlists & roles",
-        ladder=subdivide(["Bronze", "Silver", "Gold", "Platinum", "Diamond", "Onyx"],
-                         ["I", "II", "III", "IV", "V", "VI"],
-                         apex=("Onyx",)),
-        services="CSR boost · placements · net wins · duo",
-        regions=["North America", "Europe", "Asia", "South America", "Oceania"],
-        blurb="Bronze to Onyx on Ranked Arena CSR, played on the playlist you actually queue. "
-              "Your booster plays inside your normal hours, or drops into the fireteam beside "
-              "you and never touches the login.",
-        meta="Halo Infinite CSR boost, Bronze to Onyx. Live pricing, placement matches, duo "
-              "available.",
-        note="Ten placement matches set the starting CSR each season, and Onyx is one rank "
-              "with no divisions under it.",
-    ),
-    # source: hearthstone.wiki.gg/wiki/Ranked_play; pcgamer new-hearthstone-ranking-system
-    dict(
-        name="Hearthstone", slug="hearthstone", short="HS", factor=0.7, hue=42,
-        picks="Decks & classes",
-        ladder=subdivide(["Bronze", "Silver", "Gold", "Platinum", "Diamond", "Legend"],
-                         ["10", "9", "8", "7", "6", "5", "4", "3", "2", "1"],
-                         apex=("Legend",)),
-        services="Rank boost · net wins",
-        regions=["North America", "Europe", "Asia"],
-        blurb="Bronze to Legend on the monthly ladder, in Standard or Wild, piloted on a deck "
-              "you already own or one we bring. Rank floors are respected, so a run never "
-              "costs you the star bonus you came in with.",
-        meta="Hearthstone rank boost, Bronze to Legend. Live pricing, Standard or Wild, "
-              "monthly season respected.",
-        note="The ladder resets to Bronze 10 every month and each league holds its floors at "
-              "ranks 10 and 5, so a late-month order is quoted on what is left of the season.",
-    ),
-    # source: heroesofthestorm.blizzard.com/game/ranked-play (official): Bronze..Diamond x 5
-    #   divisions numbered 5 (lowest) to 1, Master shows accumulated rank points with no
-    #   divisions, Grand Master is the regional leaderboard. Storm League needs 16 heroes at
-    #   level 5 and account level 50; placement matches open the season.
-    dict(
-        name="Heroes of the Storm", slug="heroes-of-the-storm", short="HOTS", factor=0.75, hue=198,
-        tab="HotS",
-        picks="Heroes & roles",
-        ladder=subdivide(["Bronze", "Silver", "Gold", "Platinum", "Diamond", "Master", "Grand Master"],
-                         ["5", "4", "3", "2", "1"],
-                         apex=("Master", "Grand Master")),
-        services="Rank boost · placements · net wins · duo",
-        regions=["North America", "Europe", "Asia", "South America"],
-        blurb="Bronze to Master in Storm League, drafted around the heroes and roles you want "
-              "covered. Played on your own account inside your normal hours, or beside you in "
-              "a party where the login never changes hands.",
-        meta="Heroes of the Storm rank boost, Bronze to Master. Live pricing, placement "
-              "matches, duo available.",
-        note="Divisions count down inside a tier (5 is the lowest), Master shows accumulated "
-              "rank points rather than divisions, and Grand Master is the regional "
-              "leaderboard.",
-    ),
-    # source: support.riotgames.com/en-us/legends-of-runeterra/gameplay/ranked-faq
-    #   (official): 7 tiers, 4 divisions below Master, Master is one LP leaderboard. Starts
-    #   at Iron IV. NOTE: LoR has NO Emerald — that is League's ladder.
-    dict(
-        name="Legends of Runeterra", slug="legends-of-runeterra", short="LOR", factor=0.7, hue=240,
-        tab="Runeterra",
-        picks="Decks & champions",
-        ladder=subdivide(["Iron", "Bronze", "Silver", "Gold", "Platinum", "Diamond", "Master"],
-                         ["IV", "III", "II", "I"],
-                         apex=("Master",)),
-        services="Rank boost · net wins",
-        regions=["North America", "Europe", "Asia"],
-        blurb="Iron IV to Master on the standard ladder, played on a list from your own "
-              "collection or one we build to it. Master is a single LP leaderboard, so those "
-              "orders are quoted against the ladder as it stands.",
-        meta="Legends of Runeterra rank boost, Iron to Master. Live pricing, your own "
-              "collection, seasonal reset respected.",
-        note="Every tier below Master carries four divisions and the ladder opens at Iron "
-              "IV; Master itself has none and is ranked on LP.",
-    ),
-    # source: magic.wizards.com/en/news/mtg-arena/ranked-season (official); draftsim
-    #   2026-03-11
-    dict(
-        name="Magic: The Gathering Arena", slug="magic-arena", short="MTGA", factor=0.75, hue=264,
-        tab="MTG Arena",
-        picks="Decks & formats",
-        ladder=subdivide(["Bronze", "Silver", "Gold", "Platinum", "Diamond", "Mythic"],
-                         ["4", "3", "2", "1"],
-                         apex=("Mythic",)),
-        services="Rank boost · net wins",
-        regions=["North America", "Europe", "Asia"],
-        blurb="Bronze to Mythic on the Arena ladder, in Constructed or Limited, played on a "
-              "list you own or one we build to your collection. Mythic is a percentile rather "
-              "than a tier, so those orders are quoted against the ladder as it stands.",
-        meta="MTG Arena rank boost, Bronze to Mythic. Live pricing, Constructed or Limited, "
-              "monthly season respected.",
-        note="Constructed and Limited are separate ladders with their own step costs, and "
-              "Mythic is ranked by percentile rather than divisions.",
-    ),
-    # source: primagames matchmaking guide + dotesports: 12 named ranks over levels 1-100,
-    #   Recruit 1 -> Infinite 100. Season soft reset drops an Infinite player to Vibranium.
-    dict(
-        name="Marvel Snap", slug="marvel-snap", short="SNAP", factor=0.6, hue=350,
-        picks="Decks & cards",
-        ladder=["Recruit", "Agent", "Iron", "Bronze", "Silver", "Gold", "Platinum", "Diamond", "Vibranium",
-               "Omega", "Galactic", "Infinite"],
-        services="Rank boost · net wins",
-        regions=["North America", "Europe", "Asia"],
-        blurb="Recruit to Infinite on the cube ladder, piloted on a deck from your own "
-              "collection. Cubes are won by reading the snap rather than by playing more "
-              "games, which is the whole reason this climb is worth handing over.",
-        meta="Marvel Snap rank boost, Recruit to Infinite. Live pricing, your own "
-              "collection, no bots.",
-        note="Rank is a reward track and does not drive matchmaking — collection level does "
-              "— and reaching Infinite drops you back to Vibranium at the season reset.",
     ),
     # source: esports.gg; dotesports.com/mobile-legends; mlbbhub.com/ranks
     dict(
@@ -939,104 +596,6 @@ GAMES.extend([
         note="Mythic and above progress on stars rather than divisions — Honor opens at "
               "twenty-five, Glory at fifty and Immortal at one hundred.",
     ),
-    # source: paladins.wiki Ranked (Ranked 2.0) + mein-mmo OB56: 7 tiers, 5 divisions on
-    #   Bronze-Diamond at 100 TP each, Master and Grandmaster undivided, Grandmaster = the
-    #   100 highest-TP players in Master. Qualifying matches set the first tier.
-    dict(
-        name="Paladins", slug="paladins", short="PAL", factor=0.8, hue=192,
-        picks="Champions & roles",
-        ladder=subdivide(["Bronze", "Silver", "Gold", "Platinum", "Diamond", "Master", "Grandmaster"],
-                         ["V", "IV", "III", "II", "I"],
-                         apex=("Master", "Grandmaster")),
-        services="Rank boost · placements · net wins · duo",
-        regions=["North America", "Europe", "Asia", "South America", "Oceania"],
-        blurb="Bronze to Master on the ranked ladder, played on the champions and role you "
-              "want covered. Trophy points move per match inside your own division, so the "
-              "climb is played at your rank rather than above it.",
-        meta="Paladins rank boost, Bronze to Master. Live pricing, qualifying matches, duo "
-              "available.",
-        note="Qualifying matches set your first tier, and Master and Grandmaster carry no "
-              "divisions — Grandmaster is the hundred highest-TP players in Master.",
-    ),
-    # source: serebii.net/tcgpocket/rankedmatch + bulbapedia Ranked_match_(TCG_Pocket) +
-    #   pokemon-zone: 17 ranks — Beginner / Poké Ball / Great Ball / Ultra Ball each 1-4,
-    #   Master Ball single. No full-rank demotion inside a season; Ultra Ball and above drop
-    #   two tiers between seasons. Master Ball's sub-ranks are leaderboard bands.
-    dict(
-        name="Pokémon TCG Pocket", slug="pokemon-tcg-pocket", short="PTCGP", factor=0.6, hue=12,
-        tab="TCG Pocket",
-        picks="Decks & cards",
-        ladder=subdivide(["Beginner", "Poké Ball", "Great Ball", "Ultra Ball", "Master Ball"],
-                         ["1", "2", "3", "4"],
-                         apex=("Master Ball",)),
-        services="Rank boost · net wins",
-        regions=["North America", "Europe", "Asia"],
-        blurb="Beginner to Master Ball on the ranked ladder, piloted on a deck from your own "
-              "collection. Full ranks do not drop inside a season, so a run that reaches a "
-              "rank keeps it until the reset.",
-        meta="Pokémon TCG Pocket rank boost, Beginner to Master Ball. Live pricing, your own "
-              "collection, season respected.",
-        note="You cannot be demoted a full rank during a season, and Master Ball's own "
-              "places are leaderboard bands rather than sub-ranks — those are quoted per "
-              "order.",
-    ),
-    # source: serebii.net/pokemonunite/rankedbattle.shtml; dexerto; thegamer; afkgaming
-    dict(
-        name="Pokémon Unite", slug="pokemon-unite", short="UNITE", factor=0.7, hue=56,
-        picks="Pokémon & roles",
-        ladder=tiered([("Beginner", ["1", "2", "3"]), ("Great", ["1", "2", "3", "4"]),
-                          ("Expert", ["1", "2", "3", "4", "5"]),
-                          ("Veteran", ["1", "2", "3", "4", "5"]),
-                          ("Ultra", ["1", "2", "3", "4", "5"]), ("Master", None)]),
-        services="Rank boost · net wins · duo",
-        regions=["North America", "Europe", "Asia", "South America"],
-        blurb="Beginner to Master on the ranked ladder, played on the Pokémon and the lane "
-              "you want covered. Master is a points rating rather than a class, so those "
-              "orders are quoted against the rating you are aiming at.",
-        meta="Pokémon Unite rank boost, Beginner to Master. Live pricing, role respected, "
-              "duo available.",
-        note="Master drops the class numbers for a points rating, so a Master order is "
-              "quoted on the rating rather than on divisions.",
-    ),
-    # source: esports.net/wiki/guides/pubg-mobile-ranks; bluestacks; gamemarket.gg
-    dict(
-        name="PUBG Mobile", slug="pubg-mobile", short="PUBGM", factor=0.7, hue=28,
-        picks="Maps & playstyle",
-        ladder=subdivide(["Bronze", "Silver", "Gold", "Platinum", "Diamond", "Crown", "Ace", "Ace Master",
-                         "Ace Dominator", "Conqueror"],
-                         ["V", "IV", "III", "II", "I"],
-                         apex=("Ace", "Ace Master", "Ace Dominator", "Conqueror")),
-        services="Rank boost · net wins · duo",
-        regions=["Asia", "Europe", "North America", "South America", "Middle East"],
-        blurb="Bronze to Conqueror on your own server, played on the maps and the perspective "
-              "you queue. Promotion matches at the Ace tiers are played out rather than "
-              "dodged.",
-        meta="PUBG Mobile rank boost, Bronze to Conqueror. Live pricing, promotion matches "
-              "played, duo available.",
-        note="Conqueror is the top five hundred players on each server and the three Ace "
-              "tiers are gated behind promotion matches, so those runs are quoted per order.",
-    ),
-    # source: pubg.com/en/news/8722 Dev Letter Ranked Revamp S36 + news/8725 Update 36.1 +
-    #   news/9855 2026 roadmap (official): 5 divisions -> 4, Crystal added between Platinum
-    #   and Diamond, Top 500 replaced by Survivor
-    dict(
-        name="PUBG: Battlegrounds", slug="pubg", short="PUBG", factor=0.95, hue=20,
-        tab="PUBG",
-        picks="Maps & playstyle",
-        ladder=subdivide(["Bronze", "Silver", "Gold", "Platinum", "Crystal", "Diamond", "Master", "Survivor"],
-                         ["IV", "III", "II", "I"],
-                         apex=("Master", "Survivor")),
-        services="Rank boost · net wins · duo",
-        regions=["North America", "Europe", "Asia", "South America", "Oceania"],
-        blurb="Bronze to Master on the unified ranked ladder, played on your own region in "
-              "the perspective you queue. RP is shared across duo and squad now, so a run "
-              "moves one number rather than four.",
-        meta="PUBG: Battlegrounds rank boost, Bronze to Master. Live pricing, unified RP, "
-              "duo available.",
-        note="Season 36 cut each tier to four divisions, added Crystal between Platinum and "
-              "Diamond, and replaced the old Top 500 with Survivor — which is slot-limited "
-              "per region and quoted per order.",
-    ),
     # source: ubisoft.com ranked-30-update; esports.gg; hotspawn.com
     dict(
         name="Rainbow Six Siege", slug="rainbow-six-siege", short="R6", factor=1.2, hue=196,
@@ -1054,68 +613,6 @@ GAMES.extend([
               "in, placement runs, duo available on every region.",
         note="Five placement matches set your starting rank each season, and Champion "
               "carries five divisions of its own since Ranked 3.0.",
-    ),
-    # source: touchtapplay / ginx.tv / ggrecon / pocketgamer: 7 ranks x 5 divisions
-    #   ASCENDING (I lowest), top is Grand Champion V, NO Supersonic Legend. Epic's own help
-    #   page lists only Bronze-Diamond and is incomplete. Playlists: Duel, Doubles, Hoops.
-    dict(
-        name="Rocket League Sideswipe", slug="rocket-league-sideswipe", short="RLSS", factor=0.55, hue=214,
-        tab="Sideswipe",
-        picks="Playlists & playstyle",
-        ladder=subdivide(["Bronze", "Silver", "Gold", "Platinum", "Diamond", "Champion", "Grand Champion"],
-                         ["I", "II", "III", "IV", "V"]),
-        services="Rank boost · net wins · duo",
-        regions=["North America", "Europe", "Asia", "South America", "Oceania"],
-        blurb="Bronze to Grand Champion on the mobile ladder, across Duel, Doubles and Hoops. "
-              "Divisions count upward here, unlike the PC game, and each one is treated as "
-              "its own rank.",
-        meta="Rocket League Sideswipe rank boost, Bronze to Grand Champion. Live pricing, "
-              "every playlist, duo available.",
-        note="Divisions run upward (I is the lowest) and the ceiling is Grand Champion V — "
-              "there is no Supersonic Legend on this ladder.",
-    ),
-    # source: support.splitgate.com Ranked-Arena (official): all ranks x 5 divisions I..V, I
-    #   lowest; Champion and Top 100 carry none; 10 placement matches a season; Ranked Arena
-    #   unlocks at 100k XP. ⚠ A guide calls the sixth tier 'Battle' — that is a translation
-    #   of Proelium, which is the name the official page uses.
-    dict(
-        name="Splitgate 2", slug="splitgate-2", short="SG2", factor=0.85, hue=174,
-        picks="Factions & loadouts",
-        # support.splitgate.com Ranked Arena: "with the exception of Champion and Top
-        # 100 rank, all ranks are divided into 5 divisions" — so Top 100 is one of the
-        # game's own ranks rather than a board beside them, and it is carried for the
-        # same reason Apex Predator and Conqueror are.
-        ladder=subdivide(["Bronze", "Silver", "Gold", "Platinum", "Diamond", "Proelium",
-                          "Champion", "Top 100"],
-                         ["I", "II", "III", "IV", "V"],
-                         apex=("Champion", "Top 100")),
-        services="Rank boost · placements · net wins · duo",
-        regions=["North America", "Europe", "Asia", "South America", "Oceania"],
-        blurb="Bronze to Proelium in Ranked Arena, across Hot Zone, Firecracker and "
-              "Splitball. Portals are the skill the rating actually measures, so the climb is "
-              "played rather than out-aimed.",
-        meta="Splitgate 2 rank boost, Bronze to Proelium. Live pricing, placement matches, "
-              "duo available.",
-        note="Divisions run upward (I is the lowest) and a season opens with ten placement "
-              "matches; Champion and the top hundred carry no divisions.",
-    ),
-    # source: news.blizzard.com leagues-and-ladders-faq (official);
-    #   starcraft2.com/news/20166423
-    dict(
-        name="StarCraft II", slug="starcraft-2", short="SC2", factor=1.1, hue=204,
-        picks="Race & build orders",
-        ladder=subdivide(["Bronze", "Silver", "Gold", "Platinum", "Diamond", "Master", "Grandmaster"],
-                         ["3", "2", "1"],
-                         apex=("Grandmaster",)),
-        services="Ladder boost · placements · net wins · coaching",
-        regions=["North America", "Europe", "Korea", "Asia"],
-        blurb="Bronze to Grandmaster on the 1v1 ladder, played on your race and your build "
-              "orders. Grandmaster is two hundred slots a region, so those runs are matched "
-              "to a player who already holds one.",
-        meta="StarCraft II ladder boost, Bronze to Grandmaster. Live pricing, placement "
-              "matches, coaching available.",
-        note="Five placement matches set the starting league, and Grandmaster is the top two "
-              "hundred players per region rather than an MMR threshold.",
     ),
     # source: redbull.com street-fighter-6-ranked-system; hotspawn.com; esports.net
     dict(
@@ -1163,23 +660,6 @@ GAMES.extend([
              "in Season 2 climb on points that rise steeply, so those orders are "
              "re-quoted before you pay.",
     ),
-    # source: id.embark.games faq/80-ranked-cashout (official); esports.gg; games.gg
-    dict(
-        name="The Finals", slug="the-finals", short="FNLS", factor=0.95, hue=166,
-        picks="Builds & roles",
-        ladder=subdivide(["Bronze", "Silver", "Gold", "Platinum", "Diamond", "Ruby"],
-                         ["4", "3", "2", "1"],
-                         apex=("Ruby",)),
-        services="Rank boost · tournament wins · duo",
-        regions=["North America", "Europe", "Asia", "South America"],
-        blurb="Bronze to Diamond through the ranked tournament, played as a full run rather "
-              "than a single round. Build and role preferences are respected, and cashout "
-              "play is what the rating actually rewards.",
-        meta="The Finals rank boost, Bronze to Diamond. Live pricing, ranked tournament "
-              "runs, duo available.",
-        note="Ruby is the top five hundred players at season end and has no fixed Rank Score "
-              "behind it, so those orders are quoted per order.",
-    ),
     # source: support.riotgames.com/en-us/wild-rift/gameplay/ranked-marks (official)
     dict(
         name="Wild Rift", slug="wild-rift", short="WR", factor=0.8, hue=252,
@@ -1222,37 +702,12 @@ GAME_SUBS = {
     "dota-2": "MMR by bracket, calibration, behaviour-score safe.",
     "apex-legends": "RP climbs, badges and kill thresholds.",
     "counter-strike-2": "Premier CS Rating and Faceit levels.",
-    "battlefield-redsec": "Ranked Battle Royale, Rookie to Master.",
-    "brawl-stars": "Ranked, Bronze to Pro.",
-    "brawlhalla": "Ranked 1v1 and 2v2.",
     "call-of-duty": "Ranked Play, Bronze to Top 250.",
-    "cod-mobile": "Ranked multiplayer and battle royale.",
-    "clash-royale": "Ranked, Master I to Ultimate Champion.",
-    "dead-by-daylight": "Grades, Ash to Iridescent.",
     "deadlock": "Initiate to Eternus, six subranks a rank.",
-    "destiny-2": "Competitive Crucible, Copper to Ascendant.",
-    "ea-sports-fc": "Division Rivals, Division 10 to Elite.",
-    "for-honor": "Ranked Duel and Dominion.",
-    "fortnite": "Ranked Battle Royale and Zero Build.",
-    "halo-infinite": "CSR in Ranked Arena, Bronze to Onyx.",
-    "hearthstone": "Standard or Wild, Bronze to Legend.",
-    "heroes-of-the-storm": "Storm League, Bronze to Grand Master.",
-    "legends-of-runeterra": "Ranked, Iron to Master.",
-    "magic-arena": "Constructed or Limited, Bronze to Mythic.",
-    "marvel-snap": "Ranked, Recruit to Infinite.",
     "mobile-legends": "Warrior to Mythical Immortal.",
-    "paladins": "Ranked, Bronze to Grandmaster.",
-    "pokemon-tcg-pocket": "Ranked, Beginner to Master Ball.",
-    "pokemon-unite": "Ranked, Beginner to Master.",
-    "pubg-mobile": "Ranked, Bronze to Conqueror.",
-    "pubg": "Ranked, Bronze to Survivor.",
     "rainbow-six-siege": "Ranked 3.0 — your RP is your rank.",
-    "rocket-league-sideswipe": "Duel, Doubles and Hoops.",
-    "splitgate-2": "Ranked Arena, Bronze to Champion.",
-    "starcraft-2": "1v1 ladder, Bronze to Grandmaster.",
     "street-fighter-6": "Ranked Match, Rookie to Master.",
     "tekken-8": "Ranked Match, Beginner to God of Destruction.",
-    "the-finals": "Ranked tournaments, Bronze to Ruby.",
     "wild-rift": "Iron to Sovereign, on mobile.",
 }
 
@@ -1312,37 +767,12 @@ ORIGINAL_SLUGS = ("league-of-legends", "valorant", "marvel-rivals", "teamfight-t
                   "counter-strike-2")
 
 _ORDER = list(ORIGINAL_SLUGS) + [
-    "battlefield-redsec",
-    "brawl-stars",
-    "brawlhalla",
     "call-of-duty",
-    "cod-mobile",
-    "clash-royale",
-    "dead-by-daylight",
     "deadlock",
-    "destiny-2",
-    "ea-sports-fc",
-    "for-honor",
-    "fortnite",
-    "halo-infinite",
-    "hearthstone",
-    "heroes-of-the-storm",
-    "legends-of-runeterra",
-    "magic-arena",
-    "marvel-snap",
     "mobile-legends",
-    "paladins",
-    "pokemon-tcg-pocket",
-    "pokemon-unite",
-    "pubg-mobile",
-    "pubg",
     "rainbow-six-siege",
-    "rocket-league-sideswipe",
-    "splitgate-2",
-    "starcraft-2",
     "street-fighter-6",
     "tekken-8",
-    "the-finals",
     "wild-rift",
           ]
 GAMES.sort(key=lambda g: _ORDER.index(g["slug"]))
