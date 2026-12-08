@@ -4294,7 +4294,7 @@
      already fits points at nothing. */
   function initScrollHints() {
     var rails = [].slice.call(document.querySelectorAll(
-      ".ob-bundles-grid, .rvp-chips, .rst-chips, .gc-pop-grid, .gc-svcs-grid, .gp-rv-grid, .gp-dps, .ac-fils"));
+      ".ob-bundles-grid, .rvp-chips, .rst-chips, .gc-svcs-grid, .gp-rv-grid, .gp-dps, .ac-fils"));
     if (!rails.length) return;
     function sync(el) {
       var over = el.scrollWidth - el.clientWidth;

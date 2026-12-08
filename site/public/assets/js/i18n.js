@@ -1314,8 +1314,8 @@
       "Order details": "Détails de la commande",
       "Payment": "Paiement",
       "Checkout": "Paiement",
-      "No account needed. We create the order under your email and send a one-click link to follow it. You can set a password afterwards if you want one.":
-        "Aucun compte requis. On crée la commande sous ton e-mail et on t’envoie un lien en un clic pour la suivre. Tu pourras mettre un mot de passe ensuite si tu en veux un.",
+      "No account needed — just your email. You can set a password afterwards if you want one.":
+        "Aucun compte requis — juste ton e-mail. Tu pourras mettre un mot de passe ensuite si tu en veux un.",
       "Used for your order link, and to send you your cart if you don't finish. No marketing unless you tick the box at the end.":
         "Sert au lien de commande, et à t’envoyer ton panier si tu ne finis pas. Aucun marketing sauf si tu coches la case à la fin.",
       "Preferred hours": "Horaires préférés",
@@ -1485,6 +1485,15 @@
       "Four": "Quatre",
       "Twenty-nine": "Vingt-neuf",
       "Thirty-one": "Trente et un",
+      /* The catalogue's own count, in both cases the page sets it: the band's
+         kicker capitalises it ("Sixteen games") and the reset does not ("Show
+         all sixteen"). A capture is looked up EXACTLY, so both forms are
+         entries — and both sizes are here so the cut from 41 to 16 cannot
+         leave the sentence rendering in English on the way through. */
+      "Sixteen": "Seize",
+      "sixteen": "seize",
+      "Forty-one": "Quarante et un",
+      "forty-one": "quarante et un",
 
       /* 01 How it runs */
       "Four steps, and you can see all of them.": "Quatre étapes, et tu les vois toutes.",
@@ -3360,8 +3369,8 @@
       "Order details": "Bestelldetails",
       "Payment": "Zahlung",
       "Checkout": "Kasse",
-      "No account needed. We create the order under your email and send a one-click link to follow it. You can set a password afterwards if you want one.":
-        "Kein Konto nötig. Wir erstellen die Bestellung unter deiner E-Mail und senden einen Ein-Klick-Link zum Verfolgen. Du kannst danach ein Passwort festlegen, wenn du möchtest.",
+      "No account needed — just your email. You can set a password afterwards if you want one.":
+        "Kein Konto nötig — nur deine E-Mail. Du kannst danach ein Passwort festlegen, wenn du möchtest.",
       "Used for your order link, and to send you your cart if you don't finish. No marketing unless you tick the box at the end.":
         "Für deinen Bestell-Link, und um dir deinen Warenkorb zu schicken, falls du nicht fertig wirst. Kein Marketing, außer du setzt am Ende das Häkchen.",
       "Preferred hours": "Bevorzugte Zeiten",
@@ -3523,6 +3532,11 @@
       "Four": "Vier",
       "Twenty-nine": "Neunundzwanzig",
       "Thirty-one": "Einunddreißig",
+      /* The catalogue's own count — see the note on the French block. */
+      "Sixteen": "Sechzehn",
+      "sixteen": "sechzehn",
+      "Forty-one": "Einundvierzig",
+      "forty-one": "einundvierzig",
 
       /* 01 How it runs */
       "Four steps, and you can see all of them.": "Vier Schritte, und du siehst sie alle.",

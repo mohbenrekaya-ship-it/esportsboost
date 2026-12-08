@@ -8621,12 +8621,21 @@ body.gc-page { background: #0b0a09; }
      initScrollHints() draws the edge fade only where it really overflows. */
   .gc-pop { margin-top: 22px; }
   .gc-pop-h, .gc-sub-h { font-size: 20px; }
-  .gc-pop-grid {
-    display: flex; gap: 8px; overflow-x: auto; scroll-snap-type: x mandatory;
-    scrollbar-width: none; margin-inline: calc(var(--gutter) * -1); padding-inline: var(--gutter);
-  }
-  .gc-pop-grid::-webkit-scrollbar { display: none; }
-  .gc-pop-card { width: 136px; flex: none; scroll-snap-align: start; }
+  /* ⚠ THE SHELF IS A GRID ON THE PHONE, NOT A SWIPE RAIL (2026-12-08, the
+     owner's call). It was a snap rail bleeding to both edges, which is the
+     right shape for the service cards below — those are read once, in order —
+     and the wrong one here: a rail shows three of ten and hides the rest
+     behind a gesture, on the one row of the page whose whole job is to say
+     "these are the ones people buy". Three up puts all ten on screen in four
+     rows and every poster is a tap rather than a scroll.
+     The column count is the only thing to change if it should be two. */
+  .gc-pop-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+  /* 12.5px because the card is ~105px wide at 375px: at 14px every name but
+     "Dota 2" reached the ellipsis. */
+  .gc-pop-name { font-size: 12.5px; }
+  .gc-pop-fig { font-size: 14px; }
+  .gc-pop-rank { font-size: 13px; top: 6px; left: 8px; }
+  .gc-pop-body { padding: 8px 9px 10px; gap: 7px; }
   .gc-sub { margin-top: 28px; }
 
   /* Service cards are read once, in order — a rail, not a stack. */
