@@ -96,6 +96,39 @@ the build output is stripped, so the documentation in the stylesheet costs nothi
 deliberately *not* minified: doing it safely needs a real parser, and gzip already takes `app.js`
 from 146K to 42K.
 
+### ⚠ Re-deriving a file is not the same operation as replaying a diff
+
+Several of this repo's changes are **generated** rather than hand-edited — the catalogue cut is a
+script that deletes game records, the art is emitted, the client mirror is written by the build. So
+when a branch carrying one of those falls behind, the tempting resolution is to take the new base's
+file and **re-run the script against it** rather than reconcile two diffs by eye. That is the right
+instinct and it produces a strictly better commit: deterministic, reviewable, and in the catalogue
+cut's case a clean 570-line pure deletion rather than an 873-line mixed one.
+
+**It also silently discards anything that lived only in the OLD working tree.** The generator
+reproduces what the generator knows about. Anything a person added by hand — a comment, a constant,
+a note — that had not yet been committed is simply not in the new base, so the re-derivation
+produces a file without it and nothing anywhere says so.
+
+This happened. The catalogue cut was rebased three times that way, and a seven-line comment
+recording an owner's decision (`⚠ TEN IS A STANDING DECISION` in data.py, the shelf size put to the
+owner and declined) existed only in the shared working tree. The first commit carried it; every
+commit after the second rebase did not. **The build passed, all eight suites passed and the browser
+checks passed every single time**, because a dropped comment breaks no behaviour. It survived on one
+disposable backup ref and was recovered only because another session went looking for it on purpose.
+
+Two things follow, and the second is the one that generalises:
+
+- **Before re-deriving, diff the old base's file against the new one** and account for anything you
+  are not going to re-add. Then read the resulting diff for what is **missing**, not only for what
+  is wrong — every tool here is built to show what changed, and a deletion that should not have
+  happened looks identical to one that should.
+- ⚠ **A scan is a measurement with a timestamp.** Several sessions write to this checkout at once,
+  so a branch listing, a `git grep` or a file read goes stale in minutes. Writing a present-tense
+  sentence about a reading taken twenty minutes ago is how a correct method produces a confidently
+  wrong answer — including "that is committed nowhere" and "those refs are safe to prune". Re-read
+  before you assert, and quote the ref you read rather than the conclusion.
+
 ## Architecture
 
 Three layers, one direction of flow:
