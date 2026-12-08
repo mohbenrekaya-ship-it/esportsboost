@@ -1363,6 +1363,81 @@ FILMS = {
             "eSports Boost.",
             "Click the link below and get your desired rank today.",
         ]),
+
+    # ══ THE FRAMEWORK BATCH ═══════════════════════════════════════════════
+    # 84-86. ONE ARGUMENT, THREE COPYWRITING STRUCTURES: AIDA, PAS, BAB.
+    #
+    # ⚠ THEIR OPENING LINE IS NOT THE OTHER BATCHES' AND MUST NOT BE
+    # "HARMONISED" WITH THEM. Films 1-8 open on League alone and 9-83 on
+    # "League of Legends, Valorant, or any other ranked game?"; these three open
+    # "Do you play Valorant, League, Marvel, or any other ranked game listed
+    # below?" — the business's call. It names three titles a player answers to
+    # instantly and then hands the rest of the question to the screen: the grid
+    # IS the list it refers to, so the hook and the picture are one sentence.
+    # Changing this line means RE-RECORDING the take — the voice cannot be
+    # patched, and the hook's cues hang on the words "valorant", "league",
+    # "marvel" and "below".
+    #
+    # ⚠ THESE THREE ARE A TEST OF THE STRUCTURE, SO EVERYTHING ELSE IS HELD
+    # CONSTANT ON PURPOSE — the same props, the same field, the same music, the
+    # same hook and the same CTA. They are deliberately the one place where "no
+    # two films look the same" does not apply: if the pictures moved with the
+    # words, a winner would say nothing about which structure won, which is the
+    # only question they are being run to answer. The cost is that they must run
+    # in ONE ad set against each other, not as three campaigns.
+    #
+    # Written to batch 5's nine-line spine, so lines 7 and 8 are the brand and
+    # the standing CTA and only lines 1-6 carry the framework:
+    #
+    #   AIDA  attention 1 · interest 2 · desire 3-5 · payoff 6 · action 8
+    #   PAS   problem 1 · agitate 2-3 · solution 4-5 · payoff 6
+    #   BAB   before 1-2 · after 3-4 · bridge 5 · payoff 6
+    #
+    # BAB is the one that inverts the house order: it states the AFTER before it
+    # says how, where every other film in batches 5 and 6 earns the solution
+    # first. That inversion IS the framework — do not "fix" it into PAS.
+
+    'frame-aida': dict(
+        n=84, title='AIDA', mood='pop', prices=[],
+        lines=[
+            "Do you play Valorant, League, Marvel, or any other ranked game listed below?",
+            "Four hundred games this season, and the same rank you started on.",
+            "That climb can be done by somebody who does it for a living.",
+            "A Master player plays your account to the rank you pick.",
+            "Your region, your own hours, your own login. Nothing else changes.",
+            "The price and the delivery date are on the page before you pay.",
+            "Open the client on the rank you picked.",
+            "eSports Boost.",
+            "Click the link below and get your desired rank today.",
+        ]),
+
+    'frame-pas': dict(
+        n=85, title='PAS', mood='pop', prices=[],
+        lines=[
+            "Do you play Valorant, League, Marvel, or any other ranked game listed below?",
+            "You are stuck in the division you were in last season.",
+            "Four games a night, and the rank comes straight back down.",
+            "Another season of this ends exactly where this one did.",
+            "Or a Master player takes it and closes the climb in days.",
+            "Your region, your normal hours, refundable until a booster claims it.",
+            "Stop paying for it in evenings.",
+            "eSports Boost.",
+            "Click the link below and get your desired rank today.",
+        ]),
+
+    'frame-bab': dict(
+        n=86, title='BAB', mood='pop', prices=[],
+        lines=[
+            "Do you play Valorant, League, Marvel, or any other ranked game listed below?",
+            "Tonight: four games, two wins, and the same rank in the morning.",
+            "Every week of this season has looked like that one.",
+            "Now the client opens on the rank you were playing for.",
+            "Same account, same name, nothing about it moved.",
+            "The bridge is one order: pick the rank, read the price, a Master player plays it.",
+            "A few days instead of another season.",
+            "eSports Boost.",
+            "Click the link below and get your desired rank today.",
+        ]),
 }
 
 
