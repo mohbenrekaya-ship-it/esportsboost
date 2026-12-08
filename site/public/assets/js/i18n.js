@@ -2750,7 +2750,7 @@
         "Nein. Jede Person im Kader spielt genau ein Spiel, und ihr Profil zeigt Peak, Winrate, Pünktlichkeit und die dort gelieferten Bestellungen. Wer drei Ladders gleichzeitig für sich beansprucht, ist jemand, den wir nicht eingestellt haben.",
       "Can I order two games at once?": "Kann ich zwei Spiele gleichzeitig bestellen?",
       "Yes, as two orders — each gets its own booster, price and dashboard. There is no cross-game bundle, because a discount spanning two boosters would be paying one of them less.":
-        "Ja, als zwei Bestellungen — jede mit eigenem Booster, eigenem Preis und eigenem Dashboard. Ein titelübergreifendes Bundle gibt es nicht, denn ein Rabatt über zwei Booster hinweg hieße, einen von beiden schlechter zu bezahlen.",
+        "Ja, als zwei Bestellungen — jede mit eigenem Booster, eigenem Preis und eigenem Dashboard. Ein spielübergreifendes Bundle gibt es nicht, denn ein Rabatt über zwei Booster hinweg hieße, einen von beiden schlechter zu bezahlen.",
       "Do prices change during a sale?": "Ändern sich die Preise während eines Sales?",
       "SPLIT15 takes 15% off the whole catalogue with nothing to type — every game, every service, nothing to enter. There is only ever one discount on an order: a code you type replaces it rather than adding to it, so you always pay the better of the two, never both.":
         "SPLIT15 zieht 15 % vom gesamten Katalog ab, ohne dass du etwas eingeben musst — jedes Spiel, jeder Service, nichts zu tippen. Es gibt immer nur einen Rabatt pro Bestellung: Ein Code, den du eingibst, ersetzt ihn, statt sich dazuzuaddieren — du zahlst also immer den besseren von beiden, nie beide.",
