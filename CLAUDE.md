@@ -117,7 +117,7 @@ commit after the second rebase did not. **The build passed, all eight suites pas
 checks passed every single time**, because a dropped comment breaks no behaviour. It survived on one
 disposable backup ref and was recovered only because another session went looking for it on purpose.
 
-Two things follow, and the second is the one that generalises:
+Three things follow, and the last two are the ones that generalise:
 
 - **Before re-deriving, diff the old base's file against the new one** and account for anything you
   are not going to re-add. Then read the resulting diff for what is **missing**, not only for what
@@ -128,6 +128,14 @@ Two things follow, and the second is the one that generalises:
   sentence about a reading taken twenty minutes ago is how a correct method produces a confidently
   wrong answer — including "that is committed nowhere" and "those refs are safe to prune". Re-read
   before you assert, and quote the ref you read rather than the conclusion.
+- ⚠ **A claim about two refs expires the moment either one moves — including a claim that was true
+  when you checked it.** This is NOT the bullet above: there the reading went stale, here the
+  reading was correct and the world moved underneath the sentence. "`catalogue-16-games` is
+  fast-forwardable" was verified true, and was false four minutes later because a third branch had
+  been fast-forwarded in between; acting on the adjective rather than re-deriving it would have
+  reset main and dropped 75 lines of another session's work. So **quote the ref ids you derived it
+  from** — "one commit over main at 4da0631" rather than "fast-forwardable" — and let the reader
+  re-derive. An adjective survives being copied into a message; the state it described does not.
 
 ## Architecture
 
