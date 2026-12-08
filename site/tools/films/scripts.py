@@ -1404,7 +1404,7 @@ FILMS = {
             "Four hundred games this season, and the same rank you started on.",
             "That climb can be done by somebody who does it for a living.",
             "A Master player plays your account to the rank you pick.",
-            "Your region, your own hours, your own login. Nothing else changes.",
+            "You don't play a single game.",
             "The price and the delivery date are on the page before you pay.",
             "Open the client on the rank you picked.",
             "eSports Boost.",
@@ -1419,7 +1419,7 @@ FILMS = {
             "Four games a night, and the rank comes straight back down.",
             "Another season of this ends exactly where this one did.",
             "Or a Master player takes it and closes the climb in days.",
-            "Your region, your normal hours, refundable until a booster claims it.",
+            "You stop queueing and the rank keeps climbing.",
             "Stop paying for it in evenings.",
             "eSports Boost.",
             "Click the link below and get your desired rank today.",
@@ -1432,11 +1432,58 @@ FILMS = {
             "Tonight: four games, two wins, and the same rank in the morning.",
             "Every week of this season has looked like that one.",
             "Now the client opens on the rank you were playing for.",
-            "Same account, same name, nothing about it moved.",
+            "You didn't touch it. It moved anyway.",
             "The bridge is one order: pick the rank, read the price, a Master player plays it.",
             "A few days instead of another season.",
             "eSports Boost.",
             "Click the link below and get your desired rank today.",
+        ]),
+
+    # ══ THE SHORTS BATCH ══════════════════════════════════════════════════
+    # 87. A SHORT, NOT A FILM. Everything in batches 1-6 is a 30-second
+    # voice-over with one visual per sentence; this is eighteen seconds cut at
+    # roughly one shot a second, with word-by-word captions, for a feed where a
+    # viewer decides in the first second and watches with the sound off.
+    #
+    # ⚠ THE SPINE IS THE GAME'S OWN SCREENS, NOT OUR PRODUCT'S. Defeat, LP lost,
+    # the queue, victory, rank up — a player reads any of them in a quarter of a
+    # second, which is all a Short gets. No cards, no panels, no dashboard: the
+    # batches that read as a slideshow all did, and the reason was never the
+    # effects on them, it was that one picture sat on screen for 3.7 seconds.
+    #
+    # ⚠ AND NONE OF IT IS A PUBLISHER'S. The reference the owner supplied
+    # (N1Boost, a competitor) runs real Valorant gameplay under its captions.
+    # That is Riot's copyrighted audiovisual work in a paid ad for a service that
+    # breaks Riot's terms, and Meta rejects publisher IP without a rights grant —
+    # which risks the ad ACCOUNT, not just the asset. Every screen here is drawn.
+    #
+    # ⚠ THE LINES ARE SHORT ON PURPOSE. Captions carry two or three words at a
+    # time; a long sentence either outruns its shot or has to be cut mid-phrase.
+
+    'hardstuck': dict(
+        n=87, title='Hardstuck', mood='electro', prices=[],
+        lines=[
+            "Do you play League of Legends, Valorant, Marvel Rivals, or any other competitive game below?",
+            "Four games a night. Same rank in the morning.",
+            "Or a Master player takes it.",
+            "Your account. Your region. Your hours.",
+            "You wake up ranked up.",
+            "eSports Boost. Link below.",
+        ]),
+
+    # 88. The same hook, a different argument: the rank is decided by four
+    # people you never met. ⚠ The HOOK IS WORD-FOR-WORD FILM 87's, deliberately
+    # — these two run against each other and the test is which pain lands, so
+    # the identification beat must not be a second variable.
+    'strangers': dict(
+        n=88, title='Four strangers', mood='electro', prices=[],
+        lines=[
+            "Do you play League of Legends, Valorant, Marvel Rivals, or any other competitive game below?",
+            "Then four strangers decide your rank every night.",
+            "One of them goes afk and the hour is gone.",
+            "Put a Master player in that seat instead.",
+            "Your account, your region, your own hours.",
+            "eSports Boost. Link below.",
         ]),
 }
 

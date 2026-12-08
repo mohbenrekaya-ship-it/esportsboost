@@ -1,0 +1,525 @@
+# -*- coding: utf-8 -*-
+"""87 · "Hardstuck" — the Short, written by _batch8/make8.py.
+
+THE SCENE: the screens a ranked player already knows — defeat, LP lost, the queue, victory, rank up — cut one a second under word-by-word captions. Nothing is a card and nothing is anybody's footage.
+
+⚠ Do not hand-edit: re-run _batch8/make8.py. The caption groups and every
+cut time are read off the recorded take, so a re-record moves the film."""
+
+PLACE = """THE SCENE: the screens a ranked player already knows — defeat, LP lost, the queue, victory, rank up — cut one a second under word-by-word captions. Nothing is a card and nothing is anybody's footage."""
+SUB = "PICK YOUR RANK"
+NOTE = "esportsboost.com"
+FONTS = ["700 92px Inter", "700 190px Inter"]
+
+STYLE = """
+      /* ── the frame ───────────────────────────────────────────────────────
+         Every shot is FULL-FRAME. Nothing in this film is a card on a ground:
+         a card has to be read, a screen is recognised. */
+      #root { background: #05050a; }
+      /* ⚠ padding-bottom, not centring: the caption band owns y 1130-1420, and a
+         screen centred in the full frame puts its own rank name straight through
+         the caption. The content centres in the space ABOVE the captions. */
+      .scr { position: absolute; inset: 0; z-index: 10; opacity: 0;
+             display: flex; flex-direction: column; align-items: center;
+             justify-content: center; text-align: center; padding-bottom: 620px; }
+      .wash { position: absolute; inset: 0; }
+      .scr-red .wash   { background: radial-gradient(90% 60% at 50% 42%, rgba(224,47,39,.55), rgba(14,4,6,.96) 72%); }
+      .scr-green .wash { background: radial-gradient(90% 60% at 50% 42%, rgba(30,180,110,.5), rgba(4,12,8,.96) 72%); }
+      .scr-dark .wash  { background: radial-gradient(95% 65% at 50% 40%, rgba(255,106,61,.28), rgba(6,6,12,.97) 70%); }
+      .scr-ember .wash { background: radial-gradient(95% 65% at 50% 42%, rgba(255,138,61,.65), rgba(20,6,2,.96) 72%); }
+      .mid { position: relative; z-index: 2; }
+
+      /* ⚠ THE LOGO WALL IS THE HOOK'S ANSWER, and the marks are the publishers'.
+         Shown on the business's instruction (2026-12-08) — see the note in
+         marketing/shorts-scripts-en.md. Nine files, copied out of the site's
+         assets-in/_logos at build time; a tenth game would need a file. */
+      /* ⚠ The wall is three rows tall where every other screen is one object,
+         so it needs less bottom padding to sit between the top of the frame
+         and the caption band instead of riding up against the status bar. */
+      /* ⚠ Any screen taller than one object needs less bottom padding, or it
+         rides up against the status bar instead of sitting between the top of
+         the frame and the caption band. */
+      #s-logos { padding-bottom: 400px; }
+      #s-lobby, #s-afk, #s-seat { padding-bottom: 440px; }
+      .lgrid { display: grid; grid-template-columns: repeat(3, 240px); gap: 26px;
+               justify-content: center; }
+      .lg { display: flex; align-items: center; justify-content: center; opacity: 0;
+            height: 150px; padding: 22px; border-radius: 22px;
+            background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.1); }
+      .lg img { max-width: 100%; max-height: 100%; display: block; }
+
+      /* ⚠ THE REASSURANCE BEAT IS GONE, WORDS AND ALL (2026-12-08). It was
+         "your region, your own hours, your own login" over a settings panel —
+         a page to be studied, in the register of a terms page, in an ad for
+         players who do not read one. The line is now what the viewer gets
+         rather than what we promise: the bar climbing while they do nothing.
+         If a safety beat is ever wanted back it needs its own words, not this
+         list. */
+      /* The long cuts: the quote and the path. */
+      .arow { display: flex; align-items: center; gap: 22px; margin-bottom: 20px; padding: 24px 30px;
+              width: 820px; border-radius: 20px; background: linear-gradient(180deg, #1b1b27, #101019);
+              border: 2px solid #2d2d3d; }
+      .arow span { font-size: 30px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase;
+                   color: #8b8b99; width: 200px; flex: none; text-align: left; }
+      .arow b { font-size: 40px; font-weight: 700; }
+      .arow i { margin-left: auto; width: 44px; height: 44px; border-radius: 50%; flex: none;
+                font-style: normal; background: rgba(52,199,123,.18); color: #34c77b; font-size: 26px;
+                display: flex; align-items: center; justify-content: center; }
+      .qchips { display: flex; gap: 20px; justify-content: center; }
+      .qchips span { padding: 20px 32px; border-radius: 999px; font-size: 38px; font-weight: 700;
+                     background: rgba(255,255,255,.07); border: 2px solid rgba(255,255,255,.14); }
+      .prow { display: flex; align-items: center; gap: 24px; justify-content: center; }
+      .pnode { padding: 26px 32px; border-radius: 22px; font-size: 44px; font-weight: 700;
+               background: linear-gradient(180deg, #1b1b27, #101019); border: 2px solid #2d2d3d; }
+      .pnode.g { color: #e0ac3e; }
+      .pnode.t { color: #4fb0aa; border-color: rgba(79,176,170,.6);
+                 box-shadow: 0 0 0 5px rgba(79,176,170,.15); }
+      .parrow { font-size: 52px; color: #ff6a3d; }
+      #s-quote, #s-path, #s-season { padding-bottom: 440px; }
+
+      /* The lobby: five seats, four of them nobody you chose. */
+      .slab { font-size: 40px; font-weight: 700; letter-spacing: .2em; text-transform: uppercase;
+              color: #9a9aa8; margin-bottom: 28px; }
+      .slots { display: flex; gap: 14px; justify-content: center; }
+      .slot { width: 160px; height: 200px; border-radius: 20px; display: flex; align-items: flex-end;
+              justify-content: center; padding-bottom: 18px;
+              background: linear-gradient(180deg, #1b1b27, #101019); border: 2px solid #2d2d3d; }
+      .slot b { font-size: 28px; font-weight: 700; color: #8b8b99; }
+      .slot.you { border-color: #ff6a3d; box-shadow: 0 0 0 5px rgba(255,106,61,.18); }
+      .slot.you b { color: #ff8a3d; }
+      .slot.dead { opacity: .3; border-color: #e0574f; }
+      .slot.master { border-color: #a56fd0; box-shadow: 0 0 0 5px rgba(165,111,208,.22);
+                     background: linear-gradient(180deg, #241a33, #141021); }
+      .slot.master b { color: #c79bf0; }
+      .afkw { margin-top: 38px; font-size: 150px; font-weight: 700; line-height: 1;
+              text-transform: uppercase; color: #ff5a4a; text-shadow: 0 0 70px rgba(224,47,39,.75); }
+
+      /* The word a player reads before anything else. */
+      .verdict { font-size: 190px; font-weight: 700; letter-spacing: -.03em; line-height: 1;
+                 text-transform: uppercase; }
+      .verdict.l { color: #ff5a4a; text-shadow: 0 0 70px rgba(224,47,39,.75); }
+      .verdict.w { color: #46e39a; text-shadow: 0 0 70px rgba(30,180,110,.7); }
+      .lp { margin-top: 26px; font-size: 104px; font-weight: 700; letter-spacing: -.02em;
+            font-variant-numeric: tabular-nums; }
+      .lp.l { color: #ff8e82; }
+      .lp.w { color: #7ff0b4; }
+
+      /* The queue — the other screen every ranked player stares at. */
+      .qlab { font-size: 44px; font-weight: 700; letter-spacing: .22em; text-transform: uppercase;
+              color: #9a9aa8; }
+      .qtime { margin-top: 18px; font-size: 180px; font-weight: 700; letter-spacing: -.03em;
+               color: #f4f1ec; font-variant-numeric: tabular-nums; }
+      .qdots { margin-top: 30px; display: flex; gap: 16px; justify-content: center; }
+      .qdots i { width: 26px; height: 26px; border-radius: 50%; background: #2a2a3a; display: block; }
+
+      /* The rank itself: one emblem, big, and a bar that will not fill. */
+      .emb { display: block; width: 300px; height: 330px; margin: 0 auto; }
+      .emb svg { width: 100%; height: 100%; display: block; }
+      .emb.g { color: #e0ac3e; }
+      .emb.p { color: #4fb0aa; }
+      .emb.m { color: #a56fd0; }
+      /* ⚠ WHITE, always. Gold on the amber wash measured 1.55:1 against a 3:1
+         floor and Master's purple 1.58:1 — a tier colour is a tint for an emblem,
+         not a reading colour over a lit ground. The emblem carries the tier. */
+      .rname { margin-top: 24px; font-size: 92px; font-weight: 700; letter-spacing: -.02em;
+               color: #fff; text-shadow: 0 4px 24px rgba(0,0,0,.8); }
+      .lpbar { margin: 34px auto 0; width: 620px; height: 30px; border-radius: 999px;
+               background: rgba(255,255,255,.1); overflow: hidden; }
+      .lpbar i { display: block; height: 100%; width: 100%; transform-origin: left center;
+                 background: linear-gradient(90deg, #ffb046, #ff4a1f); }
+      .stamp { margin-top: 30px; display: inline-block; padding: 14px 30px; border: 5px solid #e0574f;
+               border-radius: 14px; color: #ff6a5f; font-size: 48px; font-weight: 700;
+               letter-spacing: .12em; text-transform: uppercase; transform: rotate(-7deg); }
+      .big { font-size: 150px; font-weight: 700; letter-spacing: -.03em; text-transform: uppercase;
+             color: #f4f1ec; }
+
+      /* ── the captions ────────────────────────────────────────────────────
+         ⚠ Inside the 720x1200 text-safe band (y 220-1420): the platform's own
+         UI sits over everything outside it. White with a hard black stroke is
+         the recipe that survives any ground, and the stressed word takes the
+         brand's ember box. */
+      #caps { position: absolute; left: 100px; right: 100px; top: 1130px; z-index: 30;
+              text-align: center; }
+      .cap { position: absolute; left: 0; right: 0; top: 0; opacity: 0;
+             font-size: 92px; font-weight: 700; letter-spacing: -.02em; line-height: 1.06;
+             color: #fff; text-transform: uppercase;
+             -webkit-text-stroke: 9px #06060a; paint-order: stroke fill; }
+      .cap i { font-style: normal; display: inline-block; padding: 2px 16px; border-radius: 12px;
+               background: linear-gradient(90deg, #ff6a3d, #ff4a1f); color: #0b0b12;
+               -webkit-text-stroke: 0; }
+
+      /* ── the close ───────────────────────────────────────────────────────── */
+      #endLogo { left: 0; right: 0; top: 760px; text-align: center; z-index: 50; opacity: 0; }
+      #lockup { display: inline-flex; align-items: center; gap: 22px; }
+      #shard { width: 46px; height: 102px; flex: none; background: linear-gradient(#ffb046, #ff3d0f);
+               clip-path: polygon(0 0, 100% 18%, 62% 100%, 18% 62%); }
+      #wordmark { font-size: 86px; font-weight: 700; letter-spacing: .02em; text-transform: uppercase;
+                  color: #f2efec; }
+      #wordmark b { color: #ff5a1f; }
+      #endSub { display: inline-flex; margin-top: 16px; font-size: 32px; font-weight: 600;
+                letter-spacing: .15em; color: rgba(244,241,236,.82); }
+      #cta { left: 120px; top: 1000px; width: 840px; height: 150px; z-index: 50; opacity: 0; }
+      .btn { position: relative; width: 100%; height: 100%; border-radius: 75px;
+             background: linear-gradient(90deg, #ff6a3d, #ff4a1f); overflow: hidden; color: #06060a;
+             font-size: 50px; font-weight: 700; display: flex; align-items: center;
+             justify-content: center; box-shadow: 0 20px 60px rgba(255,74,31,.5); }
+      #ctaShine { position: absolute; top: -30%; left: 0; width: 150px; height: 160%;
+                  transform: translateX(-160px);
+                  background: linear-gradient(90deg, rgba(255,255,255,0), rgba(255,255,255,.55), rgba(255,255,255,0)); }
+      #endNote { left: 0; right: 0; top: 1192px; text-align: center; z-index: 50; opacity: 0;
+                 font-size: 34px; font-weight: 600; color: rgba(244,241,236,.85); }
+      #chev { display: none; }
+"""
+
+OVERLAYS = """      <div class="fx-speed" id="speed" data-fx-speed="30" data-layout-ignore></div>
+      <div id="flash" class="fx-flash"></div>
+      <div id="bars" class="fx-bars"><i data-layout-allow-overflow></i><i data-layout-allow-overflow></i></div>"""
+
+HOOK = ""
+HOOK_SCORE = ""
+
+BODY = """        <div class="scr scr-dark" id="s-logos"><div class="wash"></div><div class="mid">
+          <div class="lgrid">
+            <span class="lg" id="g-lol"><img src="assets/logos/league-of-legends.svg" alt=""></span>
+            <span class="lg" id="g-val"><img src="assets/logos/valorant.svg" alt=""></span>
+            <span class="lg" id="g-riv"><img src="assets/logos/marvel-rivals.svg" alt=""></span>
+            <span class="lg" id="g-cs2"><img src="assets/logos/counter-strike-2.svg" alt=""></span>
+            <span class="lg" id="g-dota"><img src="assets/logos/dota-2.svg" alt=""></span>
+            <span class="lg" id="g-apex"><img src="assets/logos/apex-legends.svg" alt=""></span>
+            <span class="lg" id="g-ow2"><img src="assets/logos/overwatch-2.svg" alt=""></span>
+            <span class="lg" id="g-rl"><img src="assets/logos/rocket-league.svg" alt=""></span>
+            <span class="lg" id="g-tft"><img src="assets/logos/teamfight-tactics.svg" alt=""></span>
+          </div>
+        </div></div>
+
+        <div class="scr scr-dark" id="s-games"><div class="wash"></div><div class="mid">
+          <div class="qlab">Games this season</div><div class="qtime">400</div>
+          <div class="qlab" style="margin-top:22px">49% win rate</div>
+        </div></div>
+
+        <div class="scr scr-dark" id="s-quote"><div class="wash"></div><div class="mid">
+          <div class="qchips"><span>Price</span><span>Delivery date</span></div>
+          <div class="big" style="font-size:96px;margin-top:34px">Before you pay</div>
+        </div></div>
+
+        <div class="scr scr-ember" id="s-path"><div class="wash"></div><div class="mid">
+          <div class="prow">
+            <span class="pnode g">Gold IV</span>
+            <span class="parrow">&rarr;</span>
+            <span class="pnode t">The rank you pick</span>
+          </div>
+        </div></div>
+
+        <div class="scr scr-red" id="s-season"><div class="wash"></div><div class="mid">
+          <div class="qlab">This season</div>
+          <div class="lpbar" style="width:760px"><i id="lp4"></i></div>
+          <div class="big" style="font-size:96px;margin-top:34px">Ends where it started</div>
+        </div></div>
+
+        <div class="scr scr-dark" id="s-lobby"><div class="wash"></div><div class="mid">
+          <div class="slab">Your lobby</div>
+          <div class="slots">
+            <span class="slot you"><b>You</b></span>
+            <span class="slot"><b>Stranger</b></span><span class="slot"><b>Stranger</b></span>
+            <span class="slot"><b>Stranger</b></span><span class="slot"><b>Stranger</b></span>
+          </div>
+        </div></div>
+
+        <div class="scr scr-red" id="s-afk"><div class="wash"></div><div class="mid">
+          <div class="slots">
+            <span class="slot you"><b>You</b></span>
+            <span class="slot"><b>Stranger</b></span><span class="slot dead"><b>Stranger</b></span>
+            <span class="slot"><b>Stranger</b></span><span class="slot"><b>Stranger</b></span>
+          </div>
+          <div class="afkw">AFK</div>
+        </div></div>
+
+        <div class="scr scr-ember" id="s-seat"><div class="wash"></div><div class="mid">
+          <div class="slab">Your lobby</div>
+          <div class="slots">
+            <span class="slot you"><b>You</b></span>
+            <span class="slot master"><b>Master</b></span><span class="slot"><b>Stranger</b></span>
+            <span class="slot"><b>Stranger</b></span><span class="slot"><b>Stranger</b></span>
+          </div>
+        </div></div>
+
+        <div class="scr scr-dark" id="s-open"><div class="wash"></div><div class="mid">
+          <span class="emb g"><svg viewBox="0 0 100 110" aria-hidden="true"><path d="M50 4 L94 27 V67 L50 106 L6 67 V27 Z" fill="currentColor" opacity=".16"/><path d="M50 4 L94 27 V67 L50 106 L6 67 V27 Z" fill="none" stroke="currentColor" stroke-width="5" stroke-linejoin="round"/><path d="M29 56 L50 36 L71 56 M29 76 L50 56 L71 76" fill="none" stroke="currentColor" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/></svg></span><div class="rname g">Gold IV</div>
+        </div></div>
+
+        <div class="scr scr-red" id="s-defeat1"><div class="wash"></div><div class="mid">
+          <div class="verdict l">Defeat</div><div class="lp l">&minus;18 LP</div>
+        </div></div>
+
+        <div class="scr scr-dark" id="s-queue"><div class="wash"></div><div class="mid">
+          <div class="qlab">Finding match</div><div class="qtime">00:41</div>
+          <div class="qdots"><i></i><i></i><i></i><i></i><i></i></div>
+        </div></div>
+
+        <div class="scr scr-red" id="s-defeat2"><div class="wash"></div><div class="mid">
+          <div class="verdict l">Defeat</div><div class="lp l">&minus;20 LP</div>
+        </div></div>
+
+        <div class="scr scr-dark" id="s-stuck"><div class="wash"></div><div class="mid">
+          <span class="emb g"><svg viewBox="0 0 100 110" aria-hidden="true"><path d="M50 4 L94 27 V67 L50 106 L6 67 V27 Z" fill="currentColor" opacity=".16"/><path d="M50 4 L94 27 V67 L50 106 L6 67 V27 Z" fill="none" stroke="currentColor" stroke-width="5" stroke-linejoin="round"/><path d="M29 56 L50 36 L71 56 M29 76 L50 56 L71 76" fill="none" stroke="currentColor" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/></svg></span><div class="rname g">Gold IV</div>
+          <div class="lpbar"><i id="lp1"></i></div>
+          <div class="stamp">Same rank</div>
+        </div></div>
+
+        <div class="scr scr-ember" id="s-turn"><div class="wash"></div><div class="mid">
+          <span class="emb m"><svg viewBox="0 0 100 110" aria-hidden="true"><path d="M50 4 L94 27 V67 L50 106 L6 67 V27 Z" fill="currentColor" opacity=".16"/><path d="M50 4 L94 27 V67 L50 106 L6 67 V27 Z" fill="none" stroke="currentColor" stroke-width="5" stroke-linejoin="round"/><path d="M29 56 L50 36 L71 56 M29 76 L50 56 L71 76" fill="none" stroke="currentColor" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/></svg></span><div class="rname m">Master</div>
+        </div></div>
+
+        <div class="scr scr-green" id="s-win1"><div class="wash"></div><div class="mid">
+          <div class="verdict w">Victory</div><div class="lp w">+24 LP</div>
+        </div></div>
+        <div class="scr scr-green" id="s-win2"><div class="wash"></div><div class="mid">
+          <div class="verdict w">Victory</div><div class="lp w">+21 LP</div>
+        </div></div>
+        <div class="scr scr-green" id="s-win3"><div class="wash"></div><div class="mid">
+          <div class="verdict w">Victory</div><div class="lp w">+26 LP</div>
+        </div></div>
+
+        <div class="scr scr-dark" id="s-fill"><div class="wash"></div><div class="mid">
+          <span class="emb g"><svg viewBox="0 0 100 110" aria-hidden="true"><path d="M50 4 L94 27 V67 L50 106 L6 67 V27 Z" fill="currentColor" opacity=".16"/><path d="M50 4 L94 27 V67 L50 106 L6 67 V27 Z" fill="none" stroke="currentColor" stroke-width="5" stroke-linejoin="round"/><path d="M29 56 L50 36 L71 56 M29 76 L50 56 L71 76" fill="none" stroke="currentColor" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/></svg></span><div class="rname g">Gold IV</div>
+          <div class="lpbar"><i id="lp2"></i></div>
+        </div></div>
+        <div class="scr scr-dark" id="s-fill2"><div class="wash"></div><div class="mid">
+          <div class="big">100 LP</div>
+          <div class="lpbar"><i id="lp3"></i></div>
+        </div></div>
+
+        <div class="scr scr-ember" id="s-rankup"><div class="wash"></div><div class="mid">
+          <span class="emb p"><svg viewBox="0 0 100 110" aria-hidden="true"><path d="M50 4 L94 27 V67 L50 106 L6 67 V27 Z" fill="currentColor" opacity=".16"/><path d="M50 4 L94 27 V67 L50 106 L6 67 V27 Z" fill="none" stroke="currentColor" stroke-width="5" stroke-linejoin="round"/><path d="M29 56 L50 36 L71 56 M29 76 L50 56 L71 76" fill="none" stroke="currentColor" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/></svg></span><div class="rname p">Platinum IV</div>
+          <div class="stamp" style="border-color:#ff6a3d;color:#ffb046">Rank up</div>
+        </div></div>
+        <div class="fx-burst" id="burst" data-fx-burst="30" data-layout-ignore></div>
+
+        <div id="caps" class="abs">
+          <div class="cap" id="c0"><i>VALORANT</i></div>
+          <div class="cap" id="c1"><i>LEAGUE</i></div>
+          <div class="cap" id="c2"><i>MARVEL</i></div>
+          <div class="cap" id="c3">LISTED <i>BELOW</i></div>
+          <div class="cap" id="c4">FOUR HUNDRED <i>GAMES</i></div>
+          <div class="cap" id="c5">SAME <i>RANK</i></div>
+          <div class="cap" id="c6"><i>STARTED</i> ON</div>
+          <div class="cap" id="c7">THAT <i>CLIMB</i></div>
+          <div class="cap" id="c8"><i>SOMEBODY</i> WHO</div>
+          <div class="cap" id="c9">FOR A <i>LIVING</i></div>
+          <div class="cap" id="c10">MASTER <i>PLAYER</i></div>
+          <div class="cap" id="c11">YOUR <i>ACCOUNT</i></div>
+          <div class="cap" id="c12">RANK YOU <i>PICK</i></div>
+          <div class="cap" id="c13">YOU DON'T <i>PLAY</i></div>
+          <div class="cap" id="c14">SINGLE <i>GAME</i></div>
+          <div class="cap" id="c15"><i>PRICE</i></div>
+          <div class="cap" id="c16">DELIVERY <i>DATE</i></div>
+          <div class="cap" id="c17">BEFORE YOU <i>PAY</i></div>
+          <div class="cap" id="c18">OPEN THE <i>CLIENT</i></div>
+          <div class="cap" id="c19"><i>PICKED</i></div>
+          <div class="cap" id="c20">ESPORTS <i>BOOST</i></div>
+          <div class="cap" id="c21">CLICK THE <i>LINK</i></div>
+          <div class="cap" id="c22">DESIRED RANK <i>TODAY</i></div>
+        </div>"""
+
+SCORE = """        /* ⚠ FRAME 0 IS THE THUMBNAIL. Social players show it before anything
+           plays, so the first screen and the first caption are already up at 0 —
+           they settle, they do not arrive. */
+        tl.set("#s-logos", { opacity: 1 }, 0);
+        tl.fromTo("#s-logos .mid", { scale: 1.06 }, { scale: 1, duration: 0.9,
+          ease: "power2.out", immediateRender: true }, 0);
+        tl.fromTo("#c0", { opacity: 1, scale: 1.04 }, { opacity: 1, scale: 1,
+          duration: 0.6, ease: "power2.out", immediateRender: true }, 0);
+
+        /* ⚠ ONE SHOT A SECOND. Every line below is a CUT, not a transition:
+           the outgoing screen is gone in two frames and the next is already at
+           full opacity. A cross-fade at this cadence reads as mush. */
+        tl.set("#c0", { opacity: 1 }, 0);
+        tl.to("#c0", { opacity: 0, duration: 0.06, immediateRender: false }, 1.58);
+        tl.fromTo("#c1", { opacity: 0, y: 34, scale: 1.2 },
+          { opacity: 1, y: 0, scale: 1, duration: 0.16, ease: "power4.out",
+            immediateRender: false }, 1.62);
+        tl.to("#c1", { opacity: 0, duration: 0.06, immediateRender: false }, 2.22);
+        tl.fromTo("#c2", { opacity: 0, y: 34, scale: 1.2 },
+          { opacity: 1, y: 0, scale: 1, duration: 0.16, ease: "power4.out",
+            immediateRender: false }, 2.26);
+        tl.to("#c2", { opacity: 0, duration: 0.06, immediateRender: false }, 4.14);
+        tl.fromTo("#c3", { opacity: 0, y: 34, scale: 1.2 },
+          { opacity: 1, y: 0, scale: 1, duration: 0.16, ease: "power4.out",
+            immediateRender: false }, 4.18);
+        tl.to("#c3", { opacity: 0, duration: 0.06, immediateRender: false }, 5.34);
+        tl.set("#s-games", { opacity: 1 }, 5.36);
+        tl.set("#s-logos", { opacity: 0 }, 5.37);
+        tl.fromTo("#s-games .mid", { scale: 1.14, y: 14 },
+          { scale: 1, y: 0, duration: 0.90, ease: "power3.out",
+            immediateRender: false }, 5.38);
+        tl.fromTo("#c4", { opacity: 0, y: 34, scale: 1.2 },
+          { opacity: 1, y: 0, scale: 1, duration: 0.16, ease: "power4.out",
+            immediateRender: false }, 5.38);
+        tl.to("#c4", { opacity: 0, duration: 0.06, immediateRender: false }, 7.34);
+        tl.set("#s-defeat1", { opacity: 1 }, 7.36);
+        tl.set("#s-games", { opacity: 0 }, 7.37);
+        tl.fromTo("#s-defeat1 .mid", { scale: 1.14, y: 14 },
+          { scale: 1, y: 0, duration: 0.72, ease: "power3.out",
+            immediateRender: false }, 7.38);
+        tl.fromTo("#c5", { opacity: 0, y: 34, scale: 1.2 },
+          { opacity: 1, y: 0, scale: 1, duration: 0.16, ease: "power4.out",
+            immediateRender: false }, 7.38);
+        tl.to("#c5", { opacity: 0, duration: 0.06, immediateRender: false }, 8.06);
+        tl.set("#s-stuck", { opacity: 1 }, 8.08);
+        tl.set("#s-defeat1", { opacity: 0 }, 8.09);
+        tl.fromTo("#s-stuck .mid", { scale: 1.14, y: 14 },
+          { scale: 1, y: 0, duration: 0.90, ease: "power3.out",
+            immediateRender: false }, 8.10);
+        tl.fromTo("#c6", { opacity: 0, y: 34, scale: 1.2 },
+          { opacity: 1, y: 0, scale: 1, duration: 0.16, ease: "power4.out",
+            immediateRender: false }, 8.10);
+        tl.to("#c6", { opacity: 0, duration: 0.06, immediateRender: false }, 9.10);
+        tl.set("#s-queue", { opacity: 1 }, 9.12);
+        tl.set("#s-stuck", { opacity: 0 }, 9.13);
+        tl.fromTo("#s-queue .mid", { scale: 1.14, y: 14 },
+          { scale: 1, y: 0, duration: 0.90, ease: "power3.out",
+            immediateRender: false }, 9.14);
+        tl.fromTo("#c7", { opacity: 0, y: 34, scale: 1.2 },
+          { opacity: 1, y: 0, scale: 1, duration: 0.16, ease: "power4.out",
+            immediateRender: false }, 9.14);
+        tl.to("#c7", { opacity: 0, duration: 0.06, immediateRender: false }, 10.30);
+        tl.set("#s-turn", { opacity: 1 }, 10.32);
+        tl.set("#s-queue", { opacity: 0 }, 10.33);
+        tl.fromTo("#s-turn .mid", { scale: 1.14, y: 14 },
+          { scale: 1, y: 0, duration: 0.88, ease: "power3.out",
+            immediateRender: false }, 10.34);
+        tl.fromTo("#c8", { opacity: 0, y: 34, scale: 1.2 },
+          { opacity: 1, y: 0, scale: 1, duration: 0.16, ease: "power4.out",
+            immediateRender: false }, 10.34);
+        tl.to("#c8", { opacity: 0, duration: 0.06, immediateRender: false }, 11.18);
+        tl.fromTo("#c9", { opacity: 0, y: 34, scale: 1.2 },
+          { opacity: 1, y: 0, scale: 1, duration: 0.16, ease: "power4.out",
+            immediateRender: false }, 11.22);
+        tl.to("#c9", { opacity: 0, duration: 0.06, immediateRender: false }, 12.46);
+        tl.set("#s-win1", { opacity: 1 }, 12.48);
+        tl.set("#s-turn", { opacity: 0 }, 12.49);
+        tl.fromTo("#s-win1 .mid", { scale: 1.14, y: 14 },
+          { scale: 1, y: 0, duration: 0.90, ease: "power3.out",
+            immediateRender: false }, 12.50);
+        tl.fromTo("#c10", { opacity: 0, y: 34, scale: 1.2 },
+          { opacity: 1, y: 0, scale: 1, duration: 0.16, ease: "power4.out",
+            immediateRender: false }, 12.50);
+        tl.to("#c10", { opacity: 0, duration: 0.06, immediateRender: false }, 13.58);
+        tl.set("#s-win2", { opacity: 1 }, 13.60);
+        tl.set("#s-win1", { opacity: 0 }, 13.61);
+        tl.fromTo("#s-win2 .mid", { scale: 1.14, y: 14 },
+          { scale: 1, y: 0, duration: 0.72, ease: "power3.out",
+            immediateRender: false }, 13.62);
+        tl.fromTo("#c11", { opacity: 0, y: 34, scale: 1.2 },
+          { opacity: 1, y: 0, scale: 1, duration: 0.16, ease: "power4.out",
+            immediateRender: false }, 13.62);
+        tl.to("#c11", { opacity: 0, duration: 0.06, immediateRender: false }, 14.30);
+        tl.set("#s-path", { opacity: 1 }, 14.32);
+        tl.set("#s-win2", { opacity: 0 }, 14.33);
+        tl.fromTo("#s-path .mid", { scale: 1.14, y: 14 },
+          { scale: 1, y: 0, duration: 0.90, ease: "power3.out",
+            immediateRender: false }, 14.34);
+        tl.fromTo("#c12", { opacity: 0, y: 34, scale: 1.2 },
+          { opacity: 1, y: 0, scale: 1, duration: 0.16, ease: "power4.out",
+            immediateRender: false }, 14.34);
+        tl.to("#c12", { opacity: 0, duration: 0.06, immediateRender: false }, 15.50);
+        tl.set("#s-fill", { opacity: 1 }, 15.52);
+        tl.set("#s-path", { opacity: 0 }, 15.53);
+        tl.fromTo("#s-fill .mid", { scale: 1.14, y: 14 },
+          { scale: 1, y: 0, duration: 0.88, ease: "power3.out",
+            immediateRender: false }, 15.54);
+        tl.fromTo("#c13", { opacity: 0, y: 34, scale: 1.2 },
+          { opacity: 1, y: 0, scale: 1, duration: 0.16, ease: "power4.out",
+            immediateRender: false }, 15.54);
+        tl.to("#c13", { opacity: 0, duration: 0.06, immediateRender: false }, 16.38);
+        tl.set("#s-fill2", { opacity: 1 }, 16.40);
+        tl.set("#s-fill", { opacity: 0 }, 16.41);
+        tl.fromTo("#s-fill2 .mid", { scale: 1.14, y: 14 },
+          { scale: 1, y: 0, duration: 0.90, ease: "power3.out",
+            immediateRender: false }, 16.42);
+        tl.fromTo("#c14", { opacity: 0, y: 34, scale: 1.2 },
+          { opacity: 1, y: 0, scale: 1, duration: 0.16, ease: "power4.out",
+            immediateRender: false }, 16.42);
+        tl.to("#c14", { opacity: 0, duration: 0.06, immediateRender: false }, 17.66);
+        tl.set("#s-quote", { opacity: 1 }, 17.68);
+        tl.set("#s-fill2", { opacity: 0 }, 17.69);
+        tl.fromTo("#s-quote .mid", { scale: 1.14, y: 14 },
+          { scale: 1, y: 0, duration: 0.40, ease: "power3.out",
+            immediateRender: false }, 17.70);
+        tl.fromTo("#c15", { opacity: 0, y: 34, scale: 1.2 },
+          { opacity: 1, y: 0, scale: 1, duration: 0.16, ease: "power4.out",
+            immediateRender: false }, 17.70);
+        tl.to("#c15", { opacity: 0, duration: 0.06, immediateRender: false }, 18.06);
+        tl.fromTo("#c16", { opacity: 0, y: 34, scale: 1.2 },
+          { opacity: 1, y: 0, scale: 1, duration: 0.16, ease: "power4.out",
+            immediateRender: false }, 18.10);
+        tl.to("#c16", { opacity: 0, duration: 0.06, immediateRender: false }, 19.58);
+        tl.fromTo("#c17", { opacity: 0, y: 34, scale: 1.2 },
+          { opacity: 1, y: 0, scale: 1, duration: 0.16, ease: "power4.out",
+            immediateRender: false }, 19.62);
+        tl.to("#c17", { opacity: 0, duration: 0.06, immediateRender: false }, 20.86);
+        tl.set("#s-rankup", { opacity: 1 }, 20.88);
+        tl.set("#s-quote", { opacity: 0 }, 20.89);
+        tl.fromTo("#s-rankup .mid", { scale: 1.14, y: 14 },
+          { scale: 1, y: 0, duration: 0.90, ease: "power3.out",
+            immediateRender: false }, 20.90);
+        tl.fromTo("#c18", { opacity: 0, y: 34, scale: 1.2 },
+          { opacity: 1, y: 0, scale: 1, duration: 0.16, ease: "power4.out",
+            immediateRender: false }, 20.90);
+        tl.to("#c18", { opacity: 0, duration: 0.06, immediateRender: false }, 22.38);
+        tl.fromTo("#c19", { opacity: 0, y: 34, scale: 1.2 },
+          { opacity: 1, y: 0, scale: 1, duration: 0.16, ease: "power4.out",
+            immediateRender: false }, 22.42);
+        tl.to("#c19", { opacity: 0, duration: 0.06, immediateRender: false }, 23.02);
+        tl.fromTo("#c20", { opacity: 0, y: 34, scale: 1.2 },
+          { opacity: 1, y: 0, scale: 1, duration: 0.16, ease: "power4.out",
+            immediateRender: false }, 23.06);
+        tl.to("#c20", { opacity: 0, duration: 0.06, immediateRender: false }, 24.38);
+        tl.fromTo("#c21", { opacity: 0, y: 34, scale: 1.2 },
+          { opacity: 1, y: 0, scale: 1, duration: 0.16, ease: "power4.out",
+            immediateRender: false }, 24.42);
+        tl.to("#c21", { opacity: 0, duration: 0.06, immediateRender: false }, 26.02);
+        tl.fromTo("#c22", { opacity: 0, y: 34, scale: 1.2 },
+          { opacity: 1, y: 0, scale: 1, duration: 0.16, ease: "power4.out",
+            immediateRender: false }, 26.06);
+        tl.to("#c22", { opacity: 0, duration: 0.06, immediateRender: false }, 29.32);
+        F.fill("#lp1", 8.19, 0.84, { d: 0.3 });
+        F.fill("#lp1", 8.56, 0.16, { from: 0.84, d: 0.14, ease: "power3.in" });
+        F.fill("#lp2", 15.63, 0.72, { d: 0.5 });
+        F.fill("#lp3", 16.51, 1, { d: 0.45 });
+        F.shake("#stage", 7.42, 16, 0.26, 3);
+        F.shake("#stage", 12.54, 10, 0.26, 21);
+        F.shake("#stage", 13.66, 10, 0.26, 23);
+        F.flash("#flash", 10.38, { peak: 0.4, d: 0.2 });
+        F.shake("#stage", 10.38, 20, 0.32, 17);
+        F.speed("#speed", 10.38, { d: 0.5, peak: 0.8 });
+        F.bars("#bars", 10.30, { hold: 0.14 });
+        F.flash("#flash", 20.94, { peak: 0.62, d: 0.2 });
+        F.shake("#stage", 20.94, 22, 0.32, 17);
+        F.speed("#speed", 20.94, { d: 0.5, peak: 0.8 });
+        F.bars("#bars", 20.86, { hold: 0.14 });
+        F.burst("#burst", 20.98, { dist: 420, d: 0.9 });
+        F.slam("#g-lol", 0.86, { from: 2.2, d: 0.26 });
+        F.shake("#stage", 0.86, 8, 0.16, 51);
+        F.slam("#g-val", 1.66, { from: 2.2, d: 0.26 });
+        F.shake("#stage", 1.66, 8, 0.16, 52);
+        F.slam("#g-riv", 2.30, { from: 2.2, d: 0.26 });
+        F.shake("#stage", 2.30, 8, 0.16, 53);
+        F.slam("#g-cs2", 3.60, { from: 1.8, d: 0.22 });
+        F.slam("#g-dota", 3.70, { from: 1.8, d: 0.22 });
+        F.slam("#g-apex", 3.80, { from: 1.8, d: 0.22 });
+        F.slam("#g-ow2", 3.90, { from: 1.8, d: 0.22 });
+        F.slam("#g-rl", 4.00, { from: 1.8, d: 0.22 });
+        F.slam("#g-tft", 4.10, { from: 1.8, d: 0.22 });"""
+
+CLOSE_SCORE = """        tl.to(".scr", { opacity: 0, duration: 0.08, immediateRender: false }, 23.02);
+        tl.fromTo("#endLogo", { opacity: 0, scale: 0.86 },
+          { opacity: 1, scale: 1, duration: 0.3, ease: "back.out(2.2)", immediateRender: false }, 23.10);
+        F.rise("#endSub", 23.26, 0.3);
+        F.shake("#stage", 23.10, 12, 0.22, 41);
+        tl.fromTo("#cta", { opacity: 0, y: 40, scale: 0.9 },
+          { opacity: 1, y: 0, scale: 1, duration: 0.3, ease: "back.out(2.4)", immediateRender: false }, 24.46);
+        F.shine("#ctaShine", 24.76, { from: -160, to: 980, d: 0.7 });
+        tl.fromTo("#endNote", { opacity: 0 }, { opacity: 1, duration: 0.25,
+          immediateRender: false }, 24.66);
+        tl.to("#caps", { opacity: 0, duration: 0.12, immediateRender: false }, 24.64);"""
