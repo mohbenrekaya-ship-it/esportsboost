@@ -687,8 +687,6 @@
       "Wins": "Victoires",
       "Duo": "Duo",
       "Coaching": "Coaching",
-      "Every service is priced per division and shown before you sign in. Placements, net wins, coaching and duo on every title.":
-        "Chaque service est facturé à la division et affiché avant toute connexion. Placements, victoires nettes, coaching et duo sur chaque jeu.",
       "Delivered today": "Livré aujourd’hui",
       "Why this doesn't get you banned": "Pourquoi tu ne te fais pas bannir",
       /* 04 Dashboard — the section and the mock inside it. Every figure in the
@@ -839,8 +837,6 @@
       /* games index */
       "Pick your": "Choisissez votre",
       "battlefield.": "champ de bataille.",
-      "Prices are per division and shown before you sign in. Placements, net wins, coaching and duo on every title.":
-        "Les prix sont à la division et affichés avant toute connexion. Placements, victoires nettes, coaching et duo sur chaque jeu.",
       "How it runs": "Comment ça marche",
       "Three steps, then": "Trois étapes, puis",
       "it's out of your hands": "ce n’est plus ton problème",
@@ -2529,8 +2525,6 @@
       "Wins": "Siege",
       "Duo": "Duo",
       "Coaching": "Coaching",
-      "Every service is priced per division and shown before you sign in. Placements, net wins, coaching and duo on every title.":
-        "Jeder Service wird pro Division berechnet und vor dem Anmelden angezeigt. Platzierungen, Netto-Siege, Coaching und Duo bei jedem Titel.",
       "Delivered today": "Heute geliefert",
       "Why this doesn't get you banned": "Warum du dafür nicht gebannt wirst",
       /* 04 Dashboard — the section and the mock inside it. Every figure in the
@@ -2678,8 +2672,6 @@
       /* games index */
       "Pick your": "Wähle dein",
       "battlefield.": "Schlachtfeld.",
-      "Prices are per division and shown before you sign in. Placements, net wins, coaching and duo on every title.":
-        "Preise gelten pro Division und werden vor dem Anmelden angezeigt. Platzierungen, Netto-Siege, Coaching und Duo bei jedem Titel.",
       "How it runs": "So läuft es",
       "Three steps, then": "Drei Schritte, dann",
       "it's out of your hands": "ist es nicht mehr dein Problem",
