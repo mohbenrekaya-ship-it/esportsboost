@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en" class="no-js">
+<head>
+<meta charset="utf-8">
+<!-- ⚠ The ad tags and the analytics beacon are INJECTED by build.py when the
+     arena is emitted into dist/, from the very same `_gads_head()`,
+     `_meta_pixel_head()` and `_meta_domain_verify()` the rest of the site
+     uses. They are not pasted in here: a second copy of a pixel snippet is a
+     second thing to forget when an id changes, and an arena page on the main
+     domain carrying a stale pixel is worse than one carrying none. Standing
+     alone — this repo's own preview, the published artifact — the markers
+     stay comments and the page reports nowhere, which is correct. -->
+<!--ESB_TRACKING_HEAD-->
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<title>eSports Boost Arena — walk the arena, pick your game, rank up</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="description" content="An explorable 3D storefront for eSports Boost. Walk to a game booth, configure a boost at live prices, and check out at the cashier.">
+<!-- Where the real shop's checkout lives. EMPTY means this copy runs on its
+     own and keeps the arena's demo checkout; set it only where the real one
+     is actually reachable, because the demo takes no money and the real one
+     does. -->
+<meta name="esb-checkout" content="/checkout.html">
+<link rel="stylesheet" href="./assets/fonts/fonts.css">
+<link rel="stylesheet" href="./assets/arena.css">
+<!-- three.js is vendored (r186). The scene module imports it by this specifier
+     and so do the bloom addons, so there is one copy in the page. -->
+<script type="importmap">
+{ "imports": { "three": "./assets/vendor/three.module.js" } }
+</script>
+<script>document.documentElement.className = "";</script>
+</head>
+<body>
+<!--ESB_TRACKING_BODY-->
+
+<!-- the WebGL canvas goes here -->
+<div class="stage" data-stage></div>
+
+<!-- ── intro ─────────────────────────────────────────────────────────────
+     Over the slowly orbiting arena. Everything the player needs to know
+     before they take control, and the way back to the shop that works. -->
+<section class="intro" data-intro>
+  <!-- the brand sits in the corner during the intro, as it does in the
+       handoff: the HUD's own top bar does not mount until you are inside, and
+       a page that names itself in the copy column says it twice -->
+  <a class="brand intro-brand" href="/" aria-label="eSports Boost home">
+    <svg width="11" height="24" viewBox="0 0 11 24" aria-hidden="true"><path d="M1 0 L11 5 L6 24 Z" fill="currentColor"/></svg>
+    <span>ESPORTS <b>BOOST</b></span>
+    <span class="chip-beta">ARENA · BETA</span>
+  </a>
+  <div class="intro-in">
+    <h1 class="intro-h">Walk the arena.<br>Pick your game.<br><em>Rank up.</em></h1>
+    <p class="intro-b">Six game booths with live pricing, and a cashier booth on
+      the ring. Every order is refundable until a booster claims it.</p>
+    <div class="intro-cta">
+      <button class="btn btn-go" data-enter disabled>Loading arena…</button>
+    </div>
+    <!-- filled from the catalogue, never typed: the score, and the count that
+         is actually ON Trustpilot rather than the whole corpus -->
+    <p class="intro-trust" data-trust></p>
+    <p class="intro-err" data-intro-err hidden></p>
+  </div>
+</section>
+
+<!-- ── HUD ──────────────────────────────────────────────────────────────── -->
+<div class="hud" data-hud hidden>
+
+  <div class="topbar">
+    <div class="top-l">
+      <a class="brand" href="/" aria-label="eSports Boost home">
+        <svg width="11" height="24" viewBox="0 0 11 24" aria-hidden="true"><path d="M1 0 L11 5 L6 24 Z" fill="currentColor"/></svg>
+        <span>ESPORTS <b>BOOST</b></span>
+      </a>
+      <span class="chip-beta">ARENA · BETA</span>
+    </div>
+    <div class="top-r">
+      <span class="pill pill-live" data-online><i class="dot"></i><b></b></span>
+      <button class="pill pill-rev" data-open-reviews><span class="star" data-rating></span><span class="revword">Reviews</span></button>
+      <button class="pill pill-mute" data-mute>SOUND ON</button>
+      <button class="pill pill-box" data-open-box><i>?</i><span data-box-label></span></button>
+      <button class="pill pill-cart" data-open-cart>
+        <span data-cart-label>Cart · $0</span><i class="badge" data-cart-count>0</i>
+      </button>
+    </div>
+  </div>
+
+  <div class="mapwrap" data-mapwrap>
+    <canvas class="minimap" data-minimap width="300" height="300" aria-label="Arena map"></canvas>
+    <p class="maphint">ARROWS move · SHIFT run · SPACE jump<br>DRAG look · CLICK walk · ENTER use</p>
+  </div>
+
+  <div class="dock" data-dock>
+    <p class="dock-head" data-dock-head hidden></p>
+    <p class="dock-hint" data-dock-hint>
+      <b>Click your game below</b> or walk to its booth with the arrow keys
+      <kbd>←</kbd><kbd>↑</kbd><kbd>↓</kbd><kbd>→</kbd>
+    </p>
+    <div class="dock-row" data-dock-row></div>
+  </div>
+
+  <button class="prompt" data-prompt hidden><i data-prompt-key>↵</i><span data-prompt-text></span></button>
+
+  <div class="toast" data-toast hidden>
+    <span data-toast-text></span>
+    <button data-toast-cart>View cart</button>
+  </div>
+
+  <button class="jumpbtn" data-jump hidden aria-label="Jump">JUMP</button>
+</div>
+
+<!-- ── the side sheet: booth · cart · reviews ───────────────────────────── -->
+<aside class="sheet" data-sheet hidden aria-live="polite"></aside>
+
+<!-- ── modals: checkout · mystery box ──────────────────────────────────── -->
+<div class="scrim" data-scrim hidden></div>
+<div class="modal" data-modal hidden role="dialog" aria-modal="true"></div>
+
+<!-- ── no WebGL / reduced motion: the shop still works ─────────────────── -->
+<noscript><div class="fallback"><p>The arena needs JavaScript.
+  <a href="/games/">Use the classic shop</a>.</p></div></noscript>
+
+<!--ESB_TRACKING_JS-->
+<script type="module" src="./assets/arena.js"></script>
+</body>
+</html>

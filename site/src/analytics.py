@@ -56,6 +56,14 @@ ALLOWED_EVENTS = {
     # people actually opened, so without this there is no denominator for the
     # flow — "N leads" reads as a win with no idea what it cost in interruptions.
     "view_promotion",
+    # The 3D arena was actually ENTERED — the intro dismissed and the scene
+    # taken over. Its render receipt, the same role `account_shop` plays for
+    # the accounts page: a `page_view` on /arena with no `arena_enter` behind
+    # it is a bounce on the intro or a browser that could not run WebGL, and
+    # the A/B against the classic shop cannot be read without telling those
+    # from a visitor who looked around. ⚠ Restart the server after adding a
+    # name here: this set is read by the running process.
+    "arena_enter",
     "add_to_cart", "begin_checkout", "add_payment_info", "purchase",
     "generate_lead", "checkout_error", "js_error", "scroll", "engage",
     # Emitted once per page as the visitor leaves — pagehide, or the tab going

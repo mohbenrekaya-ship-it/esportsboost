@@ -1,0 +1,1667 @@
+/* ─────────────────────────────────────────────────────────────────────────
+   eSports Boost — Arena shop (prototype)
+
+   The UI layer of `design_handoff_arena_shop`. The handoff ships its own
+   prototype runtime (`support.js`, the `.dc.html`) which this repo does not
+   port — the v2 handoff note says so outright — so the HUD, the sheets, the
+   cart and the checkout are rebuilt here in plain JS, the way the rest of
+   this build is written: one state object, one render pass, and every figure
+   derived from one source.
+
+   ⚠ WHAT IS REAL AND WHAT IS NOT
+   Real: the catalogue, every ladder and rung, every price, every ETA, the
+   add-ons and what they cost, the roster counts, the reviews and the
+   delivered feed. All of it comes out of `assets/arena.json`, which
+   `gen_data.py` writes by asking `pricing.quote()` — so this shop cannot
+   quote a figure the real checkout would refuse. The handoff's own pricing
+   formula ("Duo ×1.4, Priority ×1.2, Stream ×1.1") is NOT used; it is
+   flagged placeholder there and it disagrees with the engine.
+   Not real: the cart and the checkout are a demo and take no payment, and
+   the mystery box's code is minted in this browser. See README.md.
+   ───────────────────────────────────────────────────────────────────────── */
+import { createShop } from "./scene.js";
+import { createAudio } from "./audio.js";
+import { createAgent, EXPERTS } from "./agent.js";
+
+const $ = (s, r) => (r || document).querySelector(s);
+const el = (tag, cls, html) => {
+  const n = document.createElement(tag);
+  if (cls) n.className = cls;
+  if (html != null) n.innerHTML = html;
+  return n;
+};
+const esc = (s) => String(s == null ? "" : s)
+  .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+  .replace(/"/g, "&quot;");
+
+/* Every price on the page goes through one formatter. The CRO audit's rule —
+   never a bare "$9.6" — and the reason the real shop has `usd()`. */
+const FMT = new Intl.NumberFormat("en-US", {
+  style: "currency", currency: "USD", maximumFractionDigits: 0,
+});
+const money = (n) => FMT.format(Math.max(0, Math.round(n || 0)));
+
+/* ── state ───────────────────────────────────────────────────────────────
+   The order being configured at a booth, plus the shop around it. `cart` is
+   the only thing that outlives a booth visit. */
+const S = {
+  data: null, scene: null, audio: null,
+  started: false, loading: true, error: "",
+  near: null, heading: null,
+  sheet: null,              // "booth" | "cart" | "reviews" | "chat"
+  agent: "checkout",        // which agent the chat panel is talking to
+  chats: {},                // per agent: [{role, text, receipts}]
+  chatBusy: false,
+  cashTab: "chat",          // Nova's panel: "chat" | "cart"
+  boothBack: null,          // the config to restore behind "back to configurator"
+  modal: null,              // "checkout" | "mystery"
+  gi: 0,                    // which booth the sheet is configuring
+  svc: "division",
+  from: 0, to: 0, n: 3, unranked: false,
+  mode: "Solo", region: "",
+  addons: new Set(),
+  coach: 0, pack: 1,
+  cart: [], promo: "", promoPct: 0, promoCode: "", promoMsg: "", promoOk: false,
+  revTab: "reviews",
+  checkout: 0, email: "", discord: "", emailErr: "", pay: "card", orderId: "",
+  muted: false,
+  mystery: null,            // {pct, code} once the box is opened
+  rolling: false, rollN: 0,
+  toastT: 0,
+};
+
+/* ⚠ The deck. The handoff draws 10–20% off, which on this shop is WORTHLESS:
+   there is a standing 15% sale (`D.promo`), discounts never stack, and the
+   engine takes the better of the two — so a 10% or 14% card would change no
+   price at all and the box would be a dead control. The rungs are set above
+   the sale instead, against the live site's own mystery card (30%) and its
+   follow-up (35%).
+
+   ⚠ And the draw is GENUINE, which is the only thing that makes naming a
+   range honest. The live site's deck is flat 30% and its copy therefore may
+   not mention odds, a range or luck — `test_copy_claims_no_odds` enforces
+   exactly that. Do not copy this card's wording back onto that one. Nothing
+   here states a probability either way. */
+const DECK = [20, 25, 30, 35];
+const MYSTERY_LOW = Math.min(...DECK), MYSTERY_HIGH = Math.max(...DECK);
+const BOX_KEY = "esb-arena-box";
+
+const MODE_ADDON = { "Solo": "soloq", "Duo queue": "schedule" };
+const SVC_NAME = {
+  division: "Climb", wins: "Net wins",
+  placements: "Placements", coaching: "Coaching",
+};
+
+const isMobile = () => window.innerWidth <= 1000;
+// One sentence, two devices: there is no Enter key on a phone.
+const EMPTY_HINT = () => isMobile()
+  ? "Walk up to any game booth and tap it to configure a boost."
+  : "Walk up to any game booth and press Enter to configure a boost.";
+const G = () => S.data.games[S.gi];
+const addonById = (id) => S.data.addons.find((a) => a.id === id);
+
+/* ── the quote ───────────────────────────────────────────────────────────
+   Reads a precomputed cell and adds the options. Nothing here derives a
+   price: `[base, discount, days, etaIdx, aPriority, aModeAddon]` all came out
+   of `pricing.quote()`, and gen_data.py re-checks 840 orders against the
+   engine on every run, including the two properties this function depends on
+   (the sale is taken off the boost alone, and add-on money is additive). */
+function cellFor(st) {
+  const g = S.data.games[st.gi], m = st.mode;
+  if (st.svc === "coaching") return null;
+  if (st.svc === "division") {
+    const row = g.grid[m][st.from];
+    return row ? row[st.to] : null;
+  }
+  if (st.svc === "wins") {
+    const u = g.units.wins && g.units.wins[m];
+    return u ? u[st.from][st.n - 1] : null;
+  }
+  if (st.svc === "placements") {
+    if (st.unranked) return g.unranked ? g.unranked[m][st.n - 1] : null;
+    const u = g.units.placements && g.units.placements[m];
+    return u ? u[st.from][st.n - 1] : null;
+  }
+  return null;
+}
+
+function quote(st) {
+  st = st || S;
+  const g = S.data.games[st.gi];
+  if (st.svc === "coaching") {
+    const c = S.data.coach.grid[st.coach][st.pack];
+    /* Coaching is a booking, not a climb: the engine's own branch returns
+       before the sitewide sale and before the add-ons, so neither the promo
+       nor the mystery code may touch it. Only the pack discount. */
+    return {
+      ok: true, total: c[0], subtotal: c[1], discount: c[2],
+      addons: 0, lines: [], eta: S.data.coach.etas[c[4]],
+      promoPct: 0,
+      title: S.data.coach.packs[st.pack].hours + "h with "
+             + S.data.coach.coaches[st.coach].name,
+    };
+  }
+  const c = cellFor(st);
+  if (!c) return { ok: false, total: 0, eta: "—", title: "—" };
+
+  let add = 0;
+  const lines = [];
+  const take = (id, cost) => {
+    if (!st.addons.has(id)) return;
+    add += cost;
+    lines.push({ id, name: addonById(id).name, cost });
+  };
+  take("priority", c[4]);
+  take(MODE_ADDON[st.mode], c[5]);
+  // the free-but-optional screen share: carried on the order and charged
+  // nothing, exactly as `_addon_total()` skips a zero pct on both sides
+  if (st.addons.has("stream")) lines.push({ id: "stream", name: addonById("stream").name, cost: 0 });
+
+  const base = c[0];
+  /* Never stack, best wins — `pricing.resolve_promo()`'s rule. The cell's own
+     discount IS the sitewide sale; a bigger offer replaces it rather than
+     adding to it. */
+  const salePct = S.data.promo.pct || 0;
+  const pct = Math.max(salePct, st.promoPct || 0);
+  const discount = pct > salePct ? Math.round(base * pct) : c[1];
+  const subtotal = base + add;
+  return {
+    ok: true, base, addons: add, lines, subtotal,
+    discount, total: subtotal - discount,
+    eta: g.etas[c[3]], days: c[2],
+    promoPct: pct,
+    promoCode: pct > salePct ? st.promoCode : S.data.promo.code,
+    title: orderTitle(st),
+  };
+}
+
+function orderTitle(st) {
+  const g = S.data.games[st.gi];
+  if (st.svc === "division") return g.ladder[st.from] + " → " + g.ladder[st.to];
+  if (st.svc === "wins") return st.n + (st.n === 1 ? " net win" : " net wins");
+  if (st.svc === "placements") {
+    return st.n + (st.n === 1 ? " placement game" : " placement games")
+      + (st.unranked ? " · unranked" : "");
+  }
+  return S.data.coach.packs[st.pack].hours + "h coaching";
+}
+
+/* the tier a rung belongs to, and the rung's own division label */
+function tierOf(g, idx) {
+  for (const t of g.tiers) if (t.rungs.indexOf(idx) >= 0) return t;
+  return g.tiers[0];
+}
+
+/* ── services a booth offers ─────────────────────────────────────────────
+   Read off the game, never assumed: `offers_wins()` / `offers_placements()` /
+   `offers_coaching()` decided this server-side, so a booth never prices a
+   product its ladder has not got. */
+function services(g) {
+  const out = ["division"];
+  if (g.offers.wins) out.push("wins");
+  if (g.offers.placements) out.push("placements");
+  if (g.offers.coaching) out.push("coaching");
+  return out;
+}
+
+/* ── boot ────────────────────────────────────────────────────────────────── */
+const stage = $("[data-stage]");
+const intro = $("[data-intro]");
+const hud = $("[data-hud]");
+const sheetEl = $("[data-sheet]");
+const modalEl = $("[data-modal]");
+const scrim = $("[data-scrim]");
+
+async function boot() {
+  try {
+    const r = await fetch("./assets/arena.json", { cache: "no-cache" });
+    if (!r.ok) throw new Error("arena.json " + r.status);
+    S.data = await r.json();
+  } catch (e) {
+    return fail("the shop data did not load (" + e.message + ")");
+  }
+  const D = S.data;
+  document.documentElement.style.setProperty("--acc", D.accent);
+  document.documentElement.style.setProperty("--acc-lit", D.accentLit);
+  /* The trust mark. Both figures are read: `rating` is the score, and
+     `tpReviews` is the part of the corpus that is on Trustpilot — the only
+     count that may stand beside their name, per the same rule the reviews
+     sheet follows. ⚠ The five green tiles are a PLACEHOLDER for the licensed
+     Trustpilot asset, the same standing as the game marks and the payment
+     marks: swap before launch. */
+  const star = '<svg viewBox="0 0 20 20" aria-hidden="true"><path fill="#fff" '
+    + 'd="M10 2.6 12.1 7.6 17.5 8 13.4 11.5 14.7 16.8 10 13.9 5.3 16.8 6.6 11.5 2.5 8 7.9 7.6Z"/></svg>';
+  /* Both forms ride in the DOM and CSS picks one. On a phone the handoff
+     drops the review COUNT and keeps the name — which is also the safer half:
+     the count that may stand beside Trustpilot's name is the 229 actually on
+     Trustpilot, never the 3,140-review corpus, and a line with no count
+     cannot get that wrong at all. */
+  $("[data-trust]").innerHTML = '<span class="tp-stars" aria-hidden="true">'
+    + star.repeat(5) + "</span><b>" + esc(D.stats.rating.split("/")[0].trim())
+    + '</b><i class="tp-name">Trustpilot</i><s>' + esc(D.stats.tpReviews)
+    + " reviews on Trustpilot</s>";
+  S.region = G().regions[0];
+  S.to = Math.min(G().ladder.length - 1, 12);
+  drawDockHint();
+  paintTop();
+
+  try {
+    S.scene = await createShop({
+      container: stage,
+      minimap: $("[data-minimap]"),
+      accent: D.accent,
+      bloom: !matchMedia("(prefers-reduced-motion: reduce)").matches,
+      games: D.games.map((g, i) => ({
+        id: g.slug, name: g.name, color: g.color,
+        from: g.floor, letter: g.name[0], abbr: g.short, short: g.short,
+        // the expert who stands at this booth, for the name tag over its head
+        expert: EXPERTS[g.slug] || g.short,
+      })),
+      nova: { name: "Nova", role: "Cashier" },
+      // ⚠ Every one of these is READ. The handoff types "4.9", "12,400+",
+      // "41 ORDERS CLOSED IN 24H" and a "97% SATISFIED" that no figure here
+      // backs at all; these come off D.STATS through gen_data.py.
+      brand: { score: D.stats.rating.split("/")[0].trim(), clients: D.stats.clients },
+      copy: {
+        reviewsHead: "PLAYER REVIEWS",
+        deliveredHead: "DELIVERED TODAY",
+        trustLine: "★ " + D.stats.rating + " · " + D.stats.reviews + " REVIEWS",
+        closedLine: D.stats.closed24 + " ORDERS CLOSED IN 24H",
+        mysteryTag: "MYSTERY BOX · " + MYSTERY_LOW + "–" + MYSTERY_HIGH + "% OFF",
+        wallTitle: "PLAYER REVIEWS",
+        wallMeta: D.stats.reviews + " REVIEWS · " + D.stats.clients + " CLIENTS",
+        cashierHead: "CASHIER · SECURE CHECKOUT",
+        claimLine: "A booster usually claims your order in about "
+                   + D.stats.claim.replace(" min", " minutes") + ".",
+        emptyCart: "YOUR CART IS EMPTY",
+        emptyHint: EMPTY_HINT(),
+      },
+      jumbo: jumboReviews(),
+      feed: D.feed.map((f) => ({
+        g: gameBySlug(f.slug).short, c: gameBySlug(f.slug).color,
+        a: f.frm.join(" "), b: f.to.join(" "),
+        who: f.booster, reg: f.region, ago: f.mins + " min ago",
+      })),
+      onNear: onNear, onInteract: onInteract,
+      onStep: () => S.audio && S.audio.step(),
+      onJump: () => S.audio && S.audio.jump(),
+    });
+  } catch (e) {
+    return fail(e && e.message ? e.message : String(e));
+  }
+  S.scene.setInputEnabled(false);
+  S.loading = false;
+  const go = $("[data-enter]");
+  go.disabled = false;
+  go.textContent = "Enter the arena";
+  paintDock();
+  restoreBox();
+  introView();
+  publishForAnalytics();
+
+  /* The agents. Everything they are allowed to SAY is built from this same
+     `D` — see the ⚠ at the top of agent.js for why that is not optional. */
+  S.ai = createAgent({
+    data: D,
+    money: money,
+    quote: quote,
+    orderTitle: (st) => orderTitle(st),
+    blankState: () => ({ gi: 0, svc: "division", from: 0, to: 0, n: 3, unranked: false,
+      mode: "Solo", region: "", addons: new Set(), coach: 0, pack: 1,
+      promoPct: S.promoPct }),
+    currentRegion: (g) => (g.regions.indexOf(S.region) >= 0 ? S.region : ""),
+    mysteryLow: MYSTERY_LOW, mysteryHigh: MYSTERY_HIGH,
+    mysteryCode: () => (S.mystery ? S.mystery.code : ""),
+    cart: () => {
+      const t = cartTotals();
+      return { items: S.cart, sub: t.sub, disc: t.disc, total: t.total };
+    },
+    addItem: (st, q) => {
+      S.cart.push(cartRow(st, q));
+      S.audio && S.audio.coin();
+      S.scene.burst(S.data.games[st.gi].color);
+      paintTop(); pushCashier();
+    },
+    removeItem: (i) => { S.cart.splice(i, 1); paintTop(); pushCashier(); },
+    applyCode: (code) => {
+      const want = String(code || "").trim().toUpperCase();
+      if (!S.mystery) return { ok: false, msg: "The player has no code yet. The mystery box in "
+        + "the arena gives one." };
+      if (want && want !== S.mystery.code) return { ok: false, msg: "That code is not valid." };
+      S.promoPct = S.mystery.pct / 100;
+      S.promoCode = S.mystery.code; S.promo = S.mystery.code; S.promoOk = true;
+      S.promoMsg = S.mystery.pct + "% off applied to every boost in the cart.";
+      paintTop(); pushCashier();
+      return { ok: true, code: S.mystery.code, pct: S.mystery.pct };
+    },
+    /* ⚠ The agent does not OPEN checkout itself. It asks, and the panel opens
+       1.4s after the reply has rendered — so the player reads what was done
+       before a payment screen takes the view. A tool that yanked the UI out
+       from under the sentence explaining it is how an agent loses trust. */
+    openCheckout: () => {
+      clearTimeout(S.coT);
+      S.coT = setTimeout(() => { if (S.cart.length) openCheckout(); }, 1400);
+    },
+  });
+
+  /* ⚠ Find out whether the agents can actually reach anyone, and say nothing
+     if they cannot. On this prototype's own host they can; on
+     esportsboost.com there is no `window.claude` at all, so without this the
+     live site would show six characters waving and offering to chat, and
+     every one of them would answer "I can't get online from here". An
+     invitation that cannot be honoured is worse than no invitation. Rendered
+     optimistically and withdrawn on the answer, because `use()` is allowed to
+     take a while and a dead panel for a second beats no panel for everyone. */
+  S.ai.ready().then((ok) => {
+    S.aiLive = !!ok;
+    S.scene.setAgentsLive(S.aiLive);
+    if (!S.aiLive && S.sheet === "chat") openSheet("cart");
+    else if (S.sheet === "booth") renderSheet();
+  });
+}
+
+function gameBySlug(slug) {
+  return S.data.games.find((g) => g.slug === slug) || S.data.games[0];
+}
+
+/* The jumbotron and the reviews wall read one review per ladder, so the
+   board is this catalogue's own proof and not one game's. */
+function jumboReviews() {
+  const out = [];
+  S.data.games.forEach((g) => {
+    const r = g.reviews[0];
+    if (!r) return;
+    out.push({ q: r.text, g: g.name, c: g.color, climb: r.rank,
+               reg: String(r.where).split("·").pop().trim(),
+               d: r.days <= 1 ? "yesterday" : r.days + " days ago" });
+  });
+  return out;
+}
+
+function fail(msg) {
+  S.error = msg;
+  S.loading = false;
+  const e = $("[data-intro-err]");
+  e.textContent = "The 3D arena couldn't load: " + msg;
+  e.hidden = false;
+  const go = $("[data-enter]");
+  go.textContent = "Use the classic shop";
+  go.disabled = false;
+  go.onclick = () => (location.href = S.data ? S.data.classic : "/games/");
+}
+
+/* The dock's own hint. The handoff writes a different sentence per device
+   because the instruction is different — there are no arrow keys on a phone. */
+function drawDockHint() {
+  const n = document.querySelector("[data-dock-hint]");
+  if (!n) return;
+  n.innerHTML = isMobile()
+    ? "<b>Tap your game below</b> and you'll walk there"
+    : "<b>Click your game below</b> or walk to its booth with the arrow keys"
+      + "<kbd>←</kbd><kbd>↑</kbd><kbd>↓</kbd><kbd>→</kbd>";
+}
+
+/* ── entering ────────────────────────────────────────────────────────────── */
+addEventListener("resize", () => { if (!S.started) introView(); });
+
+/* On a phone the start screen is the arena in the top half and the words in
+   the bottom half, so the camera is pushed down behind the copy while the
+   intro is up. `setViewShift` is the same control the open sheet uses. */
+function introView() {
+  if (!S.scene || S.started) return;
+  S.scene.setViewShift(0, isMobile() ? -innerHeight * 0.2 : 0);
+}
+
+$("[data-enter]").addEventListener("click", () => {
+  if (S.loading || S.error) return;
+  S.started = true;
+  /* The render receipt: the intro was dismissed and the arena taken over.
+     Without it a page_view on /arena cannot be told from a bounce on the
+     intro or a browser that never got WebGL running. */
+  track("arena_enter");
+  S.scene.setViewShift(0, 0);
+  intro.hidden = true;
+  hud.hidden = false;
+  $("[data-jump]").hidden = true;
+  S.scene.start();
+  S.scene.setInputEnabled(true);
+  // audio starts here and nowhere earlier — browsers only allow it on a gesture
+  try {
+    /* The callback is how a BLOCKED context becomes visible. A cross-origin
+       frame without `allow="autoplay"`, and an iPhone whose ringer switch is
+       off, both leave the context suspended — and the pill used to go on
+       claiming SOUND ON over an arena that makes no noise at all. */
+    S.audio = createAudio(() => paintTop());
+    S.audio.start();
+    if (S.muted) S.audio.setMuted(true);
+    /* Say so if it did not take. A browser that refuses is a browser that
+       refuses — but an arena that is silently mute and claims otherwise is a
+       bug report nobody can act on. */
+    setTimeout(() => {
+      if (S.audio && !S.audio.active()) {
+        toast("Sound is blocked here — tap the sound button to turn it on.", 7, false);
+        paintTop();
+      }
+    }, 900);
+  } catch (e) { /* no Web Audio: the arena is still playable */ }
+  paintAll();
+});
+
+/* ── proximity + interaction ─────────────────────────────────────────────── */
+function onNear(id) {
+  S.near = id;
+  if (id) S.heading = null;
+  paintPrompt();
+  paintDock();
+}
+
+function onInteract(id) {
+  if (!id) return;
+  if (/^chat:/.test(id)) return openChat(id, false);
+  // the cashier IS Nova: arriving at the counter opens her, with the cart
+  // one tab away. The top-bar Cart pill still goes straight to the cart.
+  if (id === "checkout") return S.aiLive === false ? openSheet("cart") : openChat("checkout", false);
+  if (id === "reviews") return openSheet("reviews");
+  if (/^mystery/.test(id)) return openMystery();
+  const i = S.data.games.findIndex((g) => g.slug === id);
+  if (i >= 0) { sayPick(id); openBooth(i); }
+}
+
+/* ── the sheet ───────────────────────────────────────────────────────────── */
+function openBooth(i) {
+  const was = S.gi;
+  S.gi = i;
+  if (was !== i || S.sheet !== "booth") resetOrder();
+  openSheet("booth");
+  const q0 = quote();
+  if (q0.ok) track("view_item", itemParams(S, q0));
+  S.scene.setFocus(G().slug);
+}
+
+/* The avatar says what it came for, at the moment the game is picked. `say`
+   is the game's SPOKEN name, which is neither `short` (a code — "LoL") nor
+   `name` (too long for a bubble on half the catalogue); gen_data.py writes it
+   per slug. */
+let saidSlug = "", saidAt = 0;
+function sayPick(slug) {
+  const g = S.data.games.find((x) => x.slug === slug);
+  if (!g) return;
+  /* Both the pick and the arrival go through here — clicking a dock pill
+     says the line, then the walk ends and the booth opens, which would say it
+     again four seconds later. One line per game per trip. */
+  const now = Date.now();
+  if (slug === saidSlug && now - saidAt < 8000) return;
+  saidSlug = slug; saidAt = now;
+  /* The FULL name, not `say`'s short form: the bubble wraps to two lines now,
+     and a caption that abbreviates what the voice is saying is the one thing
+     a caption may not do. */
+  const line = "Let's boost my " + g.name + " rank";
+  S.scene.say(line);
+  S.audio && S.audio.speak(line);
+}
+
+function resetOrder() {
+  const g = G();
+  const svcs = services(g);
+  if (svcs.indexOf(S.svc) < 0) S.svc = "division";
+  S.from = 0;
+  S.to = Math.min(g.ladder.length - 1, 12);
+  S.unranked = false;
+  if (!g.offers.duo) S.mode = "Solo";
+  if (g.regions.indexOf(S.region) < 0) S.region = g.regions[0];
+  // ⚠ The screen share is free-but-OPTIONAL and ships unticked — the live
+  // site's documented default, which `test_free_optional_addons()` locks.
+  // Pre-ticking it here would sell an option the order does not carry.
+  S.addons = new Set();
+}
+
+function openSheet(which) {
+  S.sheet = which;
+  S.modal = null;
+  sheetEl.hidden = false;
+  S.scene.setInputEnabled(false);
+  S.audio && S.audio.open();
+  renderSheet();
+  shiftView();
+  paintPrompt();
+  paintDock();
+}
+
+function closeSheet() {
+  S.sheet = null;
+  sheetEl.hidden = true;
+  if (!S.modal) S.scene.setInputEnabled(true);
+  S.scene.setFocus(null);
+  S.scene.setViewShift(0, 0);
+  S.audio && S.audio.close();
+  paintAll();
+}
+
+/* The camera frames the booth screen in whatever room the sheet leaves. The
+   shift is MEASURED off the sheet, not written down: it is a vw-capped
+   `min()` on desktop and a vh-capped one on the phone, so a constant would be
+   wrong at most widths. Same reasoning as the real shop's `--mb-h`. */
+function shiftView() {
+  if (!S.scene) return;
+  if (!S.sheet) return S.scene.setViewShift(0, 0);
+  const r = sheetEl.getBoundingClientRect();
+  if (isMobile()) S.scene.setViewShift(0, r.height / 2);
+  else S.scene.setViewShift(r.width / 2 + 16, 0);
+}
+addEventListener("resize", () => {
+  shiftView();
+  drawDockHint();
+  $("[data-jump]").hidden = true;
+});
+
+/* ── render: the sheet ───────────────────────────────────────────────────── */
+function renderSheet() {
+  if (!S.sheet) return;
+  if (S.sheet === "booth") return renderBooth();
+  if (S.sheet === "cart") return renderCart();
+  if (S.sheet === "reviews") return renderReviews();
+  if (S.sheet === "chat") return renderChat();
+}
+
+function sheetShell(color, tile, title, sub, body, foot) {
+  sheetEl.style.setProperty("--gc", color);
+  // which sheet this is, so the phone layout can differ per kind
+  sheetEl.dataset.kind = S.sheet || "";
+  sheetEl.innerHTML =
+    '<i class="sheet-bar"></i>'
+    + '<div class="sheet-head">'
+    + (tile ? '<span class="sheet-tile">' + esc(tile) + "</span>" : "")
+    + '<div class="sheet-tt"><h2 class="sheet-h">' + esc(title) + "</h2>"
+    + '<p class="sheet-sub">' + esc(sub) + "</p></div>"
+    + '<button class="sheet-x" data-close aria-label="Close">✕</button></div>'
+    + '<div class="sheet-body">' + body + "</div>"
+    + (foot ? '<div class="sheet-foot">' + foot + "</div>" : "");
+  $("[data-close]", sheetEl).addEventListener("click", closeSheet);
+}
+
+function renderBooth() {
+  const g = G(), q = quote();
+  const svcs = services(g);
+  const ex = S.ai.infoFor("chat:" + g.slug);
+  const askable = S.aiLive !== false;
+  /* The expert sits at the TOP of the panel, above the first control: the
+     player who needs help needs it before they start guessing at ranks, not
+     after they have filled the form in. It snapshots the configuration so
+     "back to configurator" returns the exact order, not a fresh default. */
+  let b = askable
+    ? '<button class="ch-ask" data-ask style="--gc:' + esc(g.color) + '">'
+      + '<i class="ch-ask-av">' + esc(ex.initial) + "</i>"
+      + '<span><b>Not sure what to pick? Ask ' + esc(ex.name) + "</b>"
+      + "<s>" + esc(g.short) + " expert · online now</s></span>"
+      + '<em>Chat →</em></button>'
+    : "";
+
+  // service
+  b += '<div><p class="lab">Service</p><div class="chips">'
+    + svcs.map((s) => '<button class="chip" data-svc="' + s + '" aria-pressed="'
+        + (S.svc === s) + '">' + esc(SVC_NAME[s]) + "</button>").join("")
+    + "</div></div>";
+
+  if (S.svc === "division") {
+    /* The two ends and the climb they add up to are one decision, so they
+       are one framed block rather than three stacked label+control groups on
+       a flat ground. Same controls, same hooks — it is the grouping that
+       changed. */
+    b += '<div class="climb">'
+      + '<div class="two"><div><p class="lab">You are here</p>' + rankPicker("from")
+      + '</div><div><p class="lab">You want to be</p>' + rankPicker("to") + "</div></div>"
+      + '<div class="climbsum"><b>' + esc(g.ladder[S.from])
+      + '<i class="climb-arr">→</i>' + esc(g.ladder[S.to])
+      + '</b><s>' + (S.to - S.from) + " " + (S.to - S.from === 1 ? "division" : "divisions")
+      + "</s></div>" + ladderBar()
+      + '<p class="climb-note">Your climb is also shown live on the booth screen '
+      + "behind this panel.</p></div>";
+  } else if (S.svc === "coaching") {
+    b += '<div><p class="lab">Coach</p><div class="chips">'
+      + S.data.coach.coaches.map((c, i) => '<button class="chip" data-coach="' + i
+          + '" aria-pressed="' + (S.coach === i) + '">' + esc(c.name) + "</button>").join("")
+      + "</div><p class=\"unitnote\">"
+      + esc(S.data.coach.coaches[S.coach].rank + " · " + S.data.coach.coaches[S.coach].role
+            + " · " + money(S.data.coach.coaches[S.coach].rate) + "/hour")
+      + "</p></div>";
+    b += '<div><p class="lab">How long</p><div class="chips">'
+      + S.data.coach.packs.map((p, i) => '<button class="chip" data-pack="' + i
+          + '" aria-pressed="' + (S.pack === i) + '">' + p.hours
+          + (p.hours === 1 ? " hour" : " hours")
+          + (p.disc ? " · −" + Math.round(p.disc * 100) + "%" : "") + "</button>").join("")
+      + "</div></div>";
+  } else {
+    if (S.svc === "placements") {
+      b += '<div><p class="lab">Where you are</p><div class="seg">'
+        + '<button data-ranked="0" aria-pressed="' + (!S.unranked) + '">I have a rank</button>'
+        + '<button data-ranked="1" aria-pressed="' + (S.unranked) + '">Unranked</button>'
+        + "</div></div>";
+    }
+    if (!(S.svc === "placements" && S.unranked)) {
+      b += '<div><p class="lab">Current rank</p>' + rankPicker("from") + "</div>";
+    }
+    const unit = quote({ ...S, n: 1 });
+    b += '<div><p class="lab">How many</p><div class="units">'
+      + Array.from({ length: S.data.unitMax }, (_, k) =>
+        '<button class="unit" data-n="' + (k + 1) + '" aria-pressed="'
+        + (S.n === k + 1) + '">' + (k + 1) + "</button>").join("")
+      + '</div><p class="unitnote"><b>' + esc(money(unit.total)) + "</b> per "
+      + (S.svc === "wins" ? "win" : "game") + " at this rank</p></div>";
+  }
+
+  // queue + region
+  if (S.svc !== "coaching") {
+    // the two choices that move the number, side by side (the handoff's row)
+    const regionBlock = '<div><p class="lab">Region</p>'
+      + '<div class="field"><select data-region aria-label="Region">'
+      + g.regions.map((r) => '<option' + (r === S.region ? " selected" : "") + ">"
+          + esc(r) + "</option>").join("")
+      + "</select></div></div>";
+    if (g.offers.duo) {
+      b += '<div class="two"><div><p class="lab">How it\'s played</p><div class="seg">'
+        + '<button data-mode="Solo" aria-pressed="' + (S.mode === "Solo")
+        + '">Solo<small>They play alone</small></button>'
+        + '<button data-mode="Duo queue" aria-pressed="' + (S.mode === "Duo queue")
+        + '">Duo<small>+' + Math.round((S.data.duoMult - 1) * 100)
+        + "%</small></button></div></div>" + regionBlock + "</div>";
+    } else b += regionBlock;
+
+    // extras — the REAL add-ons, with the REAL percentages
+    const live = S.data.addons.filter((a) =>
+      !a.incl && (!a.mode || a.mode === S.mode));
+    b += '<div><p class="lab">Extras</p>'
+      + live.map((a) => {
+        const c = cellFor(S);
+        const cost = !c ? 0
+          : a.id === "priority" ? c[4] : a.id === MODE_ADDON[S.mode] ? c[5] : 0;
+        const free = a.pct === 0;
+        // the struck reference price is a percentage of the UNROUNDED boost,
+        // which is the figure the engine's own `addon_list_price()` uses
+        const was = free && a.wasPct && c
+          ? '<span class="was">' + esc(money(c[6] * a.wasPct)) + "</span>" : "";
+        /* a switch rather than a checkbox: the handoff's control, and the
+           one that reads as "on/off" rather than "tick to agree" */
+        return '<label class="opt' + (free ? " opt-free" : "") + '">'
+          + '<input type="checkbox" data-addon="' + a.id + '"'
+          + (S.addons.has(a.id) ? " checked" : "") + ">"
+          + '<span class="on"><span class="nm">' + esc(a.name)
+          + (free ? '<i class="flag">FREE</i>' : "")
+          + '</span><span class="nt">' + esc(a.note) + "</span></span>"
+          + '<span class="pr">' + was + (free ? "+$0" : "+" + esc(money(cost)))
+          + '</span><i class="sw" aria-hidden="true"></i></label>';
+      }).join("")
+      /* The phone gets the same add-ons as two 44px toggle chips. ⚠ The
+         percentage on a chip is READ (`a.pct`), not typed: the handoff draws
+         "Priority +20%" and "Stream +10%" and this engine charges +15% and
+         nothing at all. A chip is small enough to look like decoration and is
+         still a price. */
+      + '<div class="opt-chips">' + live.map((a) => {
+        const on = S.addons.has(a.id);
+        const tag = a.pct === 0 ? "FREE" : "+" + Math.round(a.pct * 100) + "%";
+        return '<button class="opt-chip" data-addon-chip="' + a.id + '" aria-pressed="'
+          + on + '"><b>' + esc(a.name) + "</b><s>" + tag + "</s><i>"
+          + (on ? "\u25cf ON" : "OFF") + "</i></button>";
+      }).join("") + "</div>"
+      + "</div>";
+
+    // what every order carries anyway — stated, never drawn as a choice
+    b += '<div><p class="lab">What\'s included</p><ul class="incl">'
+      + S.data.addons.filter((a) => a.incl)
+        .map((a) => "<li>" + esc(a.name) + " — " + esc(a.note) + "</li>").join("")
+      + S.data.inline.map((t) => "<li>" + esc(t) + "</li>").join("")
+      + "</ul></div>";
+  }
+
+  // the ladder's own reviews, never another ladder's
+  if (g.reviews.length) {
+    /* The handoff's header: the label on the left, the score and the count on
+       the right. ⚠ The figures stay OURS — 4.7 and the 3,140-review corpus,
+       not the 4.9 · 3,120 drawn there — and the count beside a bare star row
+       is the corpus, which is what the average is computed over. */
+    b += '<div class="proof"><div class="proof-top"><h3>Player reviews</h3>'
+      + '<span><i>★★★★★</i><b>' + esc(S.data.stats.rating.split("/")[0].trim())
+      + "</b> · " + esc(S.data.stats.reviews) + "</span></div>"
+      + g.reviews.slice(0, 2).map((r) => '<div class="rv"><p>"' + esc(r.text) + '"</p>'
+        + '<span class="rv-m"><s>' + esc(r.by) + " · verified order</s>"
+        + "<b>" + esc(r.rank) + "</b></span></div>").join("")
+      + "</div>";
+  }
+  /* Two label cells over two value cells, sharing one baseline. It was two
+     stacked columns bottom-aligned against each other, which left the ETA
+     floating opposite nothing and — with no margin reset on a 34px <p> — put
+     ~45px of dead ground between "Total" and the figure under it. */
+  const foot = '<div class="money">'
+    + '<p class="k">Delivered in</p><p class="k kr">Total</p>'
+    + '<p class="e">' + esc(q.eta) + "</p>"
+    + '<p class="vrow">'
+    + (q.discount ? '<span class="cutp">' + esc(money(q.subtotal))
+        + '</span><span class="save">Save ' + esc(money(q.discount)) + "</span>" : "")
+    + '<b class="v">' + esc(money(q.total)) + "</b></p></div>"
+    + '<button class="btn" data-add' + (q.ok ? "" : " disabled") + ">Add to cart</button>"
+    + '<p class="foot-note"><i>★ ' + esc(S.data.stats.rating) + "</i> from "
+    + esc(S.data.stats.reviews) + " reviews · " + esc(S.data.guarantees[0].proof) + "</p>";
+
+  sheetShell(g.color, g.name[0], g.name,
+    "From " + money(g.floor) + " · " + g.roster.free
+    + (g.roster.free === 1 ? " booster free now" : " boosters free now"), b, foot);
+  wireBooth();
+  // the booth's own screen reads the same quote the panel does, so the two
+  // can never show two prices — and it names what is being configured, since
+  // "YOUR DESIRED RANK" over a coaching booking is about something else
+  S.scene.setBoothClimb(g.slug, q.ok ? {
+    label: S.svc === "division" ? "YOUR DESIRED RANK"
+      : S.svc === "coaching" ? "YOUR SESSION" : "YOUR ORDER",
+    goal: S.svc === "division" ? g.ladder[S.to] : orderTitle(S),
+    eta: q.eta,
+  } : null);
+}
+
+/* ONE control per end, naming the whole rank — the handoff's desktop panel.
+   It was a tier select beside a division select, which is two decisions for
+   something a player holds in their head as one ("Gold IV"), and four
+   controls on screen for a climb that has two ends. The ladder is at most a
+   few dozen rungs, so a plain list of them is shorter to use than a pair. */
+function rankPicker(end) {
+  const g = G(), idx = end === "to" ? S.to : S.from;
+  return '<div class="field"><select data-rank="' + end + '" aria-label="'
+    + (end === "to" ? "Target rank" : "Current rank") + '">'
+    + g.ladder.map((name, i) => '<option value="' + i + '"'
+        + (i === idx ? " selected" : "") + ">" + esc(name) + "</option>").join("")
+    + "</select></div>";
+}
+
+/* The ladder, as the handoff draws it: one segment per tier with the crossed
+   span lit, and the tier names under it. It is the one thing in the panel
+   that shows the SHAPE of the climb rather than its endpoints. */
+function ladderBar() {
+  const g = G(), lo = Math.min(S.from, S.to), hi = Math.max(S.from, S.to);
+  return '<div class="lad">'
+    + g.tiers.map((t) => {
+        const a = t.rungs[0], b = t.rungs[t.rungs.length - 1];
+        const on = b >= lo && a <= hi;         // this tier is crossed
+        const here = S.from >= a && S.from <= b;
+        return '<i class="lad-seg' + (on ? " on" : "") + (here ? " at" : "") + '"></i>';
+      }).join("")
+    + "</div><div class='lad-caps'>"
+    + g.tiers.map((t) => {
+        const a = t.rungs[0], b = t.rungs[t.rungs.length - 1];
+        const on = b >= lo && a <= hi;
+        return "<i" + (on ? ' class="on"' : "") + ">"
+          + esc(t.name.length > 5 ? t.name.slice(0, 4) : t.name) + "</i>";
+      }).join("")
+    + "</div>";
+}
+
+/* Clamp the end the customer touched; never move the other one. The handoff's
+   headline fix on the real configurator, and the reason Bronze IV → Bronze III
+   is orderable there. */
+function setEnd(end, idx) {
+  const g = G(), last = g.ladder.length - 1;
+  idx = Math.max(0, Math.min(last, idx));
+  if (S.svc !== "division") { S.from = idx; return; }
+  if (end === "to") S.to = Math.max(S.from + 1, idx);
+  else S.from = Math.min(S.to - 1, idx);
+}
+
+function wireBooth() {
+  const on = (sel, ev, fn) => sheetEl.querySelectorAll(sel).forEach((n) =>
+    n.addEventListener(ev, fn));
+
+  on("[data-svc]", "click", (e) => {
+    S.svc = e.currentTarget.dataset.svc;
+    if (S.svc === "division" && S.to <= S.from) S.to = Math.min(G().ladder.length - 1, S.from + 1);
+    blip(); renderSheet();
+  });
+  on("[data-rank]", "change", (e) => {
+    setEnd(e.currentTarget.dataset.rank, parseInt(e.currentTarget.value, 10));
+    blip(); renderSheet();
+  });
+  on("[data-n]", "click", (e) => { S.n = +e.currentTarget.dataset.n; blip(); renderSheet(); });
+  on("[data-ranked]", "click", (e) => {
+    S.unranked = e.currentTarget.dataset.ranked === "1"; blip(); renderSheet();
+  });
+  on("[data-mode]", "click", (e) => {
+    S.mode = e.currentTarget.dataset.mode;
+    /* The queue owns its add-ons: the other queue's option is dropped rather
+       than left on an order the server would not bill for. */
+    Object.values(MODE_ADDON).forEach((id) => { if (id !== MODE_ADDON[S.mode]) S.addons.delete(id); });
+    blip(); renderSheet();
+  });
+  on("[data-coach]", "click", (e) => { S.coach = +e.currentTarget.dataset.coach; blip(); renderSheet(); });
+  on("[data-pack]", "click", (e) => { S.pack = +e.currentTarget.dataset.pack; blip(); renderSheet(); });
+  on("[data-region]", "change", (e) => { S.region = e.currentTarget.value; renderSheet(); });
+  on("[data-addon]", "change", (e) => {
+    const id = e.currentTarget.dataset.addon;
+    if (e.currentTarget.checked) S.addons.add(id); else S.addons.delete(id);
+    blip(); renderSheet();
+  });
+  on("[data-addon-chip]", "click", (e) => {
+    const id = e.currentTarget.dataset.addonChip;
+    if (S.addons.has(id)) S.addons.delete(id); else S.addons.add(id);
+    blip(); renderSheet();
+  });
+  const ask = $("[data-ask]", sheetEl);
+  if (ask) ask.addEventListener("click", () => { blip(); openChat("chat:" + G().slug, true); });
+  const add = $("[data-add]", sheetEl);
+  if (add) add.addEventListener("click", addToCart);
+}
+
+const blip = () => S.audio && S.audio.blip();
+
+/* ── the funnel ──────────────────────────────────────────────────────────
+   The arena reports through the SITE's own pipeline: a dataLayer push, which
+   `analytics.js` mirrors into /api/collect, exactly as app.js does. One
+   definition of the funnel and one store, so /ops compares the two arms
+   rather than two pipelines that drifted.
+
+   ⚠ The event NAMES and the payload shape are app.js's deliberately. The
+   whole point of this build is an A/B against the classic shop, and two arms
+   reporting different events cannot be compared at all. It is also why no
+   extra Meta event is fired here: the site sends PageView, Lead,
+   InitiateCheckout and Purchase, and an arm that additionally fired
+   ViewContent would skew the optimiser toward itself on tracking alone.
+   InitiateCheckout and Purchase are not this page's job either — they fire on
+   the real checkout and success pages, which the hand-off goes through. */
+function track(event, params) {
+  try {
+    window.dataLayer = window.dataLayer || [];
+    window.dataLayer.push(Object.assign({ event }, params || {}));
+  } catch (e) { /* tracking must never break the shop */ }
+}
+
+function itemParams(st, q) {
+  const g = S.data.games[st.gi];
+  return {
+    currency: "USD", value: q.total,
+    items: [{
+      item_id: g.slug, item_name: g.name, item_category: st.svc,
+      item_variant: q.title, price: q.total, quantity: 1,
+    }],
+  };
+}
+
+/* ⚠ `configure` and `engage` are NOT pushed from here, and `add_to_cart` is
+   not bridged by the site at all. analytics.js detects a re-quote ITSELF, by
+   reading `window.esbState()` / `window.esbQuote()` every time a control is
+   touched and comparing signatures — deliberately watching the contract
+   rather than app.js's internals. So the arena publishes the same two
+   functions instead of inventing a second definition of "the visitor changed
+   their mind", and the SAME watcher then measures both arms of the A/B. A
+   second definition would be two numbers that are not comparable, which is
+   the one thing this experiment cannot afford.
+
+   The state is handed over in the SITE's shape — the same `siteOrder()` the
+   checkout hand-off writes — because that is what analytics.js reads. */
+function publishForAnalytics() {
+  window.esbState = () => siteOrder(S);
+  // analytics.js only ever calls this with the state above; the argument is
+  // accepted and ignored rather than trusted, since this engine prices from
+  // the arena's own state object
+  window.esbQuote = () => {
+    const q = quote();
+    return { total: q.total, summary: q.title, invalid: !q.ok };
+  };
+}
+
+/* ── cart ────────────────────────────────────────────────────────────────── */
+/* ONE row builder. The Add button and the agent's add_to_cart tool both come
+   through here, so a row the agent put in the cart is the same object the
+   receipt, the kiosk and checkout already know how to read. */
+/* ── the hand-off to the real shop ───────────────────────────────────────
+   ⚠ THE ARENA MUST NEVER TAKE MONEY. Its own checkout mints an order number
+   with Math.random() and does nothing else — fine for a prototype on its own
+   page, a shop that loses orders anywhere near a card field. On the real
+   domain the cart hands off instead: it writes the configuration (never a
+   price) into `esb.order.v1`, the key `app.js` already uses for exactly this,
+   and sends the buyer to the site's own checkout, where
+   `payments.build_session()` re-prices the order server-side and refuses any
+   total the page did not show.
+
+   So every row carries the order in the REAL site's own shape, built here
+   where the state is, rather than reconstructed later from a title string. */
+function siteOrder(st) {
+  const g = S.data.games[st.gi];
+  return {
+    game: g.name,
+    service: st.svc,
+    from: g.ladder[st.from], to: g.ladder[st.to],
+    mode: st.mode,
+    wins: st.svc === "wins" ? st.n : 3,
+    placements: st.svc === "placements" ? st.n : 3,
+    unranked: !!st.unranked,
+    region: st.region,
+    // the player picked a server in the arena, so it is their choice and the
+    // site's geo default must not move it
+    regionPicked: true,
+    addons: [...st.addons],
+    /* ⚠ The arena's mystery code is NOT passed. It is minted in this browser
+       (see the README) and the real engine only honours a token its own
+       `mystery.py` issued — passing it would either be ignored, so the buyer
+       meets a higher price than the arena quoted, or rejected outright. The
+       sitewide sale still applies on the other side; the arena's own box has
+       to move to real tokens before it can survive this hop. */
+    promo: "",
+    bundle: null,
+    coach: st.coach, pack: st.pack, focus: [0], slot: "",
+    account: "", booster: "",
+  };
+}
+
+function cartRow(st, q) {
+  const g = S.data.games[st.gi];
+  return {
+    order: siteOrder(st),
+    slug: g.slug, game: g.name, color: g.color, short: g.short,
+    svc: st.svc, title: q.title,
+    meta: [st.svc === "coaching" ? null : st.mode,
+           st.svc === "coaching" ? null : (g.regions.indexOf(st.region) >= 0 ? st.region : null),
+           ...q.lines.map((l) => l.name)].filter(Boolean).join(" · "),
+    base: q.base || 0, addons: q.addons, lines: q.lines,
+    total: q.total, subtotal: q.subtotal, discount: q.discount,
+    eta: q.eta, coaching: st.svc === "coaching",
+  };
+}
+
+function addToCart() {
+  const g = G(), q = quote();
+  if (!q.ok) return;
+  S.cart.push(cartRow(S, q));
+  track("add_to_cart", itemParams(S, q));
+  S.audio && S.audio.coin();
+  S.scene.burst(g.color);
+  toast("Added " + g.short + " · " + q.title + ". Walking you to the cashier\u2026");
+  pushCashier();
+  closeSheet();
+  /* closeSheet() repaints, so the heading is set after it or the dock would
+     not say where the avatar is going. */
+  S.heading = "checkout";
+  paintTop(); paintDock();
+  clearTimeout(S.goT);
+  S.goT = setTimeout(() => S.scene && S.scene.goTo("checkout"), 450);
+}
+
+function cartTotals() {
+  /* Recomputed from each line's own base so a code applied after the fact
+     re-prices every item the same way the engine would, and coaching is left
+     alone — its branch never took the sale and must not take this either. */
+  const salePct = S.data.promo.pct || 0;
+  const pct = Math.max(salePct, S.promoPct || 0);
+  let sub = 0, disc = 0;
+  S.cart.forEach((it) => {
+    sub += it.subtotal;
+    if (it.coaching) { disc += it.discount; return; }
+    disc += pct > salePct ? Math.round(it.base * pct) : it.discount;
+  });
+  return { sub, disc, total: sub - disc, pct };
+}
+
+function renderCart() {
+  const t = cartTotals();
+  let b = S.cashTab === "cart" && S.chats.checkout ? cashTabs("cart") : "";
+  if (!S.cart.length) {
+    b = '<div class="empty"><b>Nothing here yet</b><span>' + esc(EMPTY_HINT())
+      + "</span></div>";
+  } else {
+    b = S.cart.map((it, i) => '<div class="ci" style="--gc:' + it.color + '">'
+      + '<i class="ci-bar"></i><div class="ci-b">'
+      + '<span class="ci-g">' + esc(it.game) + "</span>"
+      + '<p class="ci-t">' + esc(it.title) + "</p>"
+      + '<span class="ci-m">' + esc(it.meta || SVC_NAME[it.svc]) + "</span></div>"
+      + '<div class="ci-r"><div class="ci-p">' + esc(money(it.subtotal)) + "</div>"
+      + '<button class="ci-x" data-rm="' + i + '">Remove</button></div></div>').join("");
+  }
+  b += '<div><p class="lab">Discount code</p><div class="promo">'
+    + '<input type="text" data-promo value="' + esc(S.promo)
+    + '" placeholder="Enter a code" autocomplete="off" spellcheck="false">'
+    + "<button data-apply>Apply</button></div>"
+    + (S.promoMsg ? '<p class="promo-msg ' + (S.promoOk ? "ok" : "no") + '">'
+        + esc(S.promoMsg) + "</p>" : "")
+    + "</div>";
+
+  const foot = '<div class="rows">'
+    + "<div><span>Subtotal</span><span>" + esc(money(t.sub)) + "</span></div>"
+    + (t.disc ? '<div class="dsc"><span>' + esc(t.pct > (S.data.promo.pct || 0)
+        ? S.promoCode : S.data.promo.code) + " · −" + Math.round(t.pct * 100)
+        + "%</span><span>−" + esc(money(t.disc)) + "</span></div>" : "")
+    + '<div class="tot"><span>Total, tax included</span><b>' + esc(money(t.total))
+    + "</b></div></div>"
+    + '<button class="btn" data-go-pay' + (S.cart.length ? "" : " disabled")
+    + ">Checkout</button>";
+
+  sheetShell(S.data.accent, "", "Your cart",
+    S.cart.length + (S.cart.length === 1 ? " item" : " items"), b, foot);
+  sheetEl.querySelectorAll("[data-rm]").forEach((n) => n.addEventListener("click", (e) => {
+    S.cart.splice(+e.currentTarget.dataset.rm, 1);
+    S.audio && S.audio.close();
+    paintTop(); pushCashier(); renderCart();
+  }));
+  const inp = $("[data-promo]", sheetEl);
+  const apply = () => {
+    const code = (inp.value || "").trim();
+    S.promo = code;
+    /* The code is matched against the one this browser was actually issued.
+       ⚠ In production the token is minted and validated SERVER-side, one per
+       customer — `D.PROMOS` ships to every browser in data.js, so a static
+       code would be public the day it shipped. */
+    if (S.mystery && code.toUpperCase() === S.mystery.code) {
+      S.promoPct = S.mystery.pct / 100;
+      S.promoCode = S.mystery.code;
+      S.promoOk = true;
+      S.promoMsg = S.mystery.pct + "% off applied to every boost in the cart.";
+      S.audio && S.audio.success();
+    } else {
+      S.promoPct = 0; S.promoCode = ""; S.promoOk = false;
+      S.promoMsg = code ? "That code isn't valid." : "Enter a code first.";
+      S.audio && S.audio.error();
+    }
+    paintTop(); pushCashier(); renderCart();
+  };
+  $("[data-apply]", sheetEl).addEventListener("click", apply);
+  inp.addEventListener("keydown", (e) => { if (e.key === "Enter") apply(); });
+  const pay = $("[data-go-pay]", sheetEl);
+  if (pay) pay.addEventListener("click", () => { closeSheet(); openCheckout(); });
+}
+
+/* ── reviews ─────────────────────────────────────────────────────────────── */
+function renderReviews() {
+  const D = S.data;
+  const total = Object.values(D.dist).reduce((a, b) => a + b, 0);
+  let b = '<div class="tabs">'
+    + '<button data-tab="reviews" aria-selected="' + (S.revTab === "reviews")
+    + '">Reviews</button>'
+    + '<button data-tab="delivered" aria-selected="' + (S.revTab === "delivered")
+    + '">Delivered boosts</button></div>';
+
+  if (S.revTab === "reviews") {
+    b += '<div class="dist">' + [5, 4, 3, 2, 1].map((k) => {
+      const n = D.dist[k] || 0, p = total ? (n / total) * 100 : 0;
+      return '<div class="dist-row' + (k <= 3 ? " low" : "") + '">'
+        + "<span>" + k + "★</span>"
+        + '<span class="dist-bar"><i style="width:' + p.toFixed(1) + '%"></i></span>'
+        + "<span>" + p.toFixed(0) + "%</span></div>";
+    }).join("") + "</div>";
+    const all = [];
+    D.games.forEach((g) => g.reviews.forEach((r) => all.push([g, r])));
+    b += all.slice(0, 12).map(([g, r]) => '<div class="rv" style="--gc:' + g.color + '">'
+      + '<span style="color:var(--acc)">' + "★".repeat(r.stars)
+      + '<span style="color:var(--muted)">' + "★".repeat(5 - r.stars) + "</span></span>"
+      + '<p>"' + esc(r.text) + '"</p>'
+      + "<span>" + esc(r.by + " · " + r.rank + " · " + r.where) + " · VERIFIED</span></div>").join("");
+  } else {
+    b += '<p class="lab">' + esc(D.stats.closed24) + " orders closed in the last 24 hours</p>"
+      + D.feed.map((f) => {
+        const g = gameBySlug(f.slug);
+        return '<div class="dl" style="--gc:' + g.color + '"><i class="dl-bar"></i><div>'
+          + "<span>" + esc(g.short + " · " + f.region) + " · " + f.mins + " min ago</span>"
+          + "<b>" + esc(f.frm.join(" ") + " → " + f.to.join(" ")) + "</b>"
+          + "<span>Booster " + esc(f.booster) + ' · <i class="ok">✓ Delivered</i></span>'
+          + "</div></div>";
+      }).join("")
+      /* ⚠ Four rows, and nothing generates a fifth — `D.LIVE_FEED` is a
+         placeholder with the same standing as the homepage feed's. */
+      + '<p class="note">These four are the feed the site ships today. A real one '
+      + "reads the orders table.</p>";
+  }
+
+  sheetShell(S.data.accent, "", "What players say",
+    /* ⚠ The score is the average over the WHOLE corpus, which is what
+       `D.stats.reviews` counts; `tpReviews` is the part of it that is on
+       Trustpilot, and only that figure may stand next to their name. The
+       handoff writes "4.7 / 5 TRUSTPILOT · 13,280 CLIENTS", which attributes
+       our average to them. */
+    "★ " + D.stats.rating.split("/")[0].trim() + " · " + D.stats.reviews
+    + " reviews · " + D.stats.tpReviews + " on Trustpilot", b, "");
+  sheetEl.querySelectorAll("[data-tab]").forEach((n) => n.addEventListener("click", (e) => {
+    S.revTab = e.currentTarget.dataset.tab;
+    S.audio && S.audio.blip();
+    renderReviews();
+  }));
+}
+
+/* ── checkout (demo) ─────────────────────────────────────────────────────── */
+/* Where the real shop's checkout lives. Set by a <meta> so the copy that
+   runs on its own (the prototype, the artifact) can clear it and keep the
+   demo, while the copy served from esportsboost.com hands off for real.
+   There is no detection here on purpose: guessing the host is how a build
+   ends up taking money on a page that cannot. */
+const CHECKOUT_HREF = (document.querySelector('meta[name="esb-checkout"]') || {}).content || "";
+
+function openCheckout() {
+  if (!S.cart.length) return openSheet("cart");
+  if (CHECKOUT_HREF) return handOff();
+  S.checkout = 1;
+  openModal();
+}
+
+/* One order at a time: the site's checkout takes a single configuration, and
+   the arena's cart can hold several. Rather than invent a multi-item flow on
+   the live side, the oldest row goes and the rest stay in the arena — said
+   out loud, because a cart that quietly loses three of four items is worse
+   than one that cannot take them. */
+function handOff() {
+  const it = S.cart[0];
+  if (!it || !it.order) return;
+  /* ⚠ BEFORE the navigation, not on arrival: an event fired after the page
+     has started unloading is the one the site's own CRO notes call out. */
+  track("begin_checkout", {
+    currency: "USD", value: it.total,
+    items: [{ item_id: it.slug, item_name: it.game, item_category: it.svc,
+              item_variant: it.title, price: it.total, quantity: 1 }],
+  });
+  try { localStorage.setItem("esb.order.v1", JSON.stringify(it.order)); }
+  catch (e) { /* no storage: the checkout page opens on its own default */ }
+  S.audio && S.audio.coin();
+  if (S.cart.length > 1) {
+    toast("Taking " + it.game + " · " + it.title + " to checkout. "
+      + (S.cart.length - 1) + " more waiting here.", 4.5, false);
+    setTimeout(() => { location.href = CHECKOUT_HREF; }, 1200);
+  } else location.href = CHECKOUT_HREF;
+}
+function openModal() {
+  S.modal = S.modal || "checkout";
+  S.sheet = null;
+  sheetEl.hidden = true;
+  scrim.hidden = false;
+  modalEl.hidden = false;
+  S.scene.setInputEnabled(false);
+  S.scene.setViewShift(0, 0);
+  S.audio && S.audio.open();
+  renderModal();
+  paintPrompt();
+  paintDock();
+}
+function closeModal() {
+  S.modal = null;
+  scrim.hidden = true;
+  modalEl.hidden = true;
+  S.scene.setInputEnabled(true);
+  S.audio && S.audio.close();
+  paintAll();
+}
+scrim.addEventListener("click", () => {
+  if (S.modal === "checkout" && S.checkout === 3) finishOrder();
+  else closeModal();
+});
+
+function renderModal() {
+  if (S.modal === "mystery") return renderMystery();
+  renderCheckout();
+}
+
+function renderCheckout() {
+  const t = cartTotals();
+  const step = S.checkout;
+  modalEl.className = "modal";
+  let b = '<div class="steps">'
+    + [1, 2, 3].map((i) => '<i class="' + (i <= step ? "on" : "") + '"></i>').join("")
+    + '</div><div class="steps-l">'
+    + ["Details", "Payment", "Done"].map((s, i) => '<span class="'
+        + (i + 1 <= step ? "on" : "") + '">' + s + "</span>").join("")
+    + "</div>";
+
+  if (step === 1) {
+    b += "<h2>Where should the order link go?</h2>"
+      + '<div class="mf"><div class="field"><label for="k-email">Email</label>'
+      + '<input id="k-email" type="email" data-email value="' + esc(S.email)
+      + '" placeholder="you@example.com" autocomplete="email"></div>'
+      + (S.emailErr ? '<p class="err">' + esc(S.emailErr) + "</p>" : "")
+      + '<div class="field" style="margin-top:12px"><label for="k-disc">Discord (optional)</label>'
+      + '<input id="k-disc" type="text" data-discord value="' + esc(S.discord)
+      + '" placeholder="name#0000" autocomplete="off"></div></div>'
+      + '<p class="note">This is your store account only. We never ask for your '
+      + "game login, and you do not need an account to order.</p>"
+      + '<button class="btn" data-next>Continue to payment</button>';
+  } else if (step === 2) {
+    b += "<h2>Pay " + esc(money(t.total)) + "</h2>"
+      + '<div class="chips mf">'
+      + [["card", "Card"], ["apple", "Apple Pay"], ["google", "Google Pay"]]
+        .map(([k, v]) => '<button class="chip" data-pay="' + k + '" aria-pressed="'
+          + (S.pay === k) + '">' + v + "</button>").join("")
+      + "</div>"
+      + (S.pay === "card"
+        ? '<div class="mf"><div class="field"><label>Card number</label>'
+          + '<input type="text" inputmode="numeric" placeholder="4242 4242 4242 4242"></div>'
+          + '<div class="two" style="margin-top:10px">'
+          + '<div class="field"><label>MM / YY</label><input type="text" placeholder="04 / 29"></div>'
+          + '<div class="field"><label>CVC</label><input type="text" placeholder="123"></div>'
+          + "</div></div>"
+        : "")
+      + '<div class="rows">'
+      + S.cart.map((it) => "<div><span>" + esc(it.short + " · " + it.title)
+          + "</span><span>" + esc(money(it.subtotal)) + "</span></div>").join("")
+      + (t.disc ? '<div class="dsc"><span>Discount</span><span>−' + esc(money(t.disc))
+          + "</span></div>" : "")
+      + '<div class="tot"><span>Total</span><b>' + esc(money(t.total)) + "</b></div></div>"
+      + '<div class="mrow"><button class="btn btn-2" data-back>Back</button>'
+      + '<button class="btn" data-pay-go>Pay ' + esc(money(t.total)) + "</button></div>"
+      + '<p class="note">Demo checkout — no payment is taken and no order is created.</p>';
+  } else {
+    b += "<h2>Order placed.<br><em style=\"color:var(--acc);font-style:normal\">"
+      + "Go play something else.</em></h2>"
+      + '<p class="code" style="justify-content:flex-start">' + esc(S.orderId) + "</p>"
+      /* ⚠ Says plainly that nothing happened. On the real shop this sentence
+         is true — a booster claims the order and the mail goes out — and a
+         demo that borrows it tells the buyer to wait for something that is
+         never coming. Same rule as /demo.html's "link sent" notice. */
+      + '<p class="note">On the real shop this is where the order link would go '
+      + "to " + esc(S.email || "your inbox") + ", and a booster would claim it in about "
+      + esc(S.data.stats.claim) + ". <b>This is a demo: no payment was taken and "
+      + "no order exists.</b></p>"
+      + '<button class="btn" data-done>Back to the arena</button>';
+  }
+  modalEl.innerHTML = b;
+
+  const q = (s) => $(s, modalEl);
+  if (q("[data-email]")) q("[data-email]").addEventListener("input", (e) => (S.email = e.target.value));
+  if (q("[data-discord]")) q("[data-discord]").addEventListener("input", (e) => (S.discord = e.target.value));
+  if (q("[data-next]")) q("[data-next]").addEventListener("click", () => {
+    if (!/\S+@\S+\.\S+/.test(S.email)) {
+      S.emailErr = "Enter a valid email so we can send your order link.";
+      S.audio && S.audio.error();
+      return renderCheckout();
+    }
+    S.emailErr = ""; S.checkout = 2; S.audio && S.audio.blip();
+    pushCashier(); renderCheckout();
+  });
+  modalEl.querySelectorAll("[data-pay]").forEach((n) => n.addEventListener("click", (e) => {
+    S.pay = e.currentTarget.dataset.pay; S.audio && S.audio.blip(); renderCheckout();
+  }));
+  if (q("[data-back]")) q("[data-back]").addEventListener("click", () => {
+    S.checkout = 1; renderCheckout();
+  });
+  if (q("[data-pay-go]")) q("[data-pay-go]").addEventListener("click", () => {
+    S.orderId = "ESB-" + Math.random().toString(36).slice(2, 8).toUpperCase();
+    S.checkout = 3;
+    S.audio && S.audio.success();
+    S.scene.burst(S.data.accent);
+    pushCashier();
+    renderCheckout();
+  });
+  if (q("[data-done]")) q("[data-done]").addEventListener("click", finishOrder);
+  pushCashier();
+}
+
+function finishOrder() {
+  S.cart = []; S.checkout = 0; S.promo = ""; S.promoPct = 0; S.promoCode = "";
+  S.promoMsg = ""; S.orderId = "";
+  closeModal();
+  paintTop(); pushCashier();
+}
+
+/* ── the agents' chat panel ─────────────────────────────────────────────── */
+function openChat(agentId, keepConfig) {
+  S.agent = agentId;
+  S.boothBack = keepConfig
+    ? { gi: S.gi, svc: S.svc, from: S.from, to: S.to, n: S.n, unranked: S.unranked,
+        mode: S.mode, region: S.region, addons: new Set(S.addons), coach: S.coach, pack: S.pack }
+    : null;
+  if (!S.chats[agentId]) {
+    S.chats[agentId] = [{ role: "assistant", text: S.ai.greeting(agentId), receipts: [] }];
+  }
+  openSheet("chat");
+}
+
+function chatLog() { return S.chats[S.agent] || []; }
+
+/* Nova's panel is two views of one counter. The tabs are drawn by both
+   renderers so switching never changes the sheet's chrome under the player. */
+function cashTabs(active) {
+  return '<div class="ch-tabs">'
+    + '<button data-cashtab="chat" aria-pressed="' + (active === "chat") + '">Chat with Nova</button>'
+    + '<button data-cashtab="cart" aria-pressed="' + (active === "cart") + '">Cart ('
+    + S.cart.length + ")</button></div>";
+}
+function wireCashTabs() {
+  sheetEl.querySelectorAll("[data-cashtab]").forEach((n) => n.addEventListener("click", () => {
+    const t = n.dataset.cashtab;
+    if (t === S.cashTab) return;
+    S.cashTab = t;
+    blip();
+    if (t === "cart") { S.sheet = "cart"; renderCart(); }
+    else { S.agent = "checkout"; openChatInPlace(); }
+  }));
+}
+function openChatInPlace() {
+  if (!S.chats.checkout) S.chats.checkout = [{ role: "assistant", text: S.ai.greeting("checkout"), receipts: [] }];
+  S.sheet = "chat"; renderChat();
+}
+
+function renderChat() {
+  const ag = S.ai.infoFor(S.agent);
+  const g = ag.slug ? S.data.games.find((x) => x.slug === ag.slug) : null;
+  const log = chatLog();
+
+  let b = g ? "" : cashTabs("chat");
+  if (g) {
+    b += '<button class="ch-back" data-back>'
+      + "<span>← Back to " + esc(g.name) + " configurator</span>"
+      + "<s>from " + esc(money(g.floor)) + "</s></button>";
+  }
+  b += '<div class="ch-log" data-chlog>'
+    + log.map((m) => m.role === "user"
+        ? '<div class="ch-u">' + esc(m.text) + "</div>"
+        : '<div class="ch-a">' + esc(m.text) + "</div>"
+          + (m.receipts || []).map((r) => '<p class="ch-r" style="--rc:' + esc(r.color) + '">'
+              + "<i></i>" + esc(r.text) + "</p>").join("")).join("")
+    + (S.chatBusy ? '<div class="ch-a ch-wait"><i></i><i></i><i></i></div>' : "")
+    + "</div>";
+
+  // suggestions only until the player has said something
+  if (!log.some((m) => m.role === "user")) {
+    const ideas = g
+      ? ["Best way to climb from " + g.ladder[S.from] + "?", "Solo or duo — which is safer?",
+         "How long to " + g.ladder[Math.min(g.ladder.length - 1, S.from + 8)] + "?"]
+      : (S.cart.length ? ["Check me out", "Add priority to my order", "Is my account safe?"]
+         : ["LoL Gold IV to Platinum IV, how much?", "Fastest option for Valorant Silver?",
+            "Is my account safe?"]);
+    b += '<div class="ch-ideas">' + ideas.map((t) =>
+      '<button class="ch-idea" data-idea="' + esc(t) + '">' + esc(t) + "</button>").join("") + "</div>";
+  }
+
+  /* Nova's footer carries the cart and a way to pay, because she is the
+     till: a player who has what they want should not have to ask her for a
+     link to the thing she is standing behind. An expert gets no such row —
+     the cart is not theirs, and "back to the configurator" is. */
+  const t = cartTotals();
+  const foot = (!g && S.cart.length
+      ? '<div class="ch-cart"><span>' + S.cart.length
+        + (S.cart.length === 1 ? " item" : " items") + ' · <b>' + esc(money(t.total))
+        + "</b></span>"
+        + '<button class="ch-go" data-chgo>Checkout <i>\u2192</i></button></div>'
+      : "")
+    + '<div class="ch-in"><input type="text" data-chin placeholder="'
+    + esc(g ? "Ask " + ag.name + " about " + g.name + "…" : "Ask Nova to price, add or check out…")
+    + '" aria-label="Message ' + esc(ag.name) + '">'
+    + '<button class="ch-send" data-chsend' + (S.chatBusy ? " disabled" : "") + '>Send</button></div>'
+    + '<p class="foot-note">AI ' + (g ? "game expert" : "cashier") + " · " + esc(ag.name)
+    + " never asks for your game password</p>";
+
+  sheetShell(ag.color, ag.initial, ag.name + " · " + ag.role,
+    S.chatBusy ? "TYPING…" : "ESPORTS BOOST · ONLINE", b, foot);
+  wireChat();
+  if (!g) wireCashTabs();
+  const lg = $("[data-chlog]", sheetEl);
+  if (lg) lg.scrollTop = lg.scrollHeight;
+}
+
+function wireChat() {
+  const on = (sel, ev, fn) => sheetEl.querySelectorAll(sel).forEach((n) => n.addEventListener(ev, fn));
+  const back = $("[data-back]", sheetEl);
+  if (back) back.addEventListener("click", () => {
+    // restore the exact configuration the player left, not a fresh default
+    if (S.boothBack) Object.assign(S, S.boothBack, { addons: new Set(S.boothBack.addons) });
+    blip(); openSheet("booth");
+  });
+  on("[data-idea]", "click", (e) => sendChat(e.currentTarget.dataset.idea));
+  const inp = $("[data-chin]", sheetEl), snd = $("[data-chsend]", sheetEl);
+  if (snd) snd.addEventListener("click", () => sendChat(inp && inp.value));
+  const go = $("[data-chgo]", sheetEl);
+  if (go) go.addEventListener("click", () => { blip(); openCheckout(); });
+  if (inp) {
+    inp.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") { e.preventDefault(); sendChat(inp.value); }
+      e.stopPropagation();          // the arena listens for Enter too
+    });
+    if (!S.chatBusy) inp.focus();
+  }
+}
+
+async function sendChat(raw) {
+  const text = String(raw || "").trim();
+  if (!text || S.chatBusy) return;
+  const agentId = S.agent;
+  chatLog().push({ role: "user", text, receipts: [] });
+  S.chatBusy = true;
+  blip();
+  S.scene.setNpcTalking && S.scene.setNpcTalking(agentId, true);
+  renderChat();
+
+  const out = await S.ai.send(agentId, chatLog(), () => {});
+  // the player may have walked off to another agent mid-reply
+  (S.chats[agentId] || []).push({ role: "assistant", text: out.text, receipts: out.receipts });
+  S.chatBusy = false;
+  if (S.sheet === "chat") renderChat(); else paintTop();
+  clearTimeout(S.talkT);
+  S.talkT = setTimeout(() => S.scene.setNpcTalking && S.scene.setNpcTalking(agentId, false), 1600);
+}
+
+/* ── the mystery box ─────────────────────────────────────────────────────── */
+function openMystery() {
+  S.modal = "mystery";
+  openModal();
+}
+
+function renderMystery() {
+  modalEl.className = "modal mystery";
+  let b;
+  if (S.mystery) {
+    b = '<p class="eyebrow">You won</p>'
+      + '<p class="big">' + S.mystery.pct + "% OFF</p>"
+      + '<p class="code">' + esc(S.mystery.code)
+      + "<button data-copy>Copy code</button></p>"
+      + '<p class="note">Already applied to your cart. It works on every game booth.</p>'
+      + '<button class="btn" data-pick>Pick your game</button>';
+  } else if (S.rolling) {
+    b = '<p class="big">' + S.rollN + "%</p>"
+      + '<p class="eyebrow">Opening…</p>';
+  } else {
+    b = '<div class="qtile">?</div>'
+      + "<h2>Win " + MYSTERY_LOW + " to " + MYSTERY_HIGH + "% off your boost</h2>"
+      + '<p class="note">One box per player. Your code is applied to your cart '
+      + "automatically, and it replaces the "
+      + Math.round((S.data.promo.pct || 0) * 100) + "% sale rather than adding to it.</p>"
+      + '<div class="mrow"><button class="btn" data-open>Open the box</button></div>'
+      + '<button class="btn btn-2" data-later style="margin-top:10px">Maybe later</button>';
+  }
+  modalEl.innerHTML = b;
+  const q = (s) => $(s, modalEl);
+  if (q("[data-open]")) q("[data-open]").addEventListener("click", rollBox);
+  if (q("[data-later]")) q("[data-later]").addEventListener("click", closeModal);
+  if (q("[data-pick]")) q("[data-pick]").addEventListener("click", closeModal);
+  if (q("[data-copy]")) q("[data-copy]").addEventListener("click", (e) => {
+    navigator.clipboard && navigator.clipboard.writeText(S.mystery.code);
+    e.currentTarget.textContent = "Copied";
+    setTimeout(() => { if (e.currentTarget) e.currentTarget.textContent = "Copy code"; }, 1500);
+  });
+}
+
+function rollBox() {
+  if (S.rolling || S.mystery) return;
+  S.rolling = true;
+  S.audio && S.audio.whoosh();
+  let k = 0;
+  const tick = setInterval(() => {
+    S.rollN = DECK[Math.floor(Math.random() * DECK.length)];
+    renderMystery();
+    if (++k >= 22) {
+      clearInterval(tick);
+      // a real draw, which is the only thing that makes the range honest
+      const pct = DECK[Math.floor(Math.random() * DECK.length)];
+      S.rolling = false;
+      S.mystery = {
+        pct,
+        code: "ARENA" + pct + "-" + Math.random().toString(36).slice(2, 6).toUpperCase(),
+      };
+      S.promoPct = pct / 100;
+      S.promoCode = S.mystery.code;
+      S.promo = S.mystery.code;
+      S.promoOk = true;
+      S.promoMsg = pct + "% off applied.";
+      try { localStorage.setItem(BOX_KEY, JSON.stringify(S.mystery)); } catch (e) {}
+      S.scene.setMystery(["mystery"]);
+      S.audio && S.audio.success();
+      S.scene.burst(S.data.accentLit);
+      paintTop(); pushCashier(); renderMystery();
+    }
+  }, 75);
+}
+
+function restoreBox() {
+  try {
+    const raw = localStorage.getItem(BOX_KEY);
+    if (!raw) return;
+    const m = JSON.parse(raw);
+    if (!m || !m.pct) return;
+    S.mystery = m;
+    S.promoPct = m.pct / 100; S.promoCode = m.code; S.promo = m.code;
+    S.scene.setMystery(["mystery"]);
+  } catch (e) {}
+}
+
+/* ── HUD paints ──────────────────────────────────────────────────────────── */
+function paintAll() { paintTop(); paintDock(); paintPrompt(); }
+
+function paintTop() {
+  const D = S.data;
+  const t = cartTotals();
+  $("[data-online] b").textContent = D.roster.free + " boosters free now";
+  $("[data-rating]").textContent = "★ " + D.stats.rating.split("/")[0].trim();
+  $("[data-cart-label]").textContent = "Cart · " + money(t.total);
+  $("[data-cart-count]").textContent = S.cart.length;
+  const mb = $("[data-mute]");
+  const blocked = !!(S.audio && !S.audio.active());
+  mb.classList.toggle("is-blocked", blocked);
+  mb.textContent = blocked ? "TAP FOR SOUND"
+    : S.muted ? "SOUND OFF" : "SOUND ON";
+  const box = $("[data-open-box]");
+  box.classList.toggle("is-won", !!S.mystery);
+  $("[data-box-label]").textContent = S.mystery
+    ? S.mystery.pct + "% off won"
+    : MYSTERY_LOW + "\u2013" + MYSTERY_HIGH + "% off";
+  box.title = S.mystery
+    ? "Your " + S.mystery.pct + "% code is applied to the cart"
+    : "Open the mystery box in the arena";
+}
+
+function paintDock() {
+  const row = $("[data-dock-row]");
+  if (!row.dataset.built) {
+    row.innerHTML = S.data.games.map((g, i) =>
+      '<button class="gpill" data-go="' + g.slug + '" data-i="' + i
+      + '" style="--gc:' + g.color + '"><i></i>' + esc(g.short === g.name ? g.name : g.name)
+      + "<s>from " + esc(money(g.floor)) + "</s></button>").join("")
+      + '<button class="gpill gpill-rev" data-go="reviews" style="--gc:'
+      + S.data.accent + '"><i></i>★ ' + esc(S.data.stats.rating.split("/")[0].trim())
+      + " Reviews</button>";
+    row.dataset.built = "1";
+    row.querySelectorAll("[data-go]").forEach((n) => n.addEventListener("click", (e) => {
+      const id = e.currentTarget.dataset.go;
+      S.heading = id;
+      S.audio && S.audio.blip();
+      sayPick(id);
+      S.scene.goTo(id);
+      paintDock();
+    }));
+  }
+  row.querySelectorAll("[data-go]").forEach((n) => {
+    const id = n.dataset.go;
+    n.setAttribute("aria-current", String(S.near === id || S.heading === id));
+  });
+  const head = $("[data-dock-head]");
+  const names = { checkout: "HEADING TO THE CASHIER…", reviews: "HEADING TO THE REVIEWS WALL…",
+                  mystery: "HEADING TO THE MYSTERY BOX…" };
+  if (S.heading && !S.near) {
+    head.textContent = names[S.heading] || "HEADING THERE…";
+    head.hidden = false;
+  } else head.hidden = true;
+  $("[data-dock-hint]").style.opacity = S.near ? "0" : "1";
+  $("[data-mapwrap]").style.opacity = (S.sheet || S.modal || S.near) ? "0" : "1";
+}
+
+/* One flag on <html> saying a surface is open. It hangs off paintPrompt()
+   because that is the one call every open and every close already makes —
+   openSheet, openModal and both closers — so there is no path that can set
+   the panel and forget the flag. */
+function markPanel() {
+  document.documentElement.toggleAttribute("data-panel", !!(S.sheet || S.modal));
+}
+
+function paintPrompt() {
+  markPanel();
+  const p = $("[data-prompt]");
+  if (!S.near || S.sheet || S.modal) { p.hidden = true; return; }
+  const g = S.data.games.find((x) => x.slug === S.near);
+  // "Click Enter" is a keyboard instruction and there is no Enter key on a
+  // phone — the control is the pill itself, which is a real button.
+  const verb = isMobile() ? "Tap to" : "Click Enter to";
+  const text = g ? verb + " configure your " + g.name + " boost"
+    : S.near === "checkout" ? verb + " open the cashier"
+    : S.near === "reviews" ? verb + " read all reviews"
+    : verb + " open the mystery box";
+  p.style.setProperty("--gc", g ? g.color : S.data.accent);
+  $("[data-prompt-text]").textContent = text;
+  p.hidden = false;
+}
+
+function toast(text, secs, cart) {
+  const t = $("[data-toast]");
+  $("[data-toast-text]").textContent = text;
+  $("[data-toast-cart]").hidden = cart === false;
+  t.hidden = false;
+  clearTimeout(S.toastT);
+  S.toastT = setTimeout(() => (t.hidden = true), (secs || 3.5) * 1000);
+}
+
+/* the cashier's own screen reads the cart, so the kiosk can never disagree
+   with the pill in the top bar */
+function pushCashier() {
+  if (!S.scene) return;
+  const t = cartTotals();
+  S.scene.setCashier({
+    items: S.cart.map((it) => ({
+      color: it.color, short: it.short, title: it.title,
+      price: money(it.subtotal), eta: it.eta,
+      addons: it.lines.length ? it.lines.map((l) => l.name).join(", ") : "none",
+    })),
+    sub: money(t.sub), disc: t.disc ? money(t.disc) : "",
+    discLabel: t.pct > (S.data.promo.pct || 0) ? S.promoCode : S.data.promo.code,
+    total: money(t.total),
+    step: S.checkout === 3 ? "paid" : S.checkout === 2 ? "payment"
+      : S.checkout === 1 ? "details" : "review",
+    orderId: S.orderId,
+  });
+}
+
+/* ── chrome wiring ───────────────────────────────────────────────────────── */
+$("[data-open-cart]").addEventListener("click", () => openSheet("cart"));
+$("[data-open-reviews]").addEventListener("click", () => openSheet("reviews"));
+/* The chip WALKS you to the box rather than opening it from across the map —
+   the handoff's goMystery. Opening it from the top bar would make the object
+   in the arena decoration, and the walk is what makes it a place. Once the
+   box is claimed there is nothing to walk to, so it just shows the code. */
+$("[data-open-box]").addEventListener("click", () => {
+  S.audio && S.audio.blip();
+  if (S.mystery) return openMystery();
+  const id = S.scene.nearestBox([]) || "mystery";
+  if (S.near === id) return openMystery();
+  S.heading = id;
+  S.scene.goTo(id);
+  paintDock();
+});
+$("[data-toast-cart]").addEventListener("click", () => {
+  $("[data-toast]").hidden = true;
+  openSheet("cart");
+});
+$("[data-mute]").addEventListener("click", () => {
+  // while the context is blocked the pill is the way back IN, not a mute
+  // toggle — toggling mute on a silent arena does nothing anybody can hear
+  if (S.audio && !S.audio.active()) { S.audio.start(); paintTop(); return; }
+  S.muted = !S.muted;
+  S.audio && S.audio.setMuted(S.muted);
+  paintTop();
+});
+$("[data-jump]").addEventListener("click", () => S.scene && S.scene.jump());
+$("[data-prompt]").addEventListener("click", () => onInteract(S.near));
+
+/* Escape closes the top-most overlay, in the handoff's order. */
+addEventListener("keydown", (e) => {
+  if (e.key !== "Escape") return;
+  if (S.modal === "mystery") return closeModal();
+  if (S.modal === "checkout") return S.checkout === 3 ? finishOrder() : closeModal();
+  if (S.sheet) return closeSheet();
+});
+
+/* A page the search engines must not index, and a prototype a visitor can
+   always leave: the back-out is the real shop. */
+window.__arena = S;
+boot();

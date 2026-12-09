@@ -260,7 +260,14 @@
        (see the note on `configure` below), so borrowing it here would start
        double-counting boosting re-quotes as account picks. */
     account_shop: "account_shop", account_server: "account_server",
-    account_tiers: "account_tiers"
+    account_tiers: "account_tiers",
+    /* The 3D arena's own render receipt, and the same argument `account_shop`
+       makes: a session with a page_view on /arena and no `arena_enter` behind
+       it is one that loaded the page and never pressed Enter — a bounce on
+       the intro, or a browser that could not run WebGL at all. `page_view`
+       cannot say which, and without the difference the A/B against the
+       classic shop reads every one of them as a visitor who looked around. */
+    arena_enter: "arena_enter"
   };
 
   // Only these keys are carried, and each is stringified — a payload key that

@@ -10,6 +10,7 @@ carries the same system.
 """
 import hashlib
 import json
+import io
 import os
 import re
 import shutil
@@ -11915,6 +11916,54 @@ def emit_art():
     return n
 
 
+def emit_arena():
+    """Copy `proto/arena/` into `dist/arena/` and give it the SAME ad tags and
+    analytics beacon every other page carries.
+
+    ⚠ The tags are injected from `_gads_head()` / `_meta_pixel_head()` /
+    `_meta_domain_verify()` rather than pasted into the arena's own HTML. A
+    second copy of a pixel snippet is a second thing to forget when an id
+    changes, and a page on the main domain carrying a stale pixel is worse
+    than one carrying none. The arena standing alone — this repo's preview,
+    the published artifact — keeps the markers as comments and reports
+    nowhere, which is what it should do.
+
+    ⚠ It is NOT in the sitemap and carries `noindex`, like /ops: it is an
+    experiment running beside the shop, not a page to rank. Widen that the day
+    it stops being one.
+
+    Returns False when the folder is not there, so a checkout without the
+    prototype still builds."""
+    src = os.path.join(os.path.dirname(os.path.abspath(__file__)), "proto", "arena")
+    if not os.path.isdir(src):
+        return False
+    skip = {".md", ".pyc"}
+    for root, _dirs, files in os.walk(src):
+        for fn in files:
+            if os.path.splitext(fn)[1] in skip or fn in ("gen_data.py", "serve.py"):
+                continue
+            full = os.path.join(root, fn)
+            rel = os.path.relpath(full, src)
+            if fn == "index.html":
+                html = io.open(full, encoding="utf-8").read()
+                html = html.replace(
+                    "<!--ESB_TRACKING_HEAD-->",
+                    _gads_head() + _meta_pixel_head() + _meta_domain_verify())
+                html = html.replace("<!--ESB_TRACKING_BODY-->", _meta_pixel_noscript())
+                # the beacon is the site's own, so the arena's funnel lands in
+                # the same store and /ops compares the two arms with no second
+                # pipeline to keep in step
+                html = html.replace(
+                    "<!--ESB_TRACKING_JS-->",
+                    '<script src="%s" defer></script>' % av("/assets/js/analytics.js"))
+                write("/arena/" + rel.replace(os.sep, "/"), html)
+            else:
+                dst = os.path.join(DIST, "arena", rel)
+                os.makedirs(os.path.dirname(dst), exist_ok=True)
+                shutil.copyfile(full, dst)
+    return True
+
+
 def main():
     if os.path.isdir(DIST):
         shutil.rmtree(DIST)
@@ -12023,7 +12072,10 @@ def main():
     # robots.txt or any link on the site. Its own <meta robots> is noindex.
     write("/ops/index.html", page_ops())
 
-    print("built %d pages + %d images → %s  (+ /ops console)" % (len(pages), images, DIST))
+    arena = emit_arena()
+
+    print("built %d pages + %d images → %s  (+ /ops console%s)"
+          % (len(pages), images, DIST, ", + /arena" if arena else ""))
 
 
 if __name__ == "__main__":
