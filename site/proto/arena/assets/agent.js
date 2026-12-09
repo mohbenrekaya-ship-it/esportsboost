@@ -62,7 +62,15 @@ export function createAgent(api) {
       "A sitewide sale is running: " + D.promo.code + ", " + pct(D.promo.pct) + " off.",
       "Discounts never stack. The best single one applies.",
       "The mystery box in the arena gives one code per player, worth "
-        + api.mysteryLow + "% to " + api.mysteryHigh + "% off, and it replaces the sale rather than adding to it.",
+        /* ⚠ A RANGE ONLY WHEN THERE IS ONE. The deck is flat at the engine's
+           own rate, so this read "worth 20% to 20% off" the moment the
+           business capped the box — a sentence that reads as broken and
+           invites the player to ask what the other number is. It is derived
+           either way so a real weighted deck would still print a range. */
+        + (api.mysteryLow === api.mysteryHigh
+            ? api.mysteryLow + "% off"
+            : api.mysteryLow + "% to " + api.mysteryHigh + "% off")
+        + ", and it replaces the sale rather than adding to it.",
       "Rated " + a.rating + " from " + a.reviews + " reviews, " + a.tpReviews + " of them on Trustpilot.",
       a.clients + " customers served. " + a.online + " boosters on the roster, " + a.freeNow + " free right now.",
       "At most " + D.unitMax + " net wins or placement games per order.",
@@ -124,6 +132,12 @@ export function createAgent(api) {
         + "and name the code; never call the before-discount price discounted.",
       "- When the player wants something, call add_to_cart. When they are ready to pay, call "
         + "open_checkout.",
+      /* The model cannot see the cart between turns, so without this it will
+         cheerfully add a second order and then talk about "both" of them. */
+      "- The cart holds ONE order at a time, because checkout takes one "
+        + "configuration. Adding another REPLACES what is there — if the tool says it "
+        + "replaced something, tell the player what was swapped out. Never say the cart "
+        + "holds more than one.",
       "- If the current rank or the target is missing, ask ONE short question. "
         + (g ? "The game is already settled — do not ask it. " : "")
         + "Default to Solo and the player's current server unless told otherwise.",
@@ -284,11 +298,23 @@ export function createAgent(api) {
         execute: (inp) => {
           const { g, st, q } = resolve(fix(inp));
           const title = api.orderTitle(st);
-          api.addItem(st, q);
+          /* ⚠ The cart holds ONE order — the checkout takes a single
+             configuration — so this replaces whatever was there. The row it
+             replaced comes back here precisely so the model can say so: an
+             order that vanishes without a word is the failure the limit
+             exists to prevent, and the model cannot see the cart between
+             turns. */
+          const replaced = api.addItem(st, q);
           receipt(g.short + " · " + title + " · " + money(q.total), g.color);
           const c = api.cart();
-          return Object.assign({ added: title, game: g.name, cart_items: c.items.length,
-            cart_total: money(c.total) }, priced(q));
+          const out = Object.assign({ added: title, game: g.name,
+            cart_items: c.items.length, cart_total: money(c.total) }, priced(q));
+          if (replaced) {
+            out.replaced = replaced;
+            out.tell_the_player = "This replaced " + replaced
+              + " — the cart takes one order at a time. Say so.";
+          }
+          return out;
         },
       },
       {

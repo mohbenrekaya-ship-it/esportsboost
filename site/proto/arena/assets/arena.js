@@ -370,12 +370,16 @@ async function boot() {
       const t = cartTotals();
       return { items: S.cart, sub: t.sub, disc: t.disc, total: t.total };
     },
+    /* Returns the row it replaced, or null, so the agent can SAY that the
+       order it just added took the place of another one. */
     addItem: (st, q) => {
-      S.cart.push(cartRow(st, q));
+      const had = putInCart(st, q);
       S.audio && S.audio.coin();
       S.scene.burst(S.data.games[st.gi].color);
       paintTop(); pushCashier();
+      return had ? had.game + " · " + had.title : "";
     },
+    cartMax: 1,
     removeItem: (i) => { S.cart.splice(i, 1); paintTop(); pushCashier(); },
     applyCode: (code) => {
       const want = String(code || "").trim().toUpperCase();
@@ -1142,14 +1146,36 @@ function cartRow(st, q) {
   };
 }
 
+/* ⚠ THE CART HOLDS ONE ORDER, AND IT IS A LIMIT OF THE CHECKOUT RATHER THAN
+   A PREFERENCE. `/api/checkout` takes a single CONFIGURATION and re-prices it
+   server-side; there is no multi-item charge to send it. The cart accepted any
+   number and `payRow()` quietly paid for the OLDEST — so the cart sheet
+   advertised "3 items" over a combined total, the agent happily added a
+   fourth, and the buyer first learned which one was actually being bought at
+   step 2 of checkout, after typing their email. A cart that cannot charge what
+   it shows is worse than one that holds a single order and says so.
+
+   Adding over a full cart REPLACES, and every caller says what it replaced.
+   Refusing would make "Add to cart" a dead button at the moment it is pressed,
+   which is the one thing a primary action may not be; replacing without a word
+   would lose a configuration the player built. */
+function putInCart(st, q) {
+  const had = S.cart[0] || null;
+  S.cart = [cartRow(st, q)];
+  return had;
+}
+
 function addToCart() {
   const g = G(), q = quote();
   if (!q.ok) return;
-  S.cart.push(cartRow(S, q));
+  const had = putInCart(S, q);
   track("add_to_cart", itemParams(S, q));
   S.audio && S.audio.coin();
   S.scene.burst(g.color);
-  toast("Added " + g.short + " · " + q.title + ". Walking you to the cashier\u2026");
+  toast((had
+      ? "Swapped " + had.short + " · " + had.title + " for "
+      : "Added ")
+    + g.short + " · " + q.title + ". Walking you to the cashier\u2026");
   pushCashier();
   closeSheet();
   /* closeSheet() repaints, so the heading is set after it or the dock would
@@ -1224,8 +1250,12 @@ function renderCart() {
     + '<button class="btn" data-go-pay' + (S.cart.length ? "" : " disabled")
     + ">Checkout</button>";
 
+  /* The limit is stated HERE, where the buyer is looking at their order,
+     rather than at step 2 of checkout after they have typed their email —
+     which is where the cart used to break the news that only one of its
+     rows was being paid for. "1 item" was true and told them nothing. */
   sheetShell(S.data.accent, "", "Your cart",
-    S.cart.length + (S.cart.length === 1 ? " item" : " items"), b, foot);
+    S.cart.length ? "One order at a time" : "Empty", b, foot);
   sheetEl.querySelectorAll("[data-rm]").forEach((n) => n.addEventListener("click", (e) => {
     S.cart.splice(+e.currentTarget.dataset.rm, 1);
     S.audio && S.audio.close();
@@ -1799,6 +1829,11 @@ function renderCheckout() {
       + '<div class="tot"><span>Total</span><b>'
       + esc(money(rp ? rp.total : t.total)) + "</b></div></div>"
       + (S.payNote ? '<p class="note">' + esc(S.payNote) + "</p>" : "")
+      /* ⚠ Kept as a GUARD, not a routine case: `putInCart()` and the restore
+         clamp mean the cart holds one row, so this should never render. It
+         stays because the thing it catches is a buyer being charged for one
+         of several rows without being told — if a third push path is ever
+         added, this is what says so instead of the till staying quiet. */
       + (extra > 0
         ? '<p class="note">Paying for ' + esc(row.game) + " · " + esc(row.title)
           + ". The other " + extra + (extra > 1 ? " rows stay" : " row stays")
@@ -2202,7 +2237,10 @@ function restoreCart() {
     if (!raw) return;
     const d = JSON.parse(raw);
     if (!d || !Array.isArray(d.cart) || !d.cart.length) return;
-    S.cart = d.cart;
+    // ⚠ A session saved before the one-order rule can hold several rows, and
+    // only the first was ever payable. Clamp on the way in rather than let a
+    // legacy cart reintroduce the state the rule exists to prevent.
+    S.cart = d.cart.slice(0, 1);
     S.email = d.email || ""; S.discord = d.discord || "";
     S.promo = d.promo || ""; S.promoPct = d.promoPct || 0;
     S.promoCode = d.promoCode || ""; S.promoOk = !!d.promoOk;
