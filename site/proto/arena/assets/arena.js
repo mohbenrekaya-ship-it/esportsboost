@@ -1071,6 +1071,22 @@ function renderCart() {
       + '<div class="ci-r"><div class="ci-p">' + esc(money(it.subtotal)) + "</div>"
       + '<button class="ci-x" data-rm="' + i + '">Remove</button></div></div>').join("");
   }
+  /* ⚠ A way INTO the cashier's chat from the cart. The tab above only
+     appears once a conversation exists, and the only way to start one was to
+     walk the avatar all the way to the kiosk — so from the cart, which is
+     where somebody actually has a question about their order, Nova was
+     unreachable. Drawn only when the agents can really answer (`aiLive`),
+     the same rule that governs every other Ask affordance on the page: an
+     invitation that cannot be honoured is worse than none. */
+  if (S.aiLive !== false) {
+    b += '<button class="ask-nova" data-ask-nova>'
+      + '<span class="ask-av" aria-hidden="true">N</span>'
+      + '<span class="ask-tx"><b>Ask Nova</b>'
+      + "<i>" + esc(S.cart.length
+          ? "Questions about this order? She can change it for you."
+          : "Tell her your game and rank — she'll price it and add it here.")
+      + "</i></span><span class=\"ask-go\" aria-hidden=\"true\">→</span></button>";
+  }
   b += '<div><p class="lab">Discount code</p><div class="promo">'
     + '<input type="text" data-promo value="' + esc(S.promo)
     + '" placeholder="Enter a code" autocomplete="off" spellcheck="false">'
@@ -1118,6 +1134,11 @@ function renderCart() {
     paintTop(); pushCashier(); renderCart();
   };
   $("[data-apply]", sheetEl).addEventListener("click", apply);
+  const nova = $("[data-ask-nova]", sheetEl);
+  if (nova) nova.addEventListener("click", () => {
+    S.audio && S.audio.blip();
+    openChat("checkout");
+  });
   inp.addEventListener("keydown", (e) => { if (e.key === "Enter") apply(); });
   const pay = $("[data-go-pay]", sheetEl);
   if (pay) pay.addEventListener("click", () => { closeSheet(); openCheckout(); });

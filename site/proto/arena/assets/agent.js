@@ -311,13 +311,91 @@ export function createAgent(api) {
   }
 
   /* ── the call ─────────────────────────────────────────────────────────── */
+  /* TWO TRANSPORTS, ONE CONTRACT. `window.claude` exists on the artifact host
+     and nowhere else, so on esportsboost.com the agents reach Claude through
+     our own `/api/arena/agent` instead. Both are resolved to the SAME shape —
+     `sample(messages, {system, tools, modelTier}) → {text}` — so everything
+     above this line, the prompts and all five tools, is written once and does
+     not know which one it is talking through.
+
+     ⚠ THE TOOL LOOP IS HERE, on purpose, in both transports. Every tool
+     mutates the arena — the cart, the configurator, the checkout — which
+     lives in this page. A server running the loop would have to reach back
+     into a tab it cannot see, so the server stays a message proxy and this
+     side runs `execute()` and posts the results back. */
+  const AGENT_URL = "/api/arena/agent";
+  const MAX_HOPS = 6;   // a turn that cannot settle in six tool rounds is stuck
+
+  /* The HTTP transport, shaped to look exactly like the host's `sample`. */
+  async function httpSample(messages, opts) {
+    const tools = (opts.tools || []);
+    const byName = {};
+    tools.forEach((t) => { byName[t.name] = t; });
+    const wire = tools.map((t) => ({
+      name: t.name, description: t.description, input_schema: t.inputSchema,
+    }));
+    const msgs = messages.map((m) => ({ role: m.role, content: m.content }));
+
+    for (let hop = 0; hop < MAX_HOPS; hop++) {
+      const r = await fetch(AGENT_URL, {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ messages: msgs, system: opts.system, tools: wire }),
+      });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok) {
+        const err = new Error(d.error || ("http_" + r.status));
+        /* 503 is the documented degrade (no key); the caller reads this the
+           same way it reads the host refusing the capability. */
+        err.code = r.status === 503 ? "not_granted"
+          : r.status === 429 ? "rate_limited" : "upstream";
+        err.message = d.message || err.message;
+        throw err;
+      }
+      const blocks = d.content || [];
+      const calls = blocks.filter((b) => b.type === "tool_use");
+      if (!calls.length || d.stop_reason !== "tool_use") {
+        return { text: blocks.filter((b) => b.type === "text")
+          .map((b) => b.text).join("").trim() };
+      }
+      msgs.push({ role: "assistant", content: blocks });
+      const results = [];
+      for (const c of calls) {
+        const t = byName[c.name];
+        let out, bad = false;
+        try {
+          out = t ? await t.execute(c.input || {}) : { error: "unknown tool" };
+        } catch (e) {
+          /* ⚠ A tool that threw is reported BACK to the model rather than
+             killing the turn: "that rank is not on this ladder" is something
+             it can recover from by asking, and an exception here would leave
+             the player staring at a dead chat. */
+          out = { error: String((e && e.message) || e) }; bad = true;
+        }
+        results.push({ type: "tool_result", tool_use_id: c.id,
+                       content: JSON.stringify(out === undefined ? {} : out),
+                       is_error: bad || undefined });
+      }
+      msgs.push({ role: "user", content: results });
+    }
+    return { text: "That took more steps than I expected — tell me the game and "
+      + "the rank you want and I will price it straight away." };
+  }
+
   let sample;            // resolved once; null means this view cannot ask Claude
   let asked = false;
   async function ready() {
     if (asked) return sample;
     asked = true;
+    /* The host's own capability first: on the artifact it needs no key of
+       ours and costs us nothing. Our route is the fallback. */
     try { sample = (window.claude && window.claude.use) ? await window.claude.use("sample") : null; }
     catch (e) { sample = null; }
+    if (sample) return sample;
+    try {
+      const r = await fetch(AGENT_URL, { method: "GET" });
+      const d = await r.json().catch(() => ({}));
+      sample = (r.ok && d.ok) ? httpSample : null;
+    } catch (e) { sample = null; }
     return sample;
   }
 
@@ -355,6 +433,14 @@ export function createAgent(api) {
       if (e && e.code === "not_granted") {
         return { text: "I'm switched off for this view. Configure it at the booth and I'll see you "
           + "at the till.", offline: true, receipts };
+      }
+      /* ⚠ Said plainly, and NOT as "offline" — the agent is fine, this
+         visitor has simply used their allowance. Marking it offline would
+         withdraw every Ask bar on the page for the rest of the visit over
+         something that clears itself in a few minutes. */
+      if (e && e.code === "rate_limited") {
+        return { text: e.message || "You've asked a lot in a short time — give it a few "
+          + "minutes. You can still configure and check out at the booth.", receipts };
       }
       return { text: "My terminal glitched for a second — try that again?", receipts };
     }

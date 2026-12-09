@@ -625,3 +625,76 @@ that can quote, add to cart, apply a code and open checkout.
   the session, so an edit to `scene.js` lands on disk, the page reloads, and the
   OLD file runs. There is no build step here, so nothing else catches it. It
   cost an afternoon once already.
+
+## The agents on our own domain — `src/arena_agent.py`
+
+Nova and the six game experts are real tool-using agents: they quote off the
+same engine the booth does, put a row in the cart, apply a code and open
+checkout. They reach Claude through `window.claude`, which exists on the
+artifact host **and nowhere else** — so on esportsboost.com the arena asked at
+boot, got nothing, and withdrew every invitation. No Ask bars, no pitch
+bubbles, the cashier opening the cart instead of Nova. That is still the
+behaviour whenever no transport answers, and it is deliberate: an invitation
+that cannot be honoured is worse than none.
+
+`POST /api/arena/agent` is the second transport. Both resolve to the same
+shape — `sample(messages, {system, tools, modelTier}) → {text}` — so the
+prompts and all five tools are written once and do not know which one they are
+talking through. The host's own capability is tried first: on the artifact it
+costs us nothing.
+
+```
+browser ──POST /api/arena/agent──► arena_agent.py ──► api.anthropic.com
+   │                                                        │
+   └──◄──── the reply verbatim, tool_use blocks and all ◄────┘
+   │
+   └─ runs the tools ITSELF, appends tool_result, posts again
+```
+
+- ⚠ **THE TOOL LOOP STAYS IN THE BROWSER.** Every tool mutates the arena — the
+  cart, the configurator, the checkout — which lives in the page. A server
+  running the loop would have to reach back into a tab it cannot see. So the
+  endpoint forwards one turn, returns what the model said, and holds no
+  conversation state at all; `httpSample()` in `agent.js` runs `execute()` and
+  posts the results back. Statelessness is also what makes it safe on a
+  function that freezes between calls.
+- ⚠ **A tool that throws is reported BACK to the model, never killed.** "No
+  such game. Use one of: league-of-legends, …" is something it recovers from by
+  correcting itself; an exception would leave the player staring at a dead
+  chat. Verified end to end against a stubbed route: a wrong game name, a
+  missing `service` and a wrong field name each came back as a usable
+  correction, and the fourth attempt put `Iron IV → Gold IV` in the cart at the
+  engine's own $76 → $65.
+- ⚠ **IT IS A PUBLIC ENDPOINT SPENDING OUR MONEY.** An unguarded proxy with a
+  key behind it is free Claude for anybody who finds it, billed to us. Four
+  things bound it and none is optional: a per-client rate limit (`MAX_TURNS`
+  in `WINDOW`), caps on message count / length / tool count, `max_tokens`
+  pinned in the module and never read from the body, and a system preamble we
+  prepend that the caller cannot remove. The preamble is mitigation, not a
+  wall — **the rate limit is what caps the bill**, so tune that before
+  relaxing anything else.
+- **`x-forwarded-for` is a LIST and the client is the FIRST entry.** Read the
+  last and every visitor shares the edge's address, so one heavy user rate
+  limits the whole site out of the till.
+- **The rate limiter fails OPEN**, unlike the webhook's signature check. A
+  store hiccup must not lock the shop's own customers out of the cashier; the
+  cost of being wrong here is a few cents and there it is a free order.
+- **A 429 is not "offline".** It is said plainly and the agents stay live —
+  marking it offline would withdraw every Ask bar for the rest of the visit
+  over something that clears itself in minutes.
+- **Unconfigured degrades, never pretends.** No `ANTHROPIC_API_KEY` → the
+  route answers 503, `GET` answers `{"ok": false}`, and the arena keeps the
+  agents switched off. Same contract as the Stripe and SMTP seams.
+- **The cart has its own way in** (`[data-ask-nova]`). The chat tab only
+  appears once a conversation exists, and the only way to start one was to
+  walk the avatar to the kiosk — so from the cart, where somebody actually has
+  a question about their order, Nova was unreachable. Drawn only when
+  `aiLive`, like every other Ask affordance.
+- **Restart the server after touching this file** — the route lives in
+  `serve.py`; `api/arena/agent.py` is the Vercel shell. Env: `ANTHROPIC_API_KEY`
+  (required), `ARENA_AGENT_MODEL` (default `claude-haiku-5-5` — the client asks
+  for the "quick" tier), `ARENA_AGENT_MAX_TURNS` (40), `ARENA_AGENT_WINDOW`
+  (900).
+- **Tests**: `python3 site/tests/test_arena_agent.py` — 32 of them, with the
+  upstream call stubbed in every test that reaches it, so a run can never
+  spend money or reach the API.

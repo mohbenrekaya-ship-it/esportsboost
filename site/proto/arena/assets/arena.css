@@ -643,3 +643,24 @@ select{background-image:linear-gradient(45deg,transparent 50%,var(--muted) 50%),
   content:"";position:sticky;bottom:0;left:0;right:0;height:0;
   flex:0 0 auto;pointer-events:none;
 }
+
+/* ── the way into the cashier's chat, from the cart ───────────────────────
+   The chat tab only exists once a conversation does, and the only way to
+   start one was to walk the avatar to the kiosk — so from the cart, where
+   somebody actually has a question about their order, Nova was unreachable.
+   Drawn as a row rather than a button: it is an offer to talk, not the
+   action this sheet is for, and the Checkout button below must stay the one
+   filled thing in the panel. */
+.ask-nova{display:flex;align-items:center;gap:11px;width:100%;text-align:left;
+  padding:11px 12px;border-radius:10px;cursor:pointer;
+  background:rgba(255,255,255,.035);border:1px solid var(--hair);
+  color:var(--text);transition:border-color .16s,background .16s}
+.ask-nova:hover{border-color:color-mix(in srgb,var(--acc) 48%,transparent);
+  background:rgba(255,255,255,.06)}
+.ask-av{flex:none;width:30px;height:30px;border-radius:999px;
+  display:grid;place-items:center;font:800 13px var(--disp);
+  color:#120a06;background:var(--acc)}
+.ask-tx{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.ask-tx b{font:700 13.5px var(--ui)}
+.ask-tx i{font-style:normal;font:500 11.5px/1.35 var(--ui);color:var(--muted)}
+.ask-go{flex:none;color:var(--muted);font-size:15px}

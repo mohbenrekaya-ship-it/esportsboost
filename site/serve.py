@@ -69,6 +69,7 @@ import boosters   # noqa: E402  — roster store behind /api/boosters (also used
 import carts      # noqa: E402  — abandoned-checkout capture behind /api/cart (also used by /api)
 import demand     # noqa: E402  — catalogue demand capture behind /api/demand (also used by /api)
 import guides     # noqa: E402  — free-guides mailing list behind /api/guides (also used by /api)
+import arena_agent
 import mystery    # noqa: E402  — mystery-discount capture behind /api/bingo (also used by /api)
 import mailer     # noqa: E402  — outbound SMTP seam (support tickets, order mail)
 import oauth      # noqa: E402  — social sign-in (Google/Discord), also used by /api
@@ -227,6 +228,17 @@ class Handler(SimpleHTTPRequestHandler):
             # open sweep endpoint is a free way to make the site mail people.
             status, payload = carts.process_sweep(self._read_body(), self.headers.get)
             return self._json(status, payload)
+        if route == "/api/arena/agent":
+            # The arena's sales agents. A message PROXY and nothing more: the
+            # tool loop runs in the browser, because every tool the agents
+            # have mutates the cart and the configurator, which live there.
+            # This end holds the key, the rate limit and the caps. Without
+            # ANTHROPIC_API_KEY it answers 503 and the arena keeps the agents
+            # switched off rather than inviting anyone to talk to a thing that
+            # cannot answer. See src/arena_agent.py.
+            status, payload = arena_agent.process(
+                self._read_body(), self.headers.get)
+            return self._json(status, payload)
         if route == "/api/bingo":
             # Public, like /api/collect: the mystery-discount modal is on the
             # nine game pages. Captures an email and issues ONE single-use,
@@ -294,6 +306,10 @@ class Handler(SimpleHTTPRequestHandler):
                 urllib.parse.urlsplit(self.path).query).get("token", [""])[0]
             status, payload = carts.process_resolve(tok)
             return self._json(status, payload)
+        if route == "/api/arena/agent":
+            # Probed at boot so the arena can decide whether to offer its
+            # agents at all. Says only whether the key is there.
+            return self._json(200, {"ok": arena_agent.configured()})
         if route == "/api/bingo":
             # Resolve a mystery-discount token → its percentage. The ONLY route
             # to it, exactly like /api/cart: not in data.js, so a client cannot
