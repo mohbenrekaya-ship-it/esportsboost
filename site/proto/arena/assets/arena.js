@@ -250,15 +250,14 @@ async function boot() {
      marks: swap before launch. */
   const star = '<svg viewBox="0 0 20 20" aria-hidden="true"><path fill="#fff" '
     + 'd="M10 2.6 12.1 7.6 17.5 8 13.4 11.5 14.7 16.8 10 13.9 5.3 16.8 6.6 11.5 2.5 8 7.9 7.6Z"/></svg>';
-  /* Both forms ride in the DOM and CSS picks one. On a phone the handoff
-     drops the review COUNT and keeps the name — which is also the safer half:
-     the count that may stand beside Trustpilot's name is the 229 actually on
-     Trustpilot, never the 3,140-review corpus, and a line with no count
-     cannot get that wrong at all. */
+  /* ⚠ The COUNT is deliberately not drawn — the score is the whole line.
+     The only count that may stand beside Trustpilot's name is the 229
+     actually on Trustpilot, never the 3,140-review corpus, and a line with
+     no count cannot get that wrong at all. `tpReviews` stays in the data for
+     the sheet that does publish it. */
   $("[data-trust]").innerHTML = '<span class="tp-stars" aria-hidden="true">'
     + star.repeat(5) + "</span><b>" + esc(D.stats.rating.split("/")[0].trim())
-    + '</b><i class="tp-name">Trustpilot</i><s>' + esc(D.stats.tpReviews)
-    + " reviews on Trustpilot</s>";
+    + '</b><i class="tp-name">Trustpilot</i>';
   S.region = G().regions[0];
   S.to = Math.min(G().ladder.length - 1, 12);
   drawDockHint();

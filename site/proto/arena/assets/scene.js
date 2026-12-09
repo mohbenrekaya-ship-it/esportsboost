@@ -331,7 +331,15 @@ export async function createShop(o) {
 
   const R = 19;
   games.forEach((gm, i) => {
-    const a = Math.PI / 6 + (i * Math.PI) / 3;
+    /* ⚠ The first two games in the catalogue face the player on arrival.
+       The avatar spawns looking toward 180°, so the two slots flanking it
+       (150° and 210°) are the first thing anybody sees — and they held
+       whatever happened to sit third and fourth in the list, which was
+       Marvel Rivals and Teamfight Tactics. League and Valorant are the two
+       the shop actually runs on, and the ad spend points at them, so the
+       ring is offset two slots to put them there. Everything else hangs off
+       this group, so the aisles, the NPCs and the dock follow it. */
+    const a = Math.PI / 6 + ((i + 2) * Math.PI) / 3;
     const col = gm.color;
     const grp = new THREE.Group(); grp.position.set(Math.cos(a) * R, 0, Math.sin(a) * R); scene.add(grp); grp.lookAt(0, 0, 0);
     grp.userData.interact = gm.id;

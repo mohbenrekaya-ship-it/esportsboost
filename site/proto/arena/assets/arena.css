@@ -44,8 +44,12 @@ input::placeholder{color:var(--off)}
   padding-bottom:max(clamp(20px,6vh,72px),env(safe-area-inset-bottom));
   background:linear-gradient(0deg,rgba(11,10,9,.88),rgba(11,10,9,.05) 75%),
              linear-gradient(90deg,rgba(11,10,9,.55),rgba(11,10,9,0) 60%)}
+/* Centred, not top-left. With the BETA chip gone the lockup is a short word
+   mark, and hung in the corner of a 3D room it read as a watermark over
+   somebody else's picture rather than as the brand of the place. The phone
+   has centred it from the start; this is the desktop catching up. */
 .intro-brand{position:absolute;top:max(18px,env(safe-area-inset-top));
-  left:clamp(12px,4vw,22px);gap:10px}
+  left:50%;transform:translateX(-50%);gap:10px}
 .intro-in{max-width:640px;margin-top:auto;
   display:flex;flex-direction:column;gap:clamp(10px,2.4vh,22px)}
 .eyebrow{margin:0;font:500 12px var(--mono);letter-spacing:.14em;color:var(--acc);text-transform:uppercase}
@@ -85,8 +89,6 @@ input::placeholder{color:var(--off)}
 .brand>span{min-width:0;overflow:hidden;text-overflow:ellipsis}
 .brand svg{color:var(--acc);flex:none}
 .brand b{font-weight:800}
-.chip-beta{font:500 11px var(--mono);letter-spacing:.12em;color:var(--acc);
-  border:1px solid rgba(255,90,31,.45);padding:3px 7px;border-radius:4px;white-space:nowrap}
 .pill{display:flex;align-items:center;gap:8px;height:38px;padding:0 14px;flex:none;
   border-radius:999px;background:rgba(14,12,10,.75);border:1px solid var(--hair);
   color:var(--text-2);font:500 14px var(--ui);white-space:nowrap;cursor:pointer}
@@ -580,7 +582,7 @@ select{background-image:linear-gradient(45deg,transparent 50%,var(--muted) 50%),
   .intro{padding:64px clamp(14px,5vw,20px) 16px;
     padding-bottom:max(16px,env(safe-area-inset-bottom));
     background:linear-gradient(0deg,rgba(11,10,9,.97) 0%,rgba(11,10,9,.9) 34%,transparent 58%)}
-  .intro-brand{left:50%;transform:translateX(-50%);top:max(10px,env(safe-area-inset-top))}
+  .intro-brand{top:max(10px,env(safe-area-inset-top))}
   .intro-in{max-width:none;width:100%;gap:clamp(9px,2vh,16px)}
   /* each line holds together: a headline that wraps mid-sentence on a phone
      reads as a paragraph, not a headline */
@@ -599,7 +601,6 @@ select{background-image:linear-gradient(45deg,transparent 50%,var(--muted) 50%),
   .intro-b{display:none}
 }
 @media (max-width:760px){
-  .chip-beta{display:none}
   .brand{font-size:15px;gap:8px}
   .money .v{font-size:28px}
   .sheet{height:min(76vh,620px)}
