@@ -1485,6 +1485,134 @@ FILMS = {
             "Your account, your region, your own hours.",
             "eSports Boost. Link below.",
         ]),
+
+    # ══ TEN MORE, IN THREE CATEGORIES ═════════════════════════════════════
+    # 89-98. Four AIDA, three PAS, three BAB. ⚠ WHAT MAKES THEM DIFFERENT IS
+    # THE LEAD OBJECT — the screen each one opens its argument on. Ten films
+    # that all open on a defeat screen are one film shown ten times.
+    # ⚠ ALL TEN OPEN ON THE IDENTIFICATION HOOK (2026-12-08, the business's
+    # call). Six opened cold on their object for one revision, as a test of
+    # whether the object alone stops a thumb. That is the wrong test for this
+    # buy: these run on META, where the audience is broad by construction and
+    # the first second has to sort the feed itself. A cold open spends that
+    # second on a picture that only means something to somebody already
+    # qualified.
+
+    'lock-screen': dict(
+        n=89, title='Notifications', mood='electro', prices=[],
+        lines=[
+            'Do you play League of Legends, Valorant, Marvel Rivals, or any other ranked game below?',
+            'Minus eighteen. Minus twenty-two. Demoted.',
+            'Four hundred of those this season.',
+            'A Master player takes the account instead.',
+            'The only notification worth waiting for.',
+            'eSports Boost. Link below.',
+        ]),
+
+    'the-ladder': dict(
+        n=90, title='The ladder', mood='pop', prices=[],
+        lines=[
+            'Do you play League of Legends, Valorant, Marvel Rivals, or any other ranked game below?',
+            'This is the ladder. You are here.',
+            'You have been here since March.',
+            'The players above you are not better. They are just further.',
+            'A Master player moves you up it.',
+            'You pick the rung. He plays until you are on it.',
+            'eSports Boost. Link below.',
+        ]),
+
+    'the-client': dict(
+        n=91, title='The client', mood='calm', prices=[],
+        lines=[
+            'Do you play League of Legends, Valorant, Marvel Rivals, or any other ranked game below?',
+            'This is the screen you open every night.',
+            'And the number on it has not changed in months.',
+            'Somebody who plays for a living can change it in days.',
+            'Open the client on the rank you picked.',
+            'eSports Boost. Link below.',
+        ]),
+
+    'six-weeks': dict(
+        n=92, title='Six weeks', mood='electro', prices=[],
+        lines=[
+            'Do you play League of Legends, Valorant, Marvel Rivals, or any other ranked game below?',
+            'There are six weeks left in the season.',
+            'At four games a night, that is nothing.',
+            "At a Master player's win rate, it is enough.",
+            'He plays. You watch the rank move.',
+            'End the season on the rank you wanted.',
+            'eSports Boost. Link below.',
+        ]),
+
+    'the-dodge': dict(
+        n=93, title='The dodge', mood='electro', prices=[],
+        lines=[
+            'Do you play League of Legends, Valorant, Marvel Rivals, or any other ranked game below?',
+            'Someone dodges. Queue again.',
+            'Someone goes afk. Queue again.',
+            'Two hours, nothing to show for it.',
+            'A Master player sits in that queue instead of you.',
+            'eSports Boost. Link below.',
+        ]),
+
+    'promo-series': dict(
+        n=94, title='The promo', mood='pop', prices=[],
+        lines=[
+            'Do you play League of Legends, Valorant, Marvel Rivals, or any other ranked game below?',
+            'You get to the promotion game every time.',
+            'And every time it is the one you lose.',
+            'Three series this month. Same rank.',
+            'A Master player does not play the promo differently. That is why he wins it.',
+            'Get through the game you keep losing.',
+            'eSports Boost. Link below.',
+        ]),
+
+    'the-streak': dict(
+        n=95, title='The streak', mood='electro', prices=[],
+        lines=[
+            'Do you play League of Legends, Valorant, Marvel Rivals, or any other ranked game below?',
+            'One loss. Two. Five.',
+            'The more you want the rank, the worse you play.',
+            'You know it is tilt. It happens anyway.',
+            'A booster does not tilt on your account.',
+            'He plays your games cold.',
+            'eSports Boost. Link below.',
+        ]),
+
+    'after-midnight': dict(
+        n=96, title='After midnight', mood='calm', prices=[],
+        lines=[
+            'Do you play League of Legends, Valorant, Marvel Rivals, or any other ranked game below?',
+            'It is two in the morning and you are still queueing.',
+            'Now picture waking up two divisions higher.',
+            'You did not play a single game.',
+            'A Master player did, while you slept.',
+            'eSports Boost. Link below.',
+        ]),
+
+    'friends-list': dict(
+        n=97, title='The friends list', mood='pop', prices=[],
+        lines=[
+            'Do you play League of Legends, Valorant, Marvel Rivals, or any other ranked game below?',
+            'Every name on your list outranks you.',
+            'They queue without you now.',
+            'Now picture your name at the top of it.',
+            "That is a few days of somebody else's time.",
+            'Get back in their lobby.',
+            'eSports Boost. Link below.',
+        ]),
+
+    'before-after': dict(
+        n=98, title='Before and after', mood='calm', prices=[],
+        lines=[
+            'Do you play League of Legends, Valorant, Marvel Rivals, or any other ranked game below?',
+            'This is your rank.',
+            'This is the rank you have been playing for.',
+            'The distance between them is a few days, not another season.',
+            'One order closes it.',
+            'A Master player plays until it is there.',
+            'eSports Boost. Link below.',
+        ]),
 }
 
 

@@ -144,6 +144,21 @@ kbd{display:grid;place-items:center;width:22px;height:22px;border-radius:5px;
 .gpill i{width:8px;height:8px;border-radius:50%;background:var(--gc,var(--acc));flex:none;
   box-shadow:0 0 10px var(--gc,var(--acc))}
 .gpill s{text-decoration:none;font:500 11px var(--mono);color:var(--muted);letter-spacing:.04em}
+/* One box for six marks of wildly different proportion — League's stacked
+   two-liner is 2.6:1, Overwatch's is 9.3:1, Dota's is square. `contain`
+   inside a fixed box is what makes them read as one row: each is as large as
+   it can be without ever being taller than the pill's own type or wider than
+   a name would have been. Whitened, because the files carry their publisher's
+   colour (League gold, Valorant red) and six brand palettes in one rail is
+   six accents fighting the one the dot already carries. */
+.gpill .glogo{height:24px;max-width:118px;width:auto;object-fit:contain;flex:none;
+  filter:brightness(0) invert(1);opacity:.93}
+.gpill[aria-current=true] .glogo{opacity:1}
+/* The name is the fallback, not the default: shown only beside a symbol that
+   does not spell the game out, or when the file is missing altogether. */
+.gpill b{display:none;font:inherit}
+.gpill.is-mark b,.gpill.is-word b{display:inline}
+.gpill.is-mark .glogo{height:22px}
 .gpill-rev{font-size:15px}
 .gpill-myst{background:var(--grad);border:0;color:#120a06}
 .gpill-myst i{width:20px;height:20px;border-radius:50%;background:#120a06;color:var(--acc-lit);
@@ -239,10 +254,24 @@ select{background-image:linear-gradient(45deg,transparent 50%,var(--muted) 50%),
 .unitnote{margin:8px 0 0;font:500 13px var(--ui);color:var(--muted)}
 .unitnote b{color:var(--gc,var(--acc))}
 .seg{display:flex;gap:6px}
-.seg button{flex:1;height:44px;border-radius:10px;border:1px solid var(--hair);
-  background:rgba(255,255,255,.03);color:var(--text-2);font:600 14px var(--ui);cursor:pointer}
+/* 46px, not 44: this control sits in a two-up row beside a `select`, which is
+   46px, and a 2px disagreement across a row of two framed boxes reads as a
+   mistake at exactly the width where both are visible at once. */
+.seg button{flex:1;min-width:0;height:46px;border-radius:10px;border:1px solid var(--hair);
+  background:rgba(255,255,255,.03);color:var(--text-2);font:600 14px var(--ui);cursor:pointer;
+  display:flex;align-items:center;justify-content:center;gap:7px;white-space:nowrap}
 .seg button[aria-pressed=true]{background:rgba(255,255,255,.08);border-color:var(--gc,var(--acc));color:var(--text)}
-.seg small{display:block;font:500 10px var(--mono);color:var(--muted)}
+/* Duo's delta. A pill rather than a second line, because the button is 89px
+   wide in the sheet and a stacked sub-line is what used to overflow it. */
+.seg em{font-style:normal;font:600 10px var(--mono);letter-spacing:.04em;
+  padding:3px 6px;border-radius:999px;background:rgba(255,255,255,.07);color:var(--muted)}
+.seg button[aria-pressed=true] em{background:color-mix(in srgb,var(--gc,var(--acc)) 24%,transparent);
+  color:var(--text-2)}
+/* The row and the sentence that explains the pick are ONE flex child, so the
+   body's 17px gap falls outside them and the note sits close to the control
+   it describes rather than halfway to the next block. */
+.qrow{display:flex;flex-direction:column}
+.segnote{margin:9px 0 0;font:500 12.5px/1.45 var(--ui);color:var(--muted)}
 .opt{display:flex;align-items:flex-start;gap:12px;padding:13px 14px;border-radius:11px;
   border:1px solid var(--hair);background:rgba(255,255,255,.025);cursor:pointer;margin-bottom:8px}
 .opt:hover{border-color:var(--hair-2)}
@@ -566,6 +595,8 @@ select{background-image:linear-gradient(45deg,transparent 50%,var(--muted) 50%),
     padding:2px;scrollbar-width:none;scroll-snap-type:x proximity}
   .dock-row::-webkit-scrollbar{display:none}
   .gpill{height:52px;scroll-snap-align:start}
+  .gpill .glogo{height:26px;max-width:104px}
+  .gpill.is-mark .glogo{height:24px}
   .dock-hint{font-size:12px}
   .dock-hint kbd{display:none}
   /* A sheet takes 70% of a phone; the top bar then competes with it over

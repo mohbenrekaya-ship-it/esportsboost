@@ -66,6 +66,10 @@ const S = {
   revTab: "reviews",
   checkout: 0, email: "", discord: "", emailErr: "", pay: "card", orderId: "",
   paying: false, payErr: "", payNote: "", minting: false, bingoToken: "",
+  /* back from Stripe. `paid` is a CONFIRMED session — set only from
+     /api/session's own answer, never from the fact that we were redirected
+     here, because the success URL is just a URL and anyone can type it. */
+  confirming: false, paid: null,
   muted: false,
   mystery: null,            // {pct, code} once the box is opened
   rolling: false, rollN: 0,
@@ -101,10 +105,35 @@ const BINGO_PCT = +((document.querySelector('meta[name="esb-bingo-pct"]') || {})
    not mention odds, a range or luck — `test_copy_claims_no_odds` enforces
    exactly that. Do not copy this card's wording back onto that one. Nothing
    here states a probability either way. */
-const DECK = BINGO_PCT ? [BINGO_PCT] : [20, 25, 30, 35];
+/* ⚠ The fallback deck is what the arena standing ALONE pays — the proto
+   server, the published artifact — where no meta tag has been injected. It
+   was [20, 25, 30, 35], the handoff's weighted table, whose top rung is now
+   above the 20% cap the business set on 2026-12-09. A demo that advertises a
+   figure the shop will not honour is the one thing this deck may not do, so
+   it is the cap, flat, exactly as the live site's is. */
+const DECK = BINGO_PCT ? [BINGO_PCT] : [20];
 const FLAT = DECK.length === 1;   // one rung: name the figure, never a range
 const MYSTERY_LOW = Math.min(...DECK), MYSTERY_HIGH = Math.max(...DECK);
 const BOX_KEY = "esb-arena-box";
+
+/* ⚠ THE CART HAS TO SURVIVE THE HOP TO STRIPE, or paying is a one-way door.
+   Stripe Checkout is a navigation away and back: the page is torn down and
+   re-booted, so an in-memory cart is gone by the time the buyer returns —
+   and on a CANCEL that means someone who had second thoughts about the card
+   comes back to an empty arena and has to configure the whole order again.
+   Nobody does; they leave.
+
+   sessionStorage, not local: the hop is same-tab, so it survives exactly as
+   long as it has to and a closed tab takes the cart with it. A cart that
+   outlived the browser would be a different decision — it means quoting a
+   price that may have moved — and this is not the place to take it.
+
+   PEND_KEY is what we knew at the moment of leaving: the order id the server
+   minted and the address it goes to. It is the fallback the DONE screen
+   reads when /api/session cannot be reached, so a buyer whose connection
+   drops on the way back is still told their order number. */
+const CART_KEY = "esb-arena-cart";
+const PEND_KEY = "esb-arena-pending";
 
 const MODE_ADDON = { "Solo": "soloq", "Duo queue": "schedule" };
 const SVC_NAME = {
@@ -432,13 +461,24 @@ function introView() {
   S.scene.setViewShift(0, isMobile() ? -innerHeight * 0.2 : 0);
 }
 
-$("[data-enter]").addEventListener("click", () => {
-  if (S.loading || S.error) return;
+$("[data-enter]").addEventListener("click", () => enterArena(false));
+
+/* ⚠ ONE definition of "the arena was entered", because the return from
+   Stripe enters it too — a buyer who has just paid may not be dropped back
+   on "Walk the arena · Enter the arena" with their receipt behind it.
+
+   `returning` suppresses two things and only two. The `arena_enter` event,
+   because that is a render receipt for the INTRO being dismissed and
+   counting a payment return as one would inflate the arm's own denominator
+   against the classic shop it is being compared with. And the audio, which
+   browsers only start on a real gesture — a redirect is not one, the context
+   would come back suspended, and the pill would sit there claiming SOUND ON
+   over silence. The sound button is the way back in, exactly as it is when a
+   phone's ringer switch blocks it. */
+function enterArena(returning) {
+  if (S.loading || S.error || S.started) return;
   S.started = true;
-  /* The render receipt: the intro was dismissed and the arena taken over.
-     Without it a page_view on /arena cannot be told from a bounce on the
-     intro or a browser that never got WebGL running. */
-  track("arena_enter");
+  if (!returning) track("arena_enter");
   S.scene.setViewShift(0, 0);
   intro.hidden = true;
   hud.hidden = false;
@@ -446,6 +486,7 @@ $("[data-enter]").addEventListener("click", () => {
   S.scene.start();
   S.scene.setInputEnabled(true);
   // audio starts here and nowhere earlier — browsers only allow it on a gesture
+  if (returning) { paintAll(); return; }
   try {
     /* The callback is how a BLOCKED context becomes visible. A cross-origin
        frame without `allow="autoplay"`, and an iPhone whose ringer switch is
@@ -465,7 +506,7 @@ $("[data-enter]").addEventListener("click", () => {
     }, 900);
   } catch (e) { /* no Web Audio: the arena is still playable */ }
   paintAll();
-});
+}
 
 /* ── proximity + interaction ─────────────────────────────────────────────── */
 function onNear(id) {
@@ -714,12 +755,34 @@ function renderBooth() {
           + esc(r) + "</option>").join("")
       + "</select></div></div>";
     if (g.offers.duo) {
-      b += '<div class="two"><div><p class="lab">How it\'s played</p><div class="seg">'
+      /* ⚠ THE EXPLANATION IS UNDER THE ROW, NOT INSIDE THE BUTTON, AND THAT IS
+         A MEASUREMENT RATHER THAN A PREFERENCE. The seg is one cell of a
+         two-up grid in a 420px sheet, so each button is **89px** wide — and
+         "They play alone", set inside it, wrapped to two lines and ran out of
+         a 44px button, while Duo's one-line "+55%" sat beside it. Two buttons
+         in one control disagreeing about their own height is the tell.
+         No size fixes it: at 89px there is no sentence worth writing.
+
+         So the button carries only what has to be read AT the choice — the
+         name, and Duo's delta, which must stay visible before it is picked —
+         and the sentence moves under the whole row, where it has the sheet's
+         full width and can say something truer than "alone". It describes the
+         SELECTED mode, so it is one line rather than two competing ones.
+
+         The delta is read off `duoMult`, never typed: the handoff's own
+         "+40%" is wrong against this engine. */
+      const duoPct = Math.round((S.data.duoMult - 1) * 100);
+      b += '<div class="qrow"><div class="two">'
+        + '<div><p class="lab">How it\'s played</p><div class="seg">'
         + '<button data-mode="Solo" aria-pressed="' + (S.mode === "Solo")
-        + '">Solo<small>They play alone</small></button>'
+        + '">Solo</button>'
         + '<button data-mode="Duo queue" aria-pressed="' + (S.mode === "Duo queue")
-        + '">Duo<small>+' + Math.round((S.data.duoMult - 1) * 100)
-        + "%</small></button></div></div>" + regionBlock + "</div>";
+        + '">Duo<em>+' + duoPct + "%</em></button></div></div>" + regionBlock
+        + '</div><p class="segnote">'
+        + (S.mode === "Solo"
+            ? "Your booster plays alone on your account."
+            : "You play every game in a party with your booster.")
+        + "</p></div>";
     } else b += regionBlock;
 
     // extras — the REAL add-ons, with the REAL percentages
@@ -1277,8 +1340,19 @@ function payBody(it) {
     bingo: S.bingoToken || "",
     cart: "", promo: "", hours: "", notes: "",
     fbp: cookieVal("_fbp"), fbc: cookieVal("_fbc"),
+    /* ⚠ A KEY, never a URL. The server owns the destination and only
+       recognises the screens this build serves (`payments.RETURN_PAIRS`) —
+       a path sent from here would be an open redirect on our own domain,
+       met at the one moment a buyer will follow any link they are given.
+       The arena is served at BOTH "/" and "/arena" from one document, so
+       the key says which address this copy is actually at; coming back to
+       the other would work, and would also mean a buyer who entered at the
+       homepage finishes somewhere they have never seen. */
+    return_to: RETURN_KEY,
   });
 }
+
+const RETURN_KEY = location.pathname.indexOf("/arena") === 0 ? "arena" : "home";
 
 function cookieVal(name) {
   try {
@@ -1356,6 +1430,20 @@ function payNow() {
       }
       if (res.status === 200 && res.body && res.body.url) {
         S.audio && S.audio.coin();
+        /* ⚠ WRITTEN BEFORE THE NAVIGATION. The order id is minted by the
+           server and handed back here, and this is the only moment the page
+           holds it — after `location.href` there is no page. It is what the
+           DONE screen falls back to when the buyer comes back on a
+           connection that cannot reach /api/session, so a confirmed payment
+           is never met with "we don't know what you bought". A RECEIPT STUB,
+           not proof: `S.paid` is only ever set from Stripe's own answer. */
+        try {
+          sessionStorage.setItem(PEND_KEY, JSON.stringify({
+            order_id: res.body.order_id || "", total: rowPrice(it).total,
+            email: S.email.trim(), game: it.game, title: it.title,
+            slug: it.slug, svc: it.svc, at: Date.now(),
+          }));
+        } catch (e) {}
         location.href = res.body.url;  // → Stripe Checkout
         return;
       }
@@ -1370,6 +1458,168 @@ function payNow() {
       renderCheckout();
     });
 }
+
+/* ── back from Stripe ────────────────────────────────────────────────────
+   The buyer left this page for Stripe's own checkout and has been sent back
+   by the URL `payments.return_pair()` put on the Session. Two outcomes, and
+   the arena has to be able to tell them apart without believing either one:
+
+   ?paid=cs_…   the success leg. It is STILL only a claim — the URL is a URL
+                and anyone can type it — so nothing is marked paid until
+                /api/session answers with Stripe's own payment_status. Until
+                then the screen says it is confirming, which is true.
+   ?canceled=1  they backed out. Nothing was charged, the cart is exactly as
+                they left it (see saveCart), and the pay step reopens on it
+                rather than making them build the order a second time.
+
+   The query is stripped either way, so a refresh is not a second confirm and
+   the address bar does not keep a session id in it for the rest of the visit. */
+function returnFromStripe() {
+  let q;
+  try { q = new URLSearchParams(location.search); } catch (e) { return; }
+  const sid = q.get("paid") || "";
+  const canceled = q.get("canceled");
+  if (!sid && !canceled) return;
+  stripQuery();
+
+  if (canceled) {
+    /* ⚠ NOT an error, and it must not read as one. They have done nothing
+       wrong and nothing has gone wrong; the one thing they need to know is
+       that no money moved and their order is still here. */
+    if (!S.cart.length) return;                 // nothing to come back to
+    enterArena(true);
+    S.checkout = S.email ? 2 : 1;
+    S.paying = false; S.payErr = "";
+    S.payNote = "No payment was taken. Your order is still here — "
+      + "pay when you are ready.";
+    S.modal = "checkout";
+    openModal();
+    return;
+  }
+
+  /* The success leg. Open the DONE step straight away in its confirming
+     state: the answer takes a round trip, and a paid buyer staring at the
+     intro screen for a second assumes it did not work and pays again. */
+  const pend = readPending();
+  enterArena(true);
+  S.confirming = true;
+  S.paid = null;
+  S.orderId = pend.order_id || "";
+  S.email = S.email || pend.email || "";
+  S.checkout = 3;
+  S.modal = "checkout";
+  openModal();
+
+  if (!LIVE) { S.confirming = false; return renderCheckout(); }
+
+  fetch("/api/session?id=" + encodeURIComponent(sid))
+    .then((r) => r.json().then((d) => ({ status: r.status, body: d })))
+    .then((res) => {
+      const d = res.body || {};
+      S.confirming = false;
+      if (res.status === 200 && d.paid) {
+        S.paid = d;
+        S.orderId = d.order_id || S.orderId;
+        S.email = d.email || S.email;
+        /* The sale is done: the cart it was made from must not come back on
+           the next load, and the mystery token is spent. */
+        S.cart = []; S.promo = ""; S.promoPct = 0; S.promoCode = "";
+        S.promoOk = false; S.bingoToken = "";
+        clearSaved();
+        S.audio && S.audio.success();
+        firePurchase(d);
+        paintTop(); pushCashier();
+      } else if (res.status === 200) {
+        /* Stripe has the session and has not settled it. Says so, and does
+           NOT clear the cart: an unsettled payment may yet fail. */
+        S.payErr = "Stripe has not confirmed this payment yet. If you "
+          + "completed checkout it will settle shortly, and your order link "
+          + "arrives by email when it does.";
+      } else {
+        S.payErr = d.error || "We could not confirm this payment.";
+      }
+      renderCheckout();
+    })
+    .catch(() => {
+      /* ⚠ The connection failed, not the payment — and we do not know which
+         way it went. The one thing that must not be said here is that
+         nothing was taken. */
+      S.confirming = false;
+      S.payErr = "We could not reach the payment service to confirm this "
+        + "order. If your card was charged, your order link is on its way by "
+        + "email.";
+      renderCheckout();
+    });
+}
+
+function readPending() {
+  try { return JSON.parse(sessionStorage.getItem(PEND_KEY) || "{}") || {}; }
+  catch (e) { return {}; }
+}
+
+/* Take the markers off the address bar without touching history: the buyer
+   can still go Back to wherever they were before the arena. */
+function stripQuery() {
+  try {
+    history.replaceState(null, "", location.pathname + location.hash);
+  } catch (e) {}
+}
+
+/* ⚠ THE CONVERSION, AND THE ONLY PLACE THE ARENA FIRES ONE. It was the site's
+   own /checkout/success.html that did this, and an arena order no longer goes
+   through that page at all — so without this block the arm taking the traffic
+   reports every sale as a click that went nowhere: no purchase in the funnel
+   /ops compares the two arms with, no Google Ads conversion for Smart Bidding
+   to learn from, and no browser-side Meta Purchase.
+
+   It mirrors that page deliberately, down to the field names, because the two
+   arms have to be comparable and because of what is in the details:
+
+   - CONFIRMED-PAID SESSIONS ONLY. Nothing here fires off the redirect alone.
+   - The amount is the one STRIPE CHARGED, in the currency it charged it in.
+     value and currency travel as a PAIR or not at all — Meta reads a bare
+     value against the ad account's own currency, so a €79 order would be
+     banked as $79 and bid against on that.
+   - eventID is the ORDER ID. Meta dedupes on (event_name, eventID) for 48h,
+     and `capi.py` sends the same id from the webhook — so the server-side
+     Purchase and this one are one sale, not two. Break that and Ads Manager
+     bids on revenue that does not exist.
+   - It never throws. A tracking failure may not take down a receipt. */
+function firePurchase(d) {
+  const amount = typeof d.amount_total === "number" ? d.amount_total / 100 : null;
+  const cur = d.currency ? String(d.currency).toUpperCase() : "";
+  try {
+    const p = { currency: cur || "USD", transaction_id: d.order_id || "" };
+    if (amount !== null) p.value = amount;
+    track("purchase", p);
+  } catch (e) {}
+  try {
+    if (GADS_PURCHASE && window.gtag) {
+      window.gtag("event", "conversion", {
+        send_to: GADS_PURCHASE,
+        value: amount === null ? undefined : amount,
+        currency: cur || undefined,
+        transaction_id: d.order_id || "",
+      });
+    }
+  } catch (e) {}
+  try {
+    if (window.fbq) {
+      const fb = { content_type: "product" };
+      if (amount !== null && cur) { fb.value = amount; fb.currency = cur; }
+      if (d.detail) fb.content_name = String(d.detail);
+      window.fbq("track", "Purchase", fb,
+                 d.order_id ? { eventID: String(d.order_id) } : undefined);
+    }
+  } catch (e) {}
+}
+
+/* The Google Ads Purchase conversion's send_to, injected by build.py the same
+   way the mystery rate is. Empty everywhere the tag is not configured — the
+   prototype's own server, the published artifact — and the block above is
+   then a no-op rather than a guess at an account id. */
+const GADS_PURCHASE = (document.querySelector(
+  'meta[name="esb-gads-purchase"]') || {}).content || "";
 
 function openModal() {
   S.modal = S.modal || "checkout";
@@ -1785,6 +2035,49 @@ function rollBox() {
   }, 75);
 }
 
+/* ── the cart across the hop ─────────────────────────────────────────────
+   Saved from `pushCashier()` rather than from each mutation: that function
+   is already the single funnel every cart change goes through — it exists so
+   the kiosk in the arena can never disagree with the pill in the top bar —
+   so hanging the write there is one call site instead of five, and a sixth
+   way to change the cart gets persistence for free.
+
+   What is stored is the CONFIGURATION and the figures the row already
+   carries, exactly as the row holds them. Nothing is re-priced on restore
+   and nothing needs to be: the server re-quotes the order at the till and
+   refuses any total this page did not show, so a stale row fails loudly at
+   `client_total` rather than quietly charging the wrong number. */
+function saveCart() {
+  try {
+    if (!S.cart.length) return sessionStorage.removeItem(CART_KEY);
+    sessionStorage.setItem(CART_KEY, JSON.stringify({
+      cart: S.cart, email: S.email, discord: S.discord,
+      promo: S.promo, promoPct: S.promoPct, promoCode: S.promoCode,
+      promoOk: S.promoOk, bingoToken: S.bingoToken,
+    }));
+  } catch (e) { /* private mode, quota: the arena still works, the hop does not */ }
+}
+
+function restoreCart() {
+  try {
+    const raw = sessionStorage.getItem(CART_KEY);
+    if (!raw) return;
+    const d = JSON.parse(raw);
+    if (!d || !Array.isArray(d.cart) || !d.cart.length) return;
+    S.cart = d.cart;
+    S.email = d.email || ""; S.discord = d.discord || "";
+    S.promo = d.promo || ""; S.promoPct = d.promoPct || 0;
+    S.promoCode = d.promoCode || ""; S.promoOk = !!d.promoOk;
+    S.bingoToken = d.bingoToken || "";
+    paintTop(); pushCashier();
+  } catch (e) { /* a corrupt row is an empty cart, never a dead arena */ }
+}
+
+function clearSaved() {
+  try { sessionStorage.removeItem(CART_KEY); } catch (e) {}
+  try { sessionStorage.removeItem(PEND_KEY); } catch (e) {}
+}
+
 function restoreBox() {
   try {
     const raw = localStorage.getItem(BOX_KEY);
@@ -1823,17 +2116,59 @@ function paintTop() {
     : "Open the mystery box in the arena";
 }
 
+/* A wordmark names the game; a symbol does not. Anything close to square is
+   the second kind, so the word rides beside it. Measured from the loaded file
+   rather than listed per game, so the rule survives a logo being replaced. */
+const LOGO_WORDMARK_RATIO = 1.9;
+function fitLogos(root) {
+  root.querySelectorAll(".glogo").forEach((img) => {
+    const judge = () => {
+      const w = img.naturalWidth, h = img.naturalHeight;
+      if (!w || !h) return;
+      if (w / h < LOGO_WORDMARK_RATIO) img.closest(".gpill").classList.add("is-mark");
+    };
+    if (img.complete) judge(); else img.addEventListener("load", judge, { once: true });
+  });
+}
+
 function paintDock() {
   const row = $("[data-dock-row]");
   if (!row.dataset.built) {
+    /* ⚠ THE PILL WEARS THE GAME'S OWN MARK, AND THE NAME IS THE FALLBACK
+       RATHER THAN THE DEFAULT. A row of six names set in one face is a row
+       of six things that look alike; a player scanning for their game reads
+       a logo in a glance and a word in a beat, which is the whole job this
+       rail does. The files are the site's own `assets-in/_logos/`, the same
+       nine real marks `art.scene()` inlines into the key art — not a second
+       copy filed somewhere else.
+
+       Three things are deliberate:
+
+       - **The name still SHIPS, hidden**, and comes back on its own for a
+         logo that is a SYMBOL rather than a wordmark. `fitLogos()` measures
+         the loaded file: near-square means the mark does not say the game's
+         name, so the name is shown beside it. Dota 2's file is exactly that
+         today. Drop a real Dota wordmark in and the word disappears with no
+         code change — the opposite of a per-game table, which is the drift
+         the catalogue note warns about.
+       - **A missing file falls back to the name**, via onerror, so a seventh
+         game added without art is a word rather than a broken image.
+       - **The accessible name is on the BUTTON**, because the logo is alt=""
+         decoration and the visible name may be hidden. Without it a screen
+         reader hears "from $4" and nothing else. */
     row.innerHTML = S.data.games.map((g, i) =>
       '<button class="gpill" data-go="' + g.slug + '" data-i="' + i
-      + '" style="--gc:' + g.color + '"><i></i>' + esc(g.short === g.name ? g.name : g.name)
+      + '" aria-label="' + esc(g.name) + ', from ' + esc(money(g.floor))
+      + '" style="--gc:' + g.color + '"><i></i>'
+      + '<img class="glogo" alt="" src="./assets/logos/' + esc(g.slug) + '.svg"'
+      + ' onerror="this.closest(\'.gpill\').classList.add(\'is-word\');this.remove()">'
+      + '<b>' + esc(g.name) + "</b>"
       + "<s>from " + esc(money(g.floor)) + "</s></button>").join("")
       + '<button class="gpill gpill-rev" data-go="reviews" style="--gc:'
       + S.data.accent + '"><i></i>★ ' + esc(S.data.stats.rating.split("/")[0].trim())
       + " Reviews</button>";
     row.dataset.built = "1";
+    fitLogos(row);
     row.querySelectorAll("[data-go]").forEach((n) => n.addEventListener("click", (e) => {
       const id = e.currentTarget.dataset.go;
       S.heading = id;
@@ -1895,6 +2230,8 @@ function toast(text, secs, cart) {
 /* the cashier's own screen reads the cart, so the kiosk can never disagree
    with the pill in the top bar */
 function pushCashier() {
+  // every cart change already comes through here — see saveCart()
+  saveCart();
   if (!S.scene) return;
   const t = cartTotals();
   S.scene.setCashier({

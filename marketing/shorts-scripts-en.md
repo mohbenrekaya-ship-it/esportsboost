@@ -153,3 +153,113 @@ Their hook names the games in the order **Valorant, League, Marvel**, so the
 marks land in that order; film 87 and 88 name League first. Everything else
 about the hook is shared.
 
+---
+
+# Ten more — three categories, ten lead objects
+
+Ten scripts for production, classed by framework. **None recorded.** Approve the
+words first; captions and cut times are read off the recording.
+
+**What makes them different from each other** is the LEAD OBJECT — the screen the
+film opens its argument on. Ten films that all open on a defeat screen are one
+film shown ten times, so each one below owns a different piece of the game's
+furniture. The language, the captions and the end card stay shared.
+
+**Which ones carry the logo hook:** A1, A3, P1, B1 (the identification opener,
+as in 84-88). The other six open cold on their object, because a cold open tests
+whether the object alone can stop a thumb — and that is worth knowing.
+
+## AIDA — attention, interest, desire, action
+
+### A1 · Notifications — *lead: a phone lock screen*
+> Do you play League of Legends, Valorant, Marvel Rivals, or any other ranked game below?
+> Minus eighteen. Minus twenty-two. Demoted.
+> Four hundred of those this season.
+> A Master player takes the account instead.
+> The only notification worth waiting for.
+> eSports Boost. Link below.
+
+### A2 · The ladder — *lead: the rank ladder, you near the bottom*
+> This is the ladder. You are here.
+> You have been here since March.
+> The players above you are not better. They are just further.
+> A Master player moves you up it.
+> You pick the rung. He plays until you are on it.
+> eSports Boost. Link below.
+
+### A3 · The client — *lead: the game client profile*
+> Do you play League of Legends, Valorant, Marvel Rivals, or any other ranked game below?
+> This is the screen you open every night.
+> And the number on it has not changed in months.
+> Somebody who plays for a living can change it in days.
+> Open the client on the rank you picked.
+> eSports Boost. Link below.
+
+### A4 · The season — *lead: a season calendar emptying*
+> There are six weeks left in the season.
+> At four games a night, that is nothing.
+> At a Master player's win rate, it is enough.
+> He plays. You watch the rank move.
+> End the season on the rank you wanted.
+> eSports Boost. Link below.
+
+## PAS — problem, agitate, solution
+
+### P1 · The dodge — *lead: champ select, a player dodging*
+> Do you play League of Legends, Valorant, Marvel Rivals, or any other ranked game below?
+> Someone dodges. Queue again.
+> Someone goes afk. Queue again.
+> Two hours, nothing to show for it.
+> A Master player sits in that queue instead of you.
+> eSports Boost. Link below.
+
+### P2 · The promo — *lead: a promotion series, three bars*
+> You get to the promotion game every time.
+> And every time it is the one you lose.
+> Three series this month. Same rank.
+> A Master player does not play the promo differently. That is why he wins it.
+> Get through the game you keep losing.
+> eSports Boost. Link below.
+
+### P3 · The streak — *lead: a loss-streak counter climbing*
+> One loss. Two. Five.
+> The more you want the rank, the worse you play.
+> You know it is tilt. It happens anyway.
+> A booster does not tilt on your account.
+> He plays your games cold.
+> eSports Boost. Link below.
+
+## BAB — before, after, bridge
+
+### B1 · Asleep — *lead: a bedside clock through the night*
+> Do you play League of Legends, Valorant, Marvel Rivals, or any other ranked game below?
+> It is two in the morning and you are still queueing.
+> Now picture waking up two divisions higher.
+> You did not play a single game.
+> A Master player did, while you slept.
+> eSports Boost. Link below.
+
+### B2 · The friends list — *lead: a friends list, everyone above you*
+> Every name on your list outranks you.
+> They queue without you now.
+> Now picture your name at the top of it.
+> That is a few days of somebody else's time.
+> Get back in their lobby.
+> eSports Boost. Link below.
+
+### B3 · Before and after — *lead: two rank cards side by side*
+> This is your rank.
+> This is the rank you have been playing for.
+> The distance between them is a few days, not another season.
+> One order closes it.
+> A Master player plays until it is there.
+> eSports Boost. Link below.
+
+## Screens to build
+
+Seven of the ten lead on an object this batch does not have yet: the lock
+screen, the ladder, the client profile, the season calendar, champ select, the
+promotion series, the loss-streak counter, the friends list and the before/after
+pair. Each is one screen in `_batch8/make8.py`; the shared ones (defeat,
+victory, queue, rank up, the end card) are already there.
+

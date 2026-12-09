@@ -60,6 +60,14 @@ import pricing          # noqa: E402
 _fails = []
 
 
+# The cap the business set on 2026-12-09. Every figure below is derived from
+# the constants rather than typed, because a typed percentage in a test goes
+# stale on the next re-price exactly as a typed one in copy does — and a stale
+# test fails on the change that was correct.
+CAP = 0.20
+_pc = lambda f: "%d%%" % round(f * 100)
+
+
 def check(cond, msg):
     if cond:
         print("  ok  " + msg)
@@ -654,9 +662,16 @@ def test_ops_counters_track_the_sequence():
           "including the already-warned one — a warning is not a chase")
     check(s["unsubs"] == 1, "and one opted out")
     check(s["followup_pct"] == mystery.FOLLOWUP_PCT
-          and s["pct"] == mystery.OFFER_PCT
-          and s["followup_pct"] != s["pct"],
-          "both rates are reported, and they are not the same number")
+          and s["pct"] == mystery.OFFER_PCT,
+          "both rates are reported, and both are read off the constants")
+    # ⚠ THE CAP IS THE INVARIANT NOW, not that the two rates differ. The
+    # business capped every card at 20% (2026-12-09) and pinned the chase to
+    # the same figure, so "they are not the same number" — which this asserted
+    # while the chase sat five points above — is no longer true and is no
+    # longer the property worth holding. What must stay true is that nothing
+    # the box can pay goes over the cap.
+    check(mystery.OFFER_PCT <= CAP and mystery.FOLLOWUP_PCT <= CAP,
+          "no card, revived or not, pays more than the %d%% cap" % (CAP * 100))
     check(s["warn_delay_mins"] == mystery.WARN_DELAY // 60,
           "the panel reads the real constants, never a typed pair")
     stages = sorted(r["stage"] for r in s["recent"])
@@ -837,7 +852,11 @@ def test_warning_copy():
               "and the checkout button/link (%s)" % name)
         check("unsubscribe?token=" + row["token"] in blob,
               "and a one-click unsubscribe (%s)" % name)
-        check("30%" in blob and "35%" not in blob,
+        # Read, never typed: at parity the second half is vacuous, so it is
+        # only asserted while the chase actually offers a different figure.
+        check(_pc(mystery.OFFER_PCT) in blob
+              and (mystery.FOLLOWUP_PCT == mystery.OFFER_PCT
+                   or _pc(mystery.FOLLOWUP_PCT) not in blob),
               "it quotes the card's OWN rate, never the chase's (%s)" % name)
         check(followup.money(off_q["total"], "usd") in blob,
               "and the price that rate actually gives (%s)" % name)
@@ -1039,7 +1058,7 @@ def test_followup_copy():
               "and links straight to checkout with it (%s)" % name)
         check("unsubscribe?token=" + revived["token"] in blob,
               "and carries a one-click unsubscribe (%s)" % name)
-        check("35%" in blob, "it states the new rate (%s)" % name)
+        check(_pc(mystery.FOLLOWUP_PCT) in blob, "it states the new rate (%s)" % name)
 
     # The comparative claim about competitors is gated, exactly like the
     # add-on note's superlative and rating_ld()'s aggregateRating.

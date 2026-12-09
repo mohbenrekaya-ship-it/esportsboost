@@ -600,7 +600,21 @@ export async function createShop(o) {
   // avatar
   const avatar = new THREE.Group(); scene.add(avatar);
   const body = new THREE.Group(); avatar.add(body);
-  const suit = new THREE.MeshStandardMaterial({ color: 0x221d1a, roughness: 0.45, metalness: 0.35 });
+  /* ⚠ THE PLAYER IS THE ONE FIGURE THAT CANNOT TAKE A COLOUR, AND THAT IS
+     WHY IT WENT BLACK. Every booth bot wears its game's colour (`jacket`
+     above); the player belongs to no booth, so the suit was set to a near-
+     black 0x221d1a at metalness 0.35 — darker than the hemisphere light's
+     own floor, and metal enough to mirror a room that is mostly void. It
+     rendered as a silhouette with four glowing strips on it, which is what
+     a player standing anywhere but inside a booth's pool of light saw.
+
+     A mid graphite is the fix rather than a colour: it is still "not a
+     booth", but the warm hemisphere and the booths' point lights have
+     something to shade. Metalness drops to 0.12 for the reason the batch-3
+     films learned the hard way — a high-metal surface with no environment
+     map reflects nothing and renders flat. The ember stripe, visor, cups
+     and soles are untouched; they were never the problem. */
+  const suit = new THREE.MeshStandardMaterial({ color: 0x8d8792, roughness: 0.52, metalness: 0.12 });
   const gl = neon(GLOW, 2.6);
   const torso = new THREE.Mesh(new THREE.CapsuleGeometry(0.3, 0.5, 6, 16), suit); torso.position.y = 1.35; body.add(torso);
   const stripe = new THREE.Mesh(new THREE.TorusGeometry(0.305, 0.025, 6, 32), gl); stripe.rotation.x = Math.PI / 2; stripe.position.y = 1.3; body.add(stripe);

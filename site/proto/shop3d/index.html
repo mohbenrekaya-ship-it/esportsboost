@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en" class="no-webgl" data-view="floor">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>The shop floor — esportsboost</title>
+<link rel="stylesheet" href="assets/shop.css">
+<script type="importmap">
+{ "imports": { "three": "./assets/vendor/three.module.js" } }
+</script>
+</head>
+<body>
+
+<canvas id="stage" aria-hidden="true"></canvas>
+<div id="rankLabel" class="ranklabel" hidden></div>
+
+<header class="top">
+  <button type="button" class="back" data-back hidden><i aria-hidden="true"></i> The floor</button>
+  <span class="brand"><i class="shard"></i> esportsboost</span>
+  <span class="live"><i class="dot"></i> <b data-free>88</b> boosters free now</span>
+</header>
+
+<!-- ── the floor: one corner per game ───────────────────────────── -->
+<div class="dir" data-when="floor">
+  <p class="dir-kick">Four counters · open now</p>
+  <div class="dir-row" data-dir></div>
+</div>
+
+<!-- ── a counter: ordinary controls, every figure on screen ──────── -->
+<div class="hud" data-when="bay">
+  <p class="kick"><span data-game-name>League of Legends</span> · Division boost</p>
+
+  <div class="pick">
+    <label class="pick-row">
+      <span class="pick-lab">Your rank now</span>
+      <span class="pair">
+        <select data-sel="fromTier" aria-label="Your tier"></select>
+        <select data-sel="fromDiv" aria-label="Your division"></select>
+      </span>
+    </label>
+    <label class="pick-row">
+      <span class="pick-lab">Rank you want</span>
+      <span class="pair">
+        <select data-sel="toTier" aria-label="Target tier"></select>
+        <select data-sel="toDiv" aria-label="Target division"></select>
+      </span>
+    </label>
+  </div>
+
+  <p class="climbline">
+    <b class="rank" data-from-rank>Bronze IV</b>
+    <i class="arrow" aria-hidden="true"></i>
+    <b class="rank rank-to" data-to-rank>Gold I</b>
+    <span class="dot-sep" aria-hidden="true">·</span>
+    <span><b data-steps>11</b> <span data-steps-word>divisions</span></span>
+  </p>
+
+  <div class="opts">
+    <div class="opt-row">
+      <span class="pick-lab">Queue</span>
+      <div class="queue" role="radiogroup" aria-label="Queue">
+        <button type="button" data-mode="Solo" aria-pressed="true">Solo</button>
+        <button type="button" data-mode="Duo queue" aria-pressed="false">Duo <i>+55%</i></button>
+      </div>
+    </div>
+    <label class="opt-row">
+      <span class="pick-lab">Server</span>
+      <select data-sel="region" aria-label="Server"></select>
+    </label>
+  </div>
+
+  <div class="money">
+    <span class="price" data-price>$71</span>
+    <span class="was" data-was>$83</span>
+    <span class="save" data-save hidden>Save $12</span>
+  </div>
+  <p class="eta">Delivered in <b data-eta>2 days</b> · paid once, price fixed at checkout</p>
+
+  <ul class="receipt" data-receipt></ul>
+  <ul class="incl">
+    <li>Always included: your picks, and friends see you offline</li>
+    <li data-promise>Money-back until a booster claims it</li>
+  </ul>
+
+  <button type="button" class="cta" data-cta>Start the climb</button>
+  <p class="assure">Visa · Mastercard · Amex · Apple Pay · Google Pay</p>
+</div>
+
+<p class="hint" data-hint>Tap a counter to walk up</p>
+
+<div class="flat" data-flat>
+  <p class="flat-note">Pick a game and a climb</p>
+  <div class="flat-row">
+    <label>Game <select data-sel="game"></select></label>
+    <label>You are <select data-sel="from"></select></label>
+    <label>You want <select data-sel="to"></select></label>
+  </div>
+</div>
+
+<script type="module" src="assets/shop.js"></script>
+</body>
+</html>

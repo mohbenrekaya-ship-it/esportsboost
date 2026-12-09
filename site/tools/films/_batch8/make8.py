@@ -55,6 +55,14 @@ HOOK_VLM = [
     ("listed",   2, "logos"),
 ]
 
+# The ten of 89-98 say "ranked game below", not "competitive game below".
+HOOK_RANKED = [
+    ("league",   1, "logos"),
+    ("valorant", 1, "logos"),
+    ("marvel",   2, "logos"),
+    ("ranked",   2, "logos"),
+]
+
 HOOK_SHOTS = [
     ("league",      1, "logos"),
     ("valorant",    1, "logos"),
@@ -91,6 +99,81 @@ SHOTS = {
         ("your",    3, "win3"),
         ("esports", 2, "brand"),
         ("link",    2, "cta"),
+    ],
+    # ── 89-98: ten lead objects, four AIDA, three PAS, three BAB ──────────
+    "lock-screen": HOOK_RANKED + [
+        ("minus",   2, "lock"),    ("minus",   2, "lock"),
+        ("demoted", 1, "defeat1"), ("four",    2, "games"),
+        ("this",    2, "games"),   ("a",       3, "turn"),
+        ("takes",   3, "win1"),    ("the",     3, "rankup"),
+        ("worth",   3, "rankup"),  ("esports", 2, "brand"), ("link", 2, "cta"),
+    ],
+    "the-ladder": HOOK_RANKED + [
+        ("this",    3, "ladder"),  ("ladder",  1, "ladder"),
+        ("you",     3, "ladder"),  ("since",   2, "stuck"),
+        ("players", 2, "ladder"),  ("not",     2, "ladder"),
+        ("just",    2, "ladder"),  ("a",       3, "turn"),
+        ("moves",   3, "win1"),    ("you",     3, "path"),
+        ("plays",   3, "rankup"),  ("esports", 2, "brand"), ("link", 2, "cta"),
+    ],
+    "the-client": HOOK_RANKED + [
+        ("this",    3, "client"),  ("every",   2, "client"),
+        ("number",  2, "stuck"),   ("not",     2, "stuck"),
+        ("in",      2, "stuck"),   ("somebody", 2, "turn"),
+        ("plays",   3, "turn"),    ("change",  3, "win1"),
+        ("open",    3, "rankup"),  ("picked",  1, "rankup"),
+        ("esports", 2, "brand"),   ("link",    2, "cta"),
+    ],
+    "six-weeks": HOOK_RANKED + [
+        ("there",   3, "weeks"),   ("weeks",   2, "weeks"),
+        ("at",      3, "queue"),   ("that",    2, "defeat1"),
+        ("at",      3, "turn"),    ("it",      2, "turn"),
+        ("he",      2, "win1"),    ("watch",   3, "fill"),
+        ("end",     3, "rankup"),  ("rank",    2, "rankup"),
+        ("esports", 2, "brand"),   ("link",    2, "cta"),
+    ],
+    "the-dodge": HOOK_RANKED + [
+        ("someone", 2, "select"),  ("queue",   2, "queue"),
+        ("someone", 2, "afk"),     ("queue",   2, "queue"),
+        ("two",     2, "defeat1"), ("nothing", 3, "defeat1"),
+        ("a",       3, "turn"),    ("sits",    3, "win1"),
+        ("esports", 2, "brand"),   ("link",    2, "cta"),
+    ],
+    "promo-series": HOOK_RANKED + [
+        ("you",     3, "promo"),   ("promotion", 2, "promo"),
+        ("and",     3, "defeat1"), ("one",     2, "defeat1"),
+        ("three",   2, "promo"),   ("same",    2, "stuck"),
+        ("a",       3, "turn"),    ("does",    3, "turn"),
+        ("that",    3, "win1"),    ("get",     3, "rankup"),
+        ("esports", 2, "brand"),   ("link",    2, "cta"),
+    ],
+    "the-streak": HOOK_RANKED + [
+        ("one",     2, "streak"),  ("two",     1, "streak"),
+        ("five",    1, "streak"),  ("the",     3, "defeat1"),
+        ("the",     3, "defeat2"), ("you",     3, "stuck"),
+        ("it",      2, "stuck"),   ("a",       3, "turn"),
+        ("he",      3, "win1"),    ("esports", 2, "brand"), ("link", 2, "cta"),
+    ],
+    "after-midnight": HOOK_RANKED + [
+        ("it",      3, "night"),   ("morning", 3, "night"),
+        ("still",   2, "queue"),   ("now",     2, "rankup"),
+        ("waking",  3, "rankup"),  ("you",     3, "fill"),
+        ("single",  2, "fill2"),   ("a",       3, "turn"),
+        ("while",   3, "win1"),    ("esports", 2, "brand"), ("link", 2, "cta"),
+    ],
+    "friends-list": HOOK_RANKED + [
+        ("every",   3, "friends"), ("outranks", 2, "friends"),
+        ("they",    3, "friends"), ("now",     2, "stuck"),
+        ("picture", 3, "rankup"),  ("top",     3, "rankup"),
+        ("a",       3, "turn"),    ("somebody", 2, "win1"),
+        ("get",     3, "win2"),    ("esports", 2, "brand"), ("link", 2, "cta"),
+    ],
+    "before-after": HOOK_RANKED + [
+        ("this",    3, "stuck"),   ("this",    3, "beforeafter"),
+        ("rank",    3, "beforeafter"), ("distance", 3, "beforeafter"),
+        ("a",       3, "win1"),    ("not",     2, "defeat1"),
+        ("one",     3, "path"),    ("a",       3, "turn"),
+        ("plays",   3, "rankup"),  ("esports", 2, "brand"), ("link", 2, "cta"),
     ],
     # ── the 30-40s cuts. Same language, same hook, three structures. The
     # scripts are the ones already fixed in scripts.py (84-86); only the
@@ -180,6 +263,54 @@ STYLE = """
          rather than what we promise: the bar climbing while they do nothing.
          If a safety beat is ever wanted back it needs its own words, not this
          list. */
+      /* ── the ten lead objects ────────────────────────────────────────────
+         ⚠ ONE PER FILM, and that is the whole reason they exist: ten films that
+         open on the same defeat screen are one film shown ten times. */
+      .phone { width: 560px; border-radius: 48px; padding: 40px 26px 34px;
+               background: linear-gradient(180deg, #14141e, #0b0b12); border: 6px solid #2b2b38; }
+      .ptime { font-size: 104px; font-weight: 700; color: #f4f1ec; margin-bottom: 26px; }
+      .note { display: flex; align-items: center; justify-content: space-between; gap: 18px;
+              padding: 22px 24px; margin-bottom: 14px; border-radius: 18px;
+              background: rgba(255,255,255,.07); }
+      .note b { font-size: 30px; font-weight: 700; color: #a8a5b2; }
+      .note span { font-size: 36px; font-weight: 700; color: #ff8e82; }
+      .note.bad { background: rgba(224,87,79,.18); }
+      .note.bad span { color: #ff5a4a; }
+
+      .rungs { display: flex; flex-direction: column-reverse; gap: 14px; }
+      .rung { width: 620px; height: 56px; border-radius: 14px; background: #1b1b27;
+              border: 2px solid #2a2a3a; display: flex; align-items: center;
+              justify-content: center; }
+      .rung.here { background: linear-gradient(90deg, #ff6a3d, #ff4a1f); border-color: #ff8a3d; }
+      .rung.here b { font-size: 34px; font-weight: 700; color: #0b0b12; }
+
+      .win { width: 760px; border-radius: 26px; overflow: hidden; border: 2px solid #2d2d3d;
+             background: linear-gradient(180deg, #16161f, #0e0e16); }
+      .winbar { display: flex; gap: 10px; padding: 18px 22px; background: #1b1b27; }
+      .winbar i { width: 18px; height: 18px; border-radius: 50%; background: #3a3a4c; display: block; }
+      .winbody { padding: 44px 0 50px; }
+
+      .weeks { display: flex; gap: 14px; justify-content: center; margin: 26px 0 8px; }
+      .weeks i { width: 92px; height: 92px; border-radius: 16px; background: #1b1b27;
+                 border: 2px solid #2a2a3a; display: block; }
+
+      .pips { display: flex; gap: 22px; justify-content: center; margin: 26px 0 10px; }
+      .pips i { width: 120px; height: 120px; border-radius: 22px; display: block; }
+      .pips i.w { background: rgba(52,199,123,.22); border: 3px solid #34c77b; }
+      .pips i.l { background: rgba(224,87,79,.2); border: 3px solid #e0574f; }
+
+      .flist { display: flex; flex-direction: column; gap: 14px; width: 720px; }
+      .fr { display: flex; align-items: center; justify-content: space-between; padding: 22px 26px;
+            border-radius: 18px; background: linear-gradient(180deg, #1b1b27, #101019);
+            border: 2px solid #2a2a3a; }
+      .fr b { font-size: 36px; font-weight: 700; color: #f4f1ec; }
+      .fr i { font-style: normal; font-size: 28px; font-weight: 600; color: #34c77b; }
+      .fr.me { border-color: #ff6a3d; }
+      .fr.me b { color: #ff8a3d; }
+
+      #s-lock, #s-ladder, #s-client, #s-weeks, #s-select, #s-promo, #s-streak,
+      #s-night, #s-friends, #s-beforeafter { padding-bottom: 440px; }
+
       /* The long cuts: the quote and the path. */
       .arow { display: flex; align-items: center; gap: 22px; margin-bottom: 20px; padding: 24px 30px;
               width: 820px; border-radius: 20px; background: linear-gradient(180deg, #1b1b27, #101019);
@@ -328,6 +459,82 @@ SCREENS = """        <div class="scr scr-dark" id="s-logos"><div class="wash"></
           <div class="qlab" style="margin-top:22px">49%% win rate</div>
         </div></div>
 
+        <div class="scr scr-dark" id="s-lock"><div class="wash"></div><div class="mid">
+          <div class="phone">
+            <div class="ptime">02:14</div>
+            <div class="note"><b>Ranked</b><span>&minus;18 LP</span></div>
+            <div class="note"><b>Ranked</b><span>&minus;22 LP</span></div>
+            <div class="note bad"><b>Ranked</b><span>Demoted</span></div>
+          </div>
+        </div></div>
+
+        <div class="scr scr-dark" id="s-ladder"><div class="wash"></div><div class="mid">
+          <div class="rungs">
+            <span class="rung"></span><span class="rung"></span><span class="rung"></span>
+            <span class="rung here"><b>You</b></span>
+            <span class="rung"></span><span class="rung"></span>
+          </div>
+        </div></div>
+
+        <div class="scr scr-dark" id="s-client"><div class="wash"></div><div class="mid">
+          <div class="win">
+            <div class="winbar"><i></i><i></i><i></i></div>
+            <div class="winbody">%(embG4)s<div class="rname">Gold IV</div></div>
+          </div>
+        </div></div>
+
+        <div class="scr scr-dark" id="s-weeks"><div class="wash"></div><div class="mid">
+          <div class="qlab">Left in the season</div>
+          <div class="weeks"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+          <div class="tag" style="font-size:96px">Six weeks</div>
+        </div></div>
+
+        <div class="scr scr-red" id="s-select"><div class="wash"></div><div class="mid">
+          <div class="slots">
+            <span class="slot you"><b>You</b></span><span class="slot"><b>Locked</b></span>
+            <span class="slot dead"><b>Dodged</b></span><span class="slot"><b>Locked</b></span>
+            <span class="slot"><b>Locked</b></span>
+          </div>
+          <div class="afkw" style="font-size:118px">Queue again</div>
+        </div></div>
+
+        <div class="scr scr-dark" id="s-promo"><div class="wash"></div><div class="mid">
+          <div class="qlab">Promotion series</div>
+          <div class="pips"><i class="w"></i><i class="l"></i><i class="l"></i></div>
+          <div class="tag" style="font-size:88px">Series lost</div>
+        </div></div>
+
+        <div class="scr scr-red" id="s-streak"><div class="wash"></div><div class="mid">
+          <div class="verdict l" style="font-size:230px">5</div>
+          <div class="qlab" style="margin-top:10px">Losses in a row</div>
+          <div class="hist" style="width:760px;margin-top:28px">
+            <span class="l">L</span><span class="l">L</span><span class="l">L</span>
+            <span class="l">L</span><span class="l">L</span>
+          </div>
+        </div></div>
+
+        <div class="scr scr-dark" id="s-night"><div class="wash"></div><div class="mid">
+          <div class="clock"><span class="hh">02</span><span class="cc">:</span><span class="mm">14</span></div>
+          <div class="qlab" style="margin-top:20px">Still queueing</div>
+        </div></div>
+
+        <div class="scr scr-dark" id="s-friends"><div class="wash"></div><div class="mid">
+          <div class="flist">
+            <span class="fr"><b>Diamond</b><i>online</i></span>
+            <span class="fr"><b>Platinum</b><i>in game</i></span>
+            <span class="fr"><b>Platinum</b><i>online</i></span>
+            <span class="fr me"><b>You &middot; Gold</b><i>online</i></span>
+          </div>
+        </div></div>
+
+        <div class="scr scr-dark" id="s-beforeafter"><div class="wash"></div><div class="mid">
+          <div class="prow">
+            <span class="pnode g">Gold IV</span>
+            <span class="parrow">&rarr;</span>
+            <span class="pnode t">Platinum IV</span>
+          </div>
+        </div></div>
+
         <div class="scr scr-dark" id="s-quote"><div class="wash"></div><div class="mid">
           <div class="qchips"><span>Price</span><span>Delivery date</span></div>
           <div class="big" style="font-size:96px;margin-top:34px">Before you pay</div>
@@ -431,21 +638,25 @@ def body(groups):
     caps = "\n".join(
         '          <div class="cap" id="c%d">%s</div>' % (i, g["html"])
         for i, g in enumerate(groups))
-    return (SCREENS % dict(embG=emb("g"), embG2=emb("g"), embG3=emb("g"),
+    return (SCREENS % dict(embG=emb("g"), embG2=emb("g"), embG3=emb("g"), embG4=emb("g"),
                            embM=emb("m"), embP=emb("p"))
             + '\n\n        <div id="caps" class="abs">\n' + caps + "\n        </div>")
 
 
 def score(groups, total):
     """One shot per caption group, each cut hard on the word that starts it."""
+    # ⚠ Six of these films open cold on their own object rather than on the
+    # logo wall, so frame 0 is the FIRST group's screen, whatever it is.
+    opener = groups[0]["screen"]
     out = ["""        /* ⚠ FRAME 0 IS THE THUMBNAIL. Social players show it before anything
            plays, so the first screen and the first caption are already up at 0 —
            they settle, they do not arrive. */
-        tl.set("#s-logos", { opacity: 1 }, 0);
-        tl.fromTo("#s-logos .mid", { scale: 1.06 }, { scale: 1, duration: 0.9,
+        tl.set("#s-__OPEN__", { opacity: 1 }, 0);
+        tl.fromTo("#s-__OPEN__ .mid", { scale: 1.06 }, { scale: 1, duration: 0.9,
           ease: "power2.out", immediateRender: true }, 0);
         tl.fromTo("#c0", { opacity: 1, scale: 1.04 }, { opacity: 1, scale: 1,
           duration: 0.6, ease: "power2.out", immediateRender: true }, 0);
+""".replace("__OPEN__", opener), """
 
         /* ⚠ ONE SHOT A SECOND. Every line below is a CUT, not a transition:
            the outgoing screen is gone in two frames and the next is already at
@@ -499,6 +710,8 @@ def score(groups, total):
         out.append('        F.burst("#burst", %.2f, { dist: 420, d: 0.9 });' % at("rankup", 0.04))
     # the marks land on their own names, then the rest of the wall fills
     hook = [g["t"] for g in groups if g["screen"] == "logos"]
+    if len(hook) < 4:
+        return "\n".join(out)
     for k, (gid, _f) in enumerate(LOGOS[:3]):
         out.append('        F.slam("#g-%s", %.2f, { from: 2.2, d: 0.26 });' % (gid, hook[k]))
         out.append('        F.shake("#stage", %.2f, 8, 0.16, %d);' % (hook[k], 51 + k))

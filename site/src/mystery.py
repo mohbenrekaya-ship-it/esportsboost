@@ -64,9 +64,17 @@ EMAIL_KEY = "esb:bingo:emails"    # SET: one card per address, ever
 
 # The discount every card pays, as a fraction. Flat, not a weighted table — see
 # the module docstring. Replaces the sitewide sale rather than stacking with it
-# (pricing.resolve_promo, never-stack / best-wins), so a buyer gets 30% INSTEAD
-# of the 15% code, never 45%.
-OFFER_PCT = float(os.environ.get("BINGO_PCT", "0.30") or 0.30)
+# (pricing.resolve_promo, never-stack / best-wins), so a buyer gets 20% INSTEAD
+# of the 15% code, never 35%.
+#
+# ⚠ 20% IS A CEILING THE BUSINESS SET (2026-12-09), not a dial to re-tune on a
+# later pass. It was 30%. Two things follow from the never-stack rule that are
+# easy to misread: the card's real cost against a visitor who would otherwise
+# have typed the standing 15% code is the DIFFERENCE, five points, not twenty —
+# and against a visitor who would have paid list it is the whole twenty. Which
+# of those two the traffic actually is, is what the /ops Mystery tab answers
+# and nothing here can.
+OFFER_PCT = float(os.environ.get("BINGO_PCT", "0.20") or 0.20)
 # One hour, and it means it. The reveal counts down to this.
 TOKEN_TTL = int(os.environ.get("BINGO_TTL", "3600") or 3600)
 TOKEN_BYTES = 6                   # ~10 chars of base32 — not guessable
@@ -90,12 +98,20 @@ OFFER_LABEL = "Mystery discount"
 # percentage with no client change at all. Minting a second row would give one
 # address two live discounts and break `find_by_email()`.
 #
-# ⚠ FOLLOWUP_PCT is a live margin decision, not a UI knob. At today's prices the
-# extra five points is $1–$25 off a single order ON TOP of the thirty already
-# given, and nothing here can tell you whether the second mail pays for itself —
-# only the /ops Mystery tab against real traffic can. It is set by the business
-# (2026-08-22); see CLAUDE.md.
-FOLLOWUP_PCT = float(os.environ.get("BINGO_FOLLOWUP_PCT", "0.35") or 0.35)
+# ⚠ FOLLOWUP_PCT is a live margin decision, not a UI knob, and it is now PINNED
+# TO THE CEILING rather than sitting above it. The business capped every card at
+# 20% (2026-12-09); this was 35%, which would have let a revived card pay more
+# than the cap the cap exists to set.
+#
+# ⚠ THE CHASE MAIL'S ARGUMENT IS NOW GONE, AND THAT IS NOT FIXED HERE. Its whole
+# pitch is "your card expired, here is a BETTER rate" — at parity it offers the
+# same twenty the reader already had, which is a worse promise than silence.
+# `revive()` does not check that the rate rises, so nothing fails; the mail just
+# ships a claim that is no longer true. BINGO_FOLLOWUP_ENABLED is off and must
+# stay off until somebody decides what the second mail offers instead — more
+# time, the free screen share, or nothing at all. Raising this above 20% to give
+# the mail its argument back re-opens the cap, which is the business's call.
+FOLLOWUP_PCT = float(os.environ.get("BINGO_FOLLOWUP_PCT", "0.20") or 0.20)
 # How long after the card expires the last-chance mail goes out. **Zero**, by
 # the business's spec (2026-08-22): three mails — the code, a reminder at
 # +30 min, and at +60 min one saying the card and the promo are over and the

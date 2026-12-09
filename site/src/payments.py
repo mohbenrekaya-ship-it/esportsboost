@@ -95,6 +95,43 @@ def new_order_id():
     return "ESB-" + base64.b32encode(os.urandom(4)).decode().rstrip("=")[:6]
 
 
+# ── where Stripe sends the buyer back ────────────────────────────────────
+# ⚠ AN ALLOWLIST, AND THE BODY SENDS A KEY RATHER THAN A PATH. These strings
+# are concatenated onto our own origin and handed to Stripe as `success_url` /
+# `cancel_url`, and the body is the browser's — a path read from it is an open
+# redirect wearing our domain, and one that a buyer meets at the single moment
+# they are most willing to follow a link. So the client says WHICH of our
+# screens it came from and the server owns the destination.
+#
+# The arena is why this exists. It takes the payment in its own modal and
+# never passes through /checkout.html, so the classic pair sends that buyer
+# somewhere they have never been: a cancel lands them on a checkout page
+# holding none of their order (their cart is in the room they just left, and
+# this page cannot see it), and a success lands them in a different shop from
+# the one they bought in. Both are dead ends on a perfectly good order.
+#
+# ⚠ Anything added here must be a path THIS BUILD actually serves, and the
+# success leg must carry `{CHECKOUT_SESSION_ID}` — Stripe substitutes it, and
+# the page on the other end has nothing to confirm the payment against
+# without it. `/` is the arena too (emit_arena writes the same document at
+# both addresses), which is why "home" is a key rather than an alias.
+RETURN_PAIRS = {
+    "": ("/checkout/success.html?session_id={CHECKOUT_SESSION_ID}",
+         "/checkout.html?canceled=1"),
+    "arena": ("/arena?paid={CHECKOUT_SESSION_ID}", "/arena?canceled=1"),
+    "home": ("/?paid={CHECKOUT_SESSION_ID}", "/?canceled=1"),
+}
+
+
+def return_pair(key):
+    """(success_path, cancel_path) for a return-destination key.
+
+    An unknown key is the classic checkout pair, never an error: a stale page
+    sending a key a later build dropped should finish its sale on the site's
+    own success page, not fail at the till."""
+    return RETURN_PAIRS.get(str(key or "")[:16], RETURN_PAIRS[""])
+
+
 def build_session(order, base_url, client=None):
     """Turn a validated order into Stripe Checkout Session params. The amount
     comes from pricing.quote() — the client-supplied total is ignored."""
@@ -187,10 +224,13 @@ def build_session(order, base_url, client=None):
         q["total"], order.get("currency"),
         cents=bool(q.get("cents")), fixed=bool(q.get("fixed")))
 
+    # Where the buyer is sent back to, by key — see RETURN_PAIRS.
+    _succ, _canc = return_pair(order.get("return_to"))
+
     params = {
         "mode": "payment",
-        "success_url": base_url + "/checkout/success.html?session_id={CHECKOUT_SESSION_ID}",
-        "cancel_url": base_url + "/checkout.html?canceled=1",
+        "success_url": base_url + _succ,
+        "cancel_url": base_url + _canc,
         "client_reference_id": order_id,
         "line_items[0][quantity]": 1,
         "line_items[0][price_data][currency]": charge_cur,

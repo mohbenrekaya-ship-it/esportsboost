@@ -4,7 +4,10 @@
     {
       "name": "esportsboost",
       "runtimeExecutable": "python3",
-      "runtimeArgs": ["site/serve.py", "4321"],
+      "runtimeArgs": [
+        "site/serve.py",
+        "4321"
+      ],
       "url": "http://localhost:4321",
       "port": 4321
     },
@@ -12,6 +15,27 @@
       "name": "esportsboost-v3",
       "url": "http://localhost:4322",
       "port": 4322
+    },
+    {
+      "name": "shop3d",
+      "runtimeExecutable": "python3",
+      "runtimeArgs": [
+        "-m",
+        "http.server",
+        "4399",
+        "--directory",
+        "site/proto/shop3d"
+      ],
+      "port": 4399
+    },
+    {
+      "name": "arena",
+      "runtimeExecutable": "python3",
+      "runtimeArgs": [
+        "site/proto/arena/serve.py",
+        "4398"
+      ],
+      "port": 4398
     }
   ]
 }
