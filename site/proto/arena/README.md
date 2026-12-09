@@ -722,6 +722,26 @@ Pay  ──POST /api/checkout──►  payments.process_checkout()
   worse, a real card number typed into a form that is not PCI anything. The
   three chips on the pay step name the methods the Session actually offers and
   are not controls.
+- ⚠ **THE REDIRECT IS A STANDING DECISION (the owner's call, 2026-12-09), and
+  it was taken against the alternative rather than by default.** The arena's
+  own premise is that the buyer never leaves the room they bought in, and a
+  redirect is the one moment they do — so the question is live and will be
+  asked again. It was decided this way because hosted Checkout keeps the card
+  out of our page entirely (no PCI scope), brings Apple Pay, Google Pay and
+  Link with it for nothing, and reuses the ONE fulfilment path that already
+  exists: the `client_total` guard, the webhook, the order row, the CAPI
+  event. A second payment path is a second thing to keep in step with
+  `pricing.py`, and the drift would show up as refused checkouts on good
+  orders.
+
+  **If it is ever revisited, the answer is `ui_mode: "embedded"`, not card
+  fields of our own.** Stripe's embedded Checkout mounts Stripe's own iframe
+  inside this modal: same Session, same guard, same webhook, same zero PCI
+  scope, and the buyer stays in the room. What it costs is three entries in
+  `vercel.json`'s CSP — `https://js.stripe.com` in `script-src`, and Stripe in
+  `frame-src` and `connect-src`. `form-action 'self' https://checkout.stripe.com`
+  is already there, which is what makes the redirect work today and is why
+  that policy needed no change for this.
 - ⚠ **THE AMOUNT IS NEVER SENT AS A PRICE.** `client_total` is the figure this
   page *showed*; the server recomputes the order and refuses to charge a total
   that disagrees. So a tampered body cannot lower the charge, and a drift

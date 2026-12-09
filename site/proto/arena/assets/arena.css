@@ -143,7 +143,6 @@ kbd{display:grid;place-items:center;width:22px;height:22px;border-radius:5px;
 .gpill[aria-current=true]{border-color:var(--gc,var(--acc));background:rgba(255,255,255,.06)}
 .gpill i{width:8px;height:8px;border-radius:50%;background:var(--gc,var(--acc));flex:none;
   box-shadow:0 0 10px var(--gc,var(--acc))}
-.gpill s{text-decoration:none;font:500 11px var(--mono);color:var(--muted);letter-spacing:.04em}
 /* One box for six marks of wildly different proportion — League's stacked
    two-liner is 2.6:1, Overwatch's is 9.3:1, Dota's is square. `contain`
    inside a fixed box is what makes them read as one row: each is as large as
@@ -151,14 +150,14 @@ kbd{display:grid;place-items:center;width:22px;height:22px;border-radius:5px;
    a name would have been. Whitened, because the files carry their publisher's
    colour (League gold, Valorant red) and six brand palettes in one rail is
    six accents fighting the one the dot already carries. */
-.gpill .glogo{height:24px;max-width:118px;width:auto;object-fit:contain;flex:none;
+.gpill .glogo{height:27px;max-width:118px;width:auto;object-fit:contain;flex:none;
   filter:brightness(0) invert(1);opacity:.93}
 .gpill[aria-current=true] .glogo{opacity:1}
 /* The name is the fallback, not the default: shown only beside a symbol that
    does not spell the game out, or when the file is missing altogether. */
 .gpill b{display:none;font:inherit}
 .gpill.is-mark b,.gpill.is-word b{display:inline}
-.gpill.is-mark .glogo{height:22px}
+.gpill.is-mark .glogo{height:24px}
 .gpill-rev{font-size:15px}
 .gpill-myst{background:var(--grad);border:0;color:#120a06}
 .gpill-myst i{width:20px;height:20px;border-radius:50%;background:#120a06;color:var(--acc-lit);
@@ -245,7 +244,6 @@ select{background-image:linear-gradient(45deg,transparent 50%,var(--muted) 50%),
   letter-spacing:.06em;color:var(--off);text-transform:uppercase;font-style:normal;
   overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .lad-caps i.on{color:var(--text-2)}
-.climb-note{margin:0;font:500 12px/1.4 var(--ui);color:var(--muted)}
 .climbsum s{text-decoration:none;font:500 10px var(--mono);letter-spacing:.1em;color:var(--muted)}
 .units{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
 .unit{height:44px;border-radius:10px;border:1px solid var(--hair);background:rgba(255,255,255,.03);
@@ -562,7 +560,6 @@ select{background-image:linear-gradient(45deg,transparent 50%,var(--muted) 50%),
   .sheet[data-kind=booth] .ch-ask s{display:none}
   .sheet[data-kind=booth] .climb{padding:11px;gap:9px}
   .sheet[data-kind=booth] .lab{margin-bottom:5px}
-  .sheet[data-kind=booth] .climb-note{display:none}
   /* the handoff's §8.3 keeps the ladder bar on the phone: it is the one
      thing that shows how far the climb goes, and it costs 18px */
   .sheet[data-kind=booth] .lad-caps i{font-size:8px}

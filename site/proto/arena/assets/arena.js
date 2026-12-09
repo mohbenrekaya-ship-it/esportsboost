@@ -596,6 +596,10 @@ function openSheet(which) {
 function closeSheet() {
   S.sheet = null;
   sheetEl.hidden = true;
+  // keepPlace() keys on this, so a closed sheet must not look like the same
+  // one still open — otherwise re-opening the same booth restores a scroll
+  // position from a visit the reader has finished with.
+  sheetEl.dataset.kind = "";
   if (!S.modal) S.scene.setInputEnabled(true);
   S.scene.setFocus(null);
   S.scene.setViewShift(0, 0);
@@ -629,11 +633,56 @@ function renderSheet() {
   if (S.sheet === "chat") return renderChat();
 }
 
+/* ── a re-render must not move the form ──────────────────────────────────
+   ⚠ EVERY CONTROL IN THE SHEET CALLS renderSheet(), WHICH REWRITES THE WHOLE
+   PANEL. Setting innerHTML destroys the scroll container and the focused
+   node along with it, so picking Solo, ticking an extra or changing the
+   service threw the reader back to the top of the form — on the one surface
+   where they are part-way through configuring an order, and worst on a phone
+   where the extras are a scroll and a half down. Re-rendering the whole
+   panel is the right trade for a form this small; losing the reader's place
+   while doing it is not.
+
+   `preventScroll` on the restored focus is not optional: focusing a node
+   scrolls it into view by default, which would undo the scrollTop we just
+   put back.
+
+   The place is kept only when the SAME panel is being redrawn. Opening a
+   different sheet, or a different modal step, is a new thing to read and
+   belongs at the top. */
+function ctlKey(n) {
+  if (!n || !n.attributes) return null;
+  const bits = [];
+  for (let i = 0; i < n.attributes.length; i++) {
+    const a = n.attributes[i];
+    if (a.name.indexOf("data-") !== 0) continue;
+    bits.push("[" + a.name + '="'
+      + String(a.value).replace(/\\/g, "\\\\").replace(/"/g, '\\"') + '"]');
+  }
+  return bits.length ? n.tagName.toLowerCase() + bits.join("") : null;
+}
+
+function keepPlace(scroller, write, find) {
+  const act = document.activeElement;
+  const top = scroller ? scroller.scrollTop : 0;
+  const key = scroller && act && scroller.contains(act) ? ctlKey(act) : null;
+  write();
+  const next = find ? find() : scroller;
+  if (!next) return;
+  if (top) next.scrollTop = top;
+  if (key) {
+    const n = next.querySelector(key);
+    if (n) n.focus({ preventScroll: true });
+  }
+}
+
 function sheetShell(color, tile, title, sub, body, foot) {
+  const kind = S.sheet || "";
+  const same = sheetEl.dataset.kind === kind;
   sheetEl.style.setProperty("--gc", color);
   // which sheet this is, so the phone layout can differ per kind
-  sheetEl.dataset.kind = S.sheet || "";
-  sheetEl.innerHTML =
+  sheetEl.dataset.kind = kind;
+  const html =
     '<i class="sheet-bar"></i>'
     + '<div class="sheet-head">'
     + (tile ? '<span class="sheet-tile">' + esc(tile) + "</span>" : "")
@@ -642,6 +691,9 @@ function sheetShell(color, tile, title, sub, body, foot) {
     + '<button class="sheet-x" data-close aria-label="Close">✕</button></div>'
     + '<div class="sheet-body">' + body + "</div>"
     + (foot ? '<div class="sheet-foot">' + foot + "</div>" : "");
+  keepPlace(same ? $(".sheet-body", sheetEl) : null,
+            () => { sheetEl.innerHTML = html; },
+            () => $(".sheet-body", sheetEl));
   $("[data-close]", sheetEl).addEventListener("click", closeSheet);
   scrollHint($(".sheet-body", sheetEl));
 }
@@ -715,9 +767,7 @@ function renderBooth() {
       + "</span>"
       + ''
       + '</b><s>' + (S.to - S.from) + " " + (S.to - S.from === 1 ? "division" : "divisions")
-      + "</s></div>" + ladderBar()
-      + '<p class="climb-note">Your climb is also shown live on the booth screen '
-      + "behind this panel.</p></div>";
+      + "</s></div>" + ladderBar() + "</div>";
   } else if (S.svc === "coaching") {
     b += '<div><p class="lab">Coach</p><div class="chips">'
       + S.data.coach.coaches.map((c, i) => '<button class="chip" data-coach="' + i
@@ -1385,8 +1435,21 @@ function mintCode() {
       const d = res.body || {};
       if (res.status === 200 && d.ok && d.token) {
         S.bingoToken = d.token;
+        const was = S.promoPct;
         S.promoPct = (d.pct || BINGO_PCT / 100);
         S.promoCode = d.code || S.promoCode;
+        /* ⚠ SAY SO IF THE RATE MOVED. The engine's answer is the authority
+           and it overwrites whatever the card was showing — so a buyer who
+           had a stale card in their browser watches the total go UP between
+           the cart and the pay step. Silently, that reads as the shop
+           quietly withdrawing a discount at the till, which is the single
+           worst moment to lose trust. (`restoreBox()` clamps the obvious
+           case; this covers every other way the two can part company.) */
+        if (was > S.promoPct + 0.0001) {
+          S.payNote = "Your card pays "
+            + Math.round(S.promoPct * 100) + "% off — the total above is the "
+            + "one you will be charged.";
+        }
         return;
       }
       /* spent, expired, or the route is not there: the sitewide sale stands,
@@ -1655,6 +1718,8 @@ function closeModal() {
   S.modal = null;
   scrim.hidden = true;
   modalEl.hidden = true;
+  modalEl.dataset.step = "";   // same reason as closeSheet()'s
+  modalEl.scrollTop = 0;
   S.scene.setInputEnabled(true);
   // the pair of the release in openModal(): no panel is open, so no booth
   // owns the camera. Cheap, and it costs nothing when none was set.
@@ -1679,6 +1744,12 @@ function renderModal() {
 function renderCheckout() {
   const t = cartTotals();
   const step = S.checkout;
+  /* `.modal` is its own scroller, so the same rule the sheet follows applies
+     here: a re-render for a typed character or a toggled payment method must
+     not throw the buyer back to the top of the form. Keyed on the step —
+     moving to Payment is a new thing to read and starts at the top. */
+  const place = modalEl.dataset.step === String(step) ? modalEl : null;
+  modalEl.dataset.step = String(step);
   modalEl.className = "modal";
   let b = '<div class="steps">'
     + [1, 2, 3].map((i) => '<i class="' + (i <= step ? "on" : "") + '"></i>').join("")
@@ -1800,7 +1871,7 @@ function renderCheckout() {
       + "no order exists.</b></p>"
       + '<button class="btn" data-done>Back to the arena</button>';
   }
-  modalEl.innerHTML = b;
+  keepPlace(place, () => { modalEl.innerHTML = b; }, () => modalEl);
 
   const q = (s) => $(s, modalEl);
   if (q("[data-email]")) q("[data-email]").addEventListener("input", (e) => (S.email = e.target.value));
@@ -2151,8 +2222,39 @@ function restoreBox() {
     if (!raw) return;
     const m = JSON.parse(raw);
     if (!m || !m.pct) return;
+    /* ⚠ CLAMP THE RESTORED RATE TO THE DECK WE ACTUALLY PAY. The card lives
+       in localStorage, so it outlives every deploy — a 30% card opened
+       before the cap came down is still sitting in somebody's browser, and
+       the engine issues `BINGO_PCT`. Restoring it as written puts "30% OFF"
+       on the card, 30% in the price, and 20% in the charge: three numbers
+       for one discount, and `mintCode()` would quietly correct the last two
+       at the till. Clamped, the card, the price and the charge say one
+       thing. Written back, so this is a one-off per stale card. */
+    const ceiling = Math.max.apply(null, DECK);
+    if (m.pct > ceiling) {
+      m.pct = ceiling;
+      try { localStorage.setItem(BOX_KEY, JSON.stringify(m)); } catch (e2) {}
+    }
     S.mystery = m;
     S.promoPct = m.pct / 100; S.promoCode = m.code; S.promo = m.code;
+    /* ⚠ A RESTORED CARD IS A CLAIMED CARD, and this flag is what says so.
+       It was missing, and it was a guaranteed dead checkout for anybody who
+       opened the box and came back later — which, the box being the arena's
+       headline mechanic, is most people who open it.
+
+       `mintCode()` reads `promoOk` to decide whether there is a card to turn
+       into a real server-issued token. False here meant it returned early,
+       no token was minted, `bingo` went to the server empty — and the page
+       charged ahead quoting a discount the engine had never granted. The
+       server re-priced at the sitewide sale, the two totals disagreed, and
+       `client_total` refused the order with "the price updated since you
+       configured this order" — the one message that cannot help, because
+       the page was the side that was wrong.
+
+       The tell was on the receipt all along: the discount row reads
+       `promoOk ? promoCode : "Sale"`, so it printed **Sale** next to an
+       amount that was plainly the box's rate, not the sale's. */
+    S.promoOk = true;
     S.scene.setMystery(["mystery"]);
   } catch (e) {}
 }
@@ -2225,12 +2327,11 @@ function paintDock() {
          reader hears "from $4" and nothing else. */
     row.innerHTML = S.data.games.map((g, i) =>
       '<button class="gpill" data-go="' + g.slug + '" data-i="' + i
-      + '" aria-label="' + esc(g.name) + ', from ' + esc(money(g.floor))
+      + '" aria-label="' + esc(g.name)
       + '" style="--gc:' + g.color + '"><i></i>'
       + '<img class="glogo" alt="" src="./assets/logos/' + esc(g.slug) + '.svg"'
       + ' onerror="this.closest(\'.gpill\').classList.add(\'is-word\');this.remove()">'
-      + '<b>' + esc(g.name) + "</b>"
-      + "<s>from " + esc(money(g.floor)) + "</s></button>").join("")
+      + '<b>' + esc(g.name) + "</b></button>").join("")
       + '<button class="gpill gpill-rev" data-go="reviews" style="--gc:'
       + S.data.accent + '"><i></i>★ ' + esc(S.data.stats.rating.split("/")[0].trim())
       + " Reviews</button>";
