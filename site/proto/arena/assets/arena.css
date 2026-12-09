@@ -66,7 +66,12 @@ input::placeholder{color:var(--off)}
 .intro-trust{display:flex;align-items:center;gap:10px;margin:0;flex-wrap:wrap;
   font:500 13px var(--ui);color:var(--text-2)}
 .intro-trust b{font:700 15px var(--disp);color:var(--text);letter-spacing:.02em}
-.tp-name{display:none;font:700 14px var(--ui);font-style:normal;color:var(--text)}
+/* ⚠ Shown at EVERY width now. It used to be the phone's shorter form of the
+   line — desktop said "229 reviews on Trustpilot" and the phone just said
+   "Trustpilot" — so when the count came off, the desktop lost the one word
+   that says whose rating this is and the row read as a bare 4.7 beside five
+   green squares, attributed to nobody. */
+.tp-name{font:700 14px var(--ui);font-style:normal;color:var(--text)}
 .intro-trust s{text-decoration:none;font:500 11px var(--mono);letter-spacing:.05em;
   color:var(--muted);text-transform:uppercase}
 /* ⚠ placeholder for Trustpilot's licensed mark — see the note in arena.js */
@@ -592,7 +597,6 @@ select{background-image:linear-gradient(45deg,transparent 50%,var(--muted) 50%),
   .intro-cta .btn-go{width:100%;height:clamp(44px,7vh,54px);font-size:18px}
   .intro-trust{justify-content:center;gap:8px}
   .intro-trust s{display:none}
-  .tp-name{display:inline}
   .tp-stars svg{width:14px;height:14px}
 }
 @media (max-width:760px) and (max-height:560px){
