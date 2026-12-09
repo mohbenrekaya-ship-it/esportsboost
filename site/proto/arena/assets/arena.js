@@ -754,9 +754,15 @@ function renderBooth() {
       + '<div class="opt-chips">' + live.map((a) => {
         const on = S.addons.has(a.id);
         const tag = a.pct === 0 ? "FREE" : "+" + Math.round(a.pct * 100) + "%";
+        /* ⚠ Only the ON state is drawn. A chip that is not selected does not
+           need a grey pill announcing it — the border, the ground and
+           `aria-pressed` already say so three ways, and the word was the
+           loudest thing on an unselected row, reading as a disabled control
+           rather than an offer. The selected chip keeps its mark, because
+           that one is a confirmation rather than a label. */
         return '<button class="opt-chip" data-addon-chip="' + a.id + '" aria-pressed="'
-          + on + '"><b>' + esc(a.name) + "</b><s>" + tag + "</s><i>"
-          + (on ? "\u25cf ON" : "OFF") + "</i></button>";
+          + on + '"><b>' + esc(a.name) + "</b><s>" + tag + "</s>"
+          + (on ? '<i>\u25cf ON</i>' : "") + "</button>";
       }).join("") + "</div>"
       + "</div>";
 
