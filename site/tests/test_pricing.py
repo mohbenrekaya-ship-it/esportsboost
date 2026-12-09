@@ -345,6 +345,63 @@ def test_build_session_amount():
         check(q["promo_code"] == "BUNDLE", "%s session still applies the bundle" % cur)
 
 
+# ── where Stripe sends the buyer back ───────────────────────────────────────
+def test_return_to_is_an_allowlist():
+    """The arena takes payment in its own modal and never passes through
+    /checkout.html, so the Session has to carry a return destination. The body
+    sends a KEY and the server owns the path — a path read from the request
+    would be an open redirect on our own domain, met at the one moment a buyer
+    will follow any link they are given."""
+    print("\n[return] Stripe's return URLs come from an allowlist, not the body")
+    base = "https://esportsboost.com"
+    order = {"game": "League of Legends", "service": "division",
+             "from": "Iron I", "to": "Gold IV", "mode": "Solo", "addons": [],
+             "bundle": None, "region": "Europe West"}
+
+    def urls(key):
+        o = dict(order)
+        if key is not None:
+            o["return_to"] = key
+        params, _oid, _q = payments.build_session(o, base)
+        return params["success_url"], params["cancel_url"]
+
+    succ, canc = urls(None)
+    check(succ == base + "/checkout/success.html?session_id={CHECKOUT_SESSION_ID}",
+          "no key → the classic success page")
+    check(canc == base + "/checkout.html?canceled=1",
+          "no key → the classic cancel page")
+
+    succ, canc = urls("arena")
+    check(succ == base + "/arena?paid={CHECKOUT_SESSION_ID}",
+          "arena → /arena?paid=…")
+    check(canc == base + "/arena?canceled=1", "arena → /arena?canceled=1")
+
+    succ, canc = urls("home")
+    check(succ == base + "/?paid={CHECKOUT_SESSION_ID}", "home → /?paid=…")
+    check(canc == base + "/?canceled=1", "home → /?canceled=1")
+
+    # ⚠ The whole point. Anything that is not a key falls back to the classic
+    # pair rather than reaching Stripe as a destination.
+    for hostile in ("https://evil.example.com", "//evil.example.com",
+                    "/arena?paid=x&next=https://evil.example.com",
+                    "javascript:alert(1)", "../../etc/passwd", "unknown-key"):
+        succ, canc = urls(hostile)
+        check(succ.startswith(base + "/checkout/success.html"),
+              "refused as a destination: %r" % hostile)
+        check(canc.startswith(base + "/checkout.html"),
+              "refused as a cancel destination: %r" % hostile)
+
+    # Every success leg must carry the marker Stripe substitutes, or the page
+    # on the other end has nothing to confirm the payment against.
+    for key, (ok_succ, _ok_canc) in payments.RETURN_PAIRS.items():
+        check("{CHECKOUT_SESSION_ID}" in ok_succ,
+              "%r success leg carries the session id" % (key or "default"))
+        check(ok_succ.startswith("/") and not ok_succ.startswith("//"),
+              "%r success leg is a same-site path" % (key or "default"))
+        check(_ok_canc.startswith("/") and not _ok_canc.startswith("//"),
+              "%r cancel leg is a same-site path" % (key or "default"))
+
+
 # ── the guard: charge exactly what the checkout page showed ─────────────────
 def test_client_total_guard():
     print("\n[guard] server refuses to charge a total the page did not show")
@@ -1333,7 +1390,8 @@ def main():
                test_picks_labels,
                test_bundle_does_not_stack, test_bundle_rules,
                test_bundle_never_costs_more,
-               test_build_session_amount, test_client_total_guard,
+               test_build_session_amount, test_return_to_is_an_allowlist,
+               test_client_total_guard,
                test_client_bundle_mirror, test_fx_rate_mirror, test_currency_signs,
                test_server_defaults,
                test_eta_schedule_mirror, test_eta_is_never_a_bare_long_figure,

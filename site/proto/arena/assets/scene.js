@@ -889,8 +889,15 @@ export async function createShop(o) {
     composer.addPass(new PP.OutputPass());
   }
   let viewOff = 0, viewOffGoal = 0, viewOffY = 0, viewOffYGoal = 0, vw = 1, vh = 1;
+  /* How far above the avatar's chest the free-walk camera aims. Zero on any
+     frame at or wider than 0.8 — see the note at the use site. 2.07 is
+     measured, not chosen: it is what puts a 375×812 phone's apron off the
+     bottom edge without dropping the avatar's feet behind the dock. */
+  let lookLift = 0;
+  const LOOK_LIFT_FROM = 1.25, LOOK_LIFT_RATE = 2.07;
   function resize() {
     const w = container.clientWidth || 1, h = container.clientHeight || 1; vw = w; vh = h;
+    lookLift = Math.max(0, h / w - LOOK_LIFT_FROM) * LOOK_LIFT_RATE;
     renderer.setSize(w, h, false); camera.aspect = w / h; camera.fov = w / h < 0.8 ? 72 : w / h < 1.2 ? 62 : 55; camera.updateProjectionMatrix();
     if (w < 760 && !started) dist = 10.5;
     if (composer) composer.setSize(w, h);
@@ -1070,7 +1077,30 @@ export async function createShop(o) {
       interacts.forEach(it => { const d = Math.hypot(it.pos.x - pos.x, it.pos.z - pos.z); if (d < nd) { nd = d; nb = it.id; } });
       if (nb !== near) { near = nb; o.onNear && o.onNear(near); }
 
-      lookGoal.set(pos.x, avatar.position.y + 1.5, pos.z);
+      /* ⚠ THE LOOK POINT RISES ON A TALL SCREEN, AND IT IS THE ONLY THING
+         THAT FIXES THE DEAD BAND. A third-person camera on a flat plane
+         always spends roughly a third of its frame on the floor between
+         itself and the character — which is fine in landscape, where that
+         floor carries the lit rings, and is a void on a phone, where the
+         camera sits outside the ring and the strip behind the avatar is the
+         unlit outer apron. Nearly a THIRD of a 375×812 screen was black.
+         Neither of the obvious dials moves it: lowering `pitch` drops the
+         camera by the same amount it raises the horizon, and narrowing
+         `fov` zooms the floor along with everything else — both leave the
+         floor's share of the frame almost exactly where it was. Aiming
+         ABOVE the avatar is what works: it pushes the apron off the bottom
+         edge and pulls the booth screens and the ticker, which were being
+         clipped by the header, down into view.
+
+         Keyed on h/w rather than w/h because the problem grows with how
+         much TALLER than wide the frame is, and the 1.25 threshold is the
+         same 0.8 aspect `resize()` already switches `fov` at — one
+         breakpoint, not two that can drift. Landscape is untouched by
+         construction: the term is clamped at zero.
+
+         The focused-booth branch below overwrites `lookGoal` outright, so
+         this is the free-walk shot only — a booth frames itself. */
+      lookGoal.set(pos.x, avatar.position.y + 1.5 + lookLift, pos.z);
       if (target && Math.abs(ix) + Math.abs(iz) < 0.05) { const dx = target.x - pos.x, dz = target.z - pos.z; if (Math.hypot(dx, dz) > 2) yawGoal = Math.atan2(-dx, -dz); }
       if (yawGoal !== null) { yaw = angLerp(yaw, yawGoal, Math.min(1, dt * 3)); if (Math.abs(angLerp(yaw, yawGoal, 1) - yaw) < 0.002) yawGoal = null; }
       camDir.set(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch)).normalize();

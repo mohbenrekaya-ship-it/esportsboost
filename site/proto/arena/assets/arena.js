@@ -345,8 +345,13 @@ async function boot() {
   go.textContent = "Enter the arena";
   paintDock();
   restoreBox();
+  /* ⚠ BEFORE the return is read, and in this order. A cancel reopens the pay
+     step ON the cart it was abandoned with, so the cart has to be back in
+     memory first; a success clears that same cart once Stripe confirms it. */
+  restoreCart();
   introView();
   publishForAnalytics();
+  returnFromStripe();
 
   /* The agents. Everything they are allowed to SAY is built from this same
      `D` — see the ⚠ at the top of agent.js for why that is not optional. */
@@ -1658,6 +1663,10 @@ function closeModal() {
   paintAll();
 }
 scrim.addEventListener("click", () => {
+  // ⚠ Not while the payment is still being confirmed: closing here runs
+  // finishOrder(), which clears the order the buyer has just paid for before
+  // they have been shown its number.
+  if (S.confirming) return;
   if (S.modal === "checkout" && S.checkout === 3) finishOrder();
   else closeModal();
 });
@@ -1734,6 +1743,49 @@ function renderCheckout() {
           + "card details are entered on Stripe's secure checkout, never here. "
           + "Refunded in full until a booster claims the order.</p>"
         : '<p class="note">Demo checkout — no payment is taken and no order is created.</p>');
+  } else if (S.confirming) {
+    /* The round trip to /api/session. Says what is happening, and offers no
+       way out: a buyer who has paid and is handed a "Back to the arena"
+       button at this moment takes it and never sees their order number. */
+    b += "<h2>Confirming your payment…</h2>"
+      + '<p class="note">One moment — we are checking this with Stripe. '
+      + "Do not close this tab.</p>";
+  } else if (S.paid) {
+    /* ⚠ A CONFIRMED SALE, and every sentence here is now true: Stripe has
+       said paid, the webhook has the order, and the mail goes out. The demo
+       wording below may never reach this branch — telling somebody who has
+       just been charged that no payment was taken is the worst sentence on
+       the site. */
+    const amt = typeof S.paid.amount_total === "number"
+      ? fmtPaid(S.paid.amount_total / 100, S.paid.currency) : "";
+    b += "<h2>Order placed.<br><em style=\"color:var(--acc);font-style:normal\">"
+      + "Go play something else.</em></h2>"
+      + '<p class="code" style="justify-content:flex-start">' + esc(S.orderId || "—") + "</p>"
+      + '<div class="rows">'
+      + (S.paid.detail
+          ? "<div><span>" + esc(S.paid.detail) + "</span><span>"
+            + esc(amt) + "</span></div>"
+          : (amt ? '<div class="tot"><span>Paid</span><b>' + esc(amt) + "</b></div>" : ""))
+      + (S.paid.eta ? "<div><span>Delivered in</span><span>"
+          + esc(S.paid.eta) + "</span></div>" : "")
+      + "</div>"
+      + '<p class="note">Your order link is on its way to <b>'
+      + esc(S.email || "your inbox") + "</b>, and a booster claims it in about "
+      + esc(S.data.stats.claim) + ". Refunded in full until one does.</p>"
+      + '<button class="btn" data-done>Back to the arena</button>';
+  } else if (S.payErr) {
+    /* ⚠ We do not know whether the card was charged — the call that would
+       have told us is the one that failed. So this screen states exactly
+       that and never the comforting version. It keeps the order number,
+       because that is what support will ask for. */
+    b += "<h2>We could not confirm it</h2>"
+      + (S.orderId
+          ? '<p class="code" style="justify-content:flex-start">' + esc(S.orderId) + "</p>"
+          : "")
+      + '<p class="err">' + esc(S.payErr) + "</p>"
+      + '<p class="note">Keep this order number. If your card was charged, '
+      + "the order exists and the link reaches your inbox — nothing is lost.</p>"
+      + '<button class="btn" data-done>Back to the arena</button>';
   } else {
     b += "<h2>Order placed.<br><em style=\"color:var(--acc);font-style:normal\">"
       + "Go play something else.</em></h2>"
@@ -1781,9 +1833,24 @@ function renderCheckout() {
   pushCashier();
 }
 
+/* ⚠ The arena's own `money()` is whole dollars — every boost total is a whole
+   unit and that is the right rounding for a quote. A RECEIPT is not a quote:
+   this is the figure Stripe actually charged, in the currency it charged it
+   in, and it is quoted to the cent. Rounding it here would print a number the
+   buyer's card statement disagrees with. */
+function fmtPaid(amount, cur) {
+  try {
+    return new Intl.NumberFormat(undefined, {
+      style: "currency", currency: (cur || "usd").toUpperCase(),
+    }).format(amount);
+  } catch (e) { return money(amount); }
+}
+
 function finishOrder() {
   S.cart = []; S.checkout = 0; S.promo = ""; S.promoPct = 0; S.promoCode = "";
   S.promoMsg = ""; S.orderId = "";
+  S.paid = null; S.confirming = false; S.payErr = ""; S.payNote = "";
+  clearSaved();
   closeModal();
   paintTop(); pushCashier();
 }
@@ -2284,6 +2351,7 @@ $("[data-prompt]").addEventListener("click", () => onInteract(S.near));
 addEventListener("keydown", (e) => {
   if (e.key !== "Escape") return;
   if (S.modal === "mystery") return closeModal();
+  if (S.confirming) return;                 // see the scrim handler
   if (S.modal === "checkout") return S.checkout === 3 ? finishOrder() : closeModal();
   if (S.sheet) return closeSheet();
 });

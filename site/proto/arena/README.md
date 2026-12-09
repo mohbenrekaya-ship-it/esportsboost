@@ -125,11 +125,12 @@ the page the same tags every other page carries.
 
 ## What is NOT real, and is blocking before this takes traffic
 
-- **The cart and the checkout are a demo.** No Stripe session, no order, no
-  mail. The handoff's own production note says the cart must sync with the
-  site's cart or hand off to it; neither is built. `payments.build_session()`
-  re-prices every order server-side and refuses a total the page did not show,
-  so the hand-off has to carry the configuration, not the price.
+- ~~**The cart and the checkout are a demo.**~~ **Not any more — the arena
+  takes the payment itself through Stripe.** See
+  [The checkout, end to end](#the-checkout-end-to-end--what-stripe-actually-does-here)
+  below. What is still missing is the multi-row order: the cart can hold
+  several climbs and the site's checkout takes ONE configuration, so the
+  oldest row is the one that is paid for and the pay step says so out loud.
 - **The mystery box is minted in the browser** and kept in `localStorage`. On
   the live site a discount token is issued and validated **server-side**, one
   per customer, precisely because `D.PROMOS` ships to every browser in
@@ -137,9 +138,8 @@ the page the same tags every other page carries.
 - **The booster roster, the reviews and the delivered feed are placeholders**,
   with exactly the standing they have on the live site. Four feed rows, and
   nothing generates a fifth.
-- **No analytics.** The real shop fires `view_item` / `configure` /
-  `begin_checkout`; this fires nothing, so the experiment it was built for
-  cannot be read yet. That is the first thing to wire.
+- ~~**No analytics.**~~ Wired — see *Tracking* above, and `firePurchase()` for
+  the conversion at the end of it.
 
 ## Three decisions that are deliberate, and why
 
@@ -698,3 +698,101 @@ browser ──POST /api/arena/agent──► arena_agent.py ──► api.anthro
 - **Tests**: `python3 site/tests/test_arena_agent.py` — 32 of them, with the
   upstream call stubbed in every test that reaches it, so a run can never
   spend money or reach the API.
+
+
+## The checkout, end to end — what Stripe actually does here
+
+The arena takes the payment **in its own modal**, as the handoff draws it: the
+buyer never leaves the room they bought in. What that means in code is one
+POST and one redirect, and nothing about the card ever touches this page.
+
+```
+Pay  ──POST /api/checkout──►  payments.process_checkout()
+                                 ├─ re-prices the order with pricing.quote()
+                                 ├─ refuses any total this page did not show
+                                 └─ Stripe Checkout Session ──► {url}
+     ──location.href──────────►  checkout.stripe.com   (card, Apple Pay, Google Pay)
+                                      │ paid                │ cancelled
+     ◄──/arena?paid=cs_…─────────────┘                      └──►/arena?canceled=1
+     ──GET /api/session?id=──►  Stripe's own payment_status ──► the DONE step
+```
+
+- ⚠ **NO CARD FIELD, AND THERE IS NOT GOING TO BE ONE.** Stripe collects the
+  card on its own page. Inputs drawn here would be either theatre or, far
+  worse, a real card number typed into a form that is not PCI anything. The
+  three chips on the pay step name the methods the Session actually offers and
+  are not controls.
+- ⚠ **THE AMOUNT IS NEVER SENT AS A PRICE.** `client_total` is the figure this
+  page *showed*; the server recomputes the order and refuses to charge a total
+  that disagrees. So a tampered body cannot lower the charge, and a drift
+  between the arena's engine and `pricing.py` is a **refused checkout rather
+  than a wrong one** — which is also why the mystery code has to be a token
+  `mystery.py` itself issued (see `mintCode()`).
+- ⚠ **`return_to` IS A KEY, NEVER A URL.** `payments.RETURN_PAIRS` is the
+  allowlist and the server owns the destination. A path read from the request
+  body would be an open redirect wearing our own domain, met at the single
+  moment a buyer will follow any link they are given.
+  `test_return_to_is_an_allowlist()` holds it.
+- ⚠ **THE CART SURVIVES THE HOP, or paying is a one-way door.** Stripe
+  Checkout is a navigation away and back: the page is torn down and re-booted,
+  so an in-memory cart is gone by the time the buyer returns. On a **cancel**
+  that means somebody who had second thoughts about the card comes back to an
+  empty arena and has to build the whole order again — nobody does, they
+  leave. `saveCart()` writes to **sessionStorage** (same tab, gone with it)
+  and hangs off `pushCashier()`, which every cart change already calls.
+- ⚠ **NOTHING IS "PAID" BECAUSE WE WERE REDIRECTED HERE.** `?paid=cs_…` is a
+  URL and anyone can type it. The DONE step opens in a *confirming* state and
+  only `GET /api/session` — Stripe's own `payment_status` — sets `S.paid`.
+  Three other answers exist and each says something different: not settled yet
+  (the cart is **kept**, the payment may still fail), an error from Stripe, and
+  a network failure on the way back. ⚠ That last one must never say nothing was
+  taken: the call that would have told us is the one that failed.
+- **A cancel is not an error and must not read as one.** No payment was taken,
+  the order is exactly where they left it, and the pay step reopens on it.
+- ⚠ **`firePurchase()` IS THE CONVERSION, and it only exists because the arena
+  stopped passing through `/checkout/success.html`.** That page fired the
+  funnel's `purchase`, the Google Ads conversion and the Meta pixel Purchase;
+  an arena order no longer reaches it, so without this block the arm carrying
+  the traffic would report **every sale as a click that went nowhere**. It
+  mirrors that page down to the field names, because the two arms of the A/B
+  have to be comparable. The three things in it that are not cosmetic:
+  confirmed-paid sessions only; `value` and `currency` travel as a **pair** or
+  not at all (Meta reads a bare value against the ad account's own currency);
+  and `eventID` is the **order id**, which is the same id `capi.py` sends from
+  the webhook — so the server-side Purchase and this one are one sale. Break
+  that and Ads Manager bids on revenue that does not exist.
+  `<meta name="esb-gads-purchase">` is injected by `emit_arena()` the same way
+  the mystery rate is, and the block is a no-op without it.
+- **Fulfilment is the webhook's, not this page's.** `/api/webhook` writes the
+  order row, sends the mail and fires the Meta CAPI event. This page only
+  *reports* what Stripe already confirmed, so closing the tab on the receipt
+  loses nothing.
+- ⚠ **One known rough edge, left deliberately**: the CAPI event still reports
+  `event_source_url` as `/checkout/success`, which an arena buyer never
+  loaded. Dedupe is by `event_id` so nothing double-counts; it is an
+  attribution-quality wart, and fixing it means carrying `return_to` through
+  Stripe metadata.
+
+### Running it locally
+
+`site/proto/arena/serve.py` now serves the three routes the flow needs
+(`POST /api/checkout`, `GET /api/session`, `POST /api/bingo`), delegated to
+the **same** functions `site/serve.py` calls and reading the repo's own
+`.env`. Before that, this server was static: the pay button posted to a route
+that 404'd and every buyer got *"Could not reach payment"* — the prototype's
+checkout was simply dead, in a way that looked like a bug in the arena.
+
+```bash
+python3 site/proto/arena/serve.py 4398     # says which Stripe key it found
+```
+
+⚠ It prints **TEST** or **LIVE** on startup, every time, because the
+difference is one character in a file nobody opens and it is the difference
+between a rehearsal and somebody's money. The **webhook is deliberately not
+here** — it is Stripe calling us, it needs a public URL and a signature, and
+fulfilment belongs to the real server. So a payment taken against this server
+is confirmed on screen and goes no further.
+
+The other way to run it is the real server after a build
+(`python3 site/build.py && python3 site/serve.py 4321`, then `/arena` or `/`),
+which is the only way to exercise the webhook — point the Stripe CLI at it.

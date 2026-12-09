@@ -11970,6 +11970,17 @@ def emit_arena():
                     # a valid order. Read, never typed: it moves with BINGO_PCT.
                     + '<meta name="esb-bingo-pct" content="%d">\n'
                     % round(_mystery.OFFER_PCT * 100)
+                    # ⚠ The Google Ads Purchase conversion, because the arena
+                    # now takes the payment in its own modal and Stripe sends
+                    # the buyer back HERE rather than to /checkout/success.html
+                    # — the page that used to fire it. Without this the arm
+                    # carrying the traffic reports no conversions at all and
+                    # Smart Bidding learns from the classic shop alone. Empty
+                    # when either half of the tag is unset, and the arena's
+                    # own block is then a no-op (see firePurchase).
+                    + ('<meta name="esb-gads-purchase" content="%s">\n'
+                       % esc(gads_purchase_send_to())
+                       if gads_purchase_send_to() else "")
                     + _gads_head() + _meta_pixel_head() + _meta_domain_verify())
                 html = html.replace("<!--ESB_TRACKING_BODY-->", _meta_pixel_noscript())
                 # the beacon is the site's own, so the arena's funnel lands in
