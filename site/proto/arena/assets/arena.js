@@ -62,6 +62,7 @@ const S = {
   addons: new Set(),
   coach: 0, pack: 1,
   cart: [], promo: "", promoPct: 0, promoCode: "", promoMsg: "", promoOk: false,
+  promoInfo: false,   // the sitewide sale was typed in: confirm, never re-apply
   revTab: "reviews",
   checkout: 0, email: "", discord: "", emailErr: "", pay: "card", orderId: "",
   paying: false, payErr: "", payNote: "", minting: false, bingoToken: "",
@@ -1091,7 +1092,7 @@ function renderCart() {
     + '<input type="text" data-promo value="' + esc(S.promo)
     + '" placeholder="Enter a code" autocomplete="off" spellcheck="false">'
     + "<button data-apply>Apply</button></div>"
-    + (S.promoMsg ? '<p class="promo-msg ' + (S.promoOk ? "ok" : "no") + '">'
+    + (S.promoMsg ? '<p class="promo-msg ' + (S.promoOk || S.promoInfo ? "ok" : "no") + '">'
         + esc(S.promoMsg) + "</p>" : "")
     + "</div>";
 
@@ -1120,11 +1121,29 @@ function renderCart() {
        ⚠ In production the token is minted and validated SERVER-side, one per
        customer — `D.PROMOS` ships to every browser in data.js, so a static
        code would be public the day it shipped. */
+    S.promoInfo = false;
+    const sale = (S.data.promo.code || "").toUpperCase();
     if (S.mystery && code.toUpperCase() === S.mystery.code) {
       S.promoPct = S.mystery.pct / 100;
       S.promoCode = S.mystery.code;
       S.promoOk = true;
       S.promoMsg = S.mystery.pct + "% off applied to every boost in the cart.";
+      S.audio && S.audio.success();
+    } else if (sale && code.toUpperCase() === sale) {
+      /* ⚠ The shop was REFUSING ITS OWN ADVERTISED CODE. The sitewide sale is
+         already in every price, and the cart's own discount row prints the
+         code — so a buyer reads "SPLIT15 · −15%", types it into the box two
+         inches below, and is told it isn't valid. That reads as a broken
+         shop at the exact moment somebody is looking for a reason to trust
+         it, and it is the one message here a customer is guaranteed to see.
+         It is confirmed instead, and nothing is re-applied: stacking it on
+         itself would double a discount the engine only grants once.
+         ⚠ `promoOk` stays FALSE on purpose — it is what `mintCode()` reads to
+         decide whether to spend a mystery token at checkout, and the sale is
+         not one. `promoInfo` carries the green styling and nothing else. */
+      S.promoPct = 0; S.promoCode = ""; S.promoOk = false;
+      S.promoInfo = true;
+      S.promoMsg = code.toUpperCase() + " is already applied \u2014 it is in the price above.";
       S.audio && S.audio.success();
     } else {
       S.promoPct = 0; S.promoCode = ""; S.promoOk = false;
@@ -1792,6 +1811,7 @@ function paintTop() {
   box.classList.toggle("is-won", !!S.mystery);
   $("[data-box-label]").textContent = S.mystery
     ? S.mystery.pct + "% off won"
+    : FLAT ? DECK[0] + "% off"
     : MYSTERY_LOW + "\u2013" + MYSTERY_HIGH + "% off";
   box.title = S.mystery
     ? "Your " + S.mystery.pct + "% code is applied to the cart"

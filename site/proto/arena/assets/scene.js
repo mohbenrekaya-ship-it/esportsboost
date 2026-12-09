@@ -1102,9 +1102,24 @@ export async function createShop(o) {
       camera.position.lerp(camGoal, 1 - Math.exp(-dt * ease));
       camLook.lerp(lookGoal, 1 - Math.exp(-dt * ease));
     } else {
+      /* The intro orbit. ⚠ PORTRAIT IS A DIFFERENT SHOT, not the same one
+         squeezed. `fov` is VERTICAL, so a 375×812 phone at fov 72 sees about
+         FORTY world units of height — against an arena roughly six units
+         tall. The subject became a thin band near the bottom and the top
+         two thirds of the homepage rendered as flat black: on the one screen
+         most traffic lands on, the first impression was an empty page.
+         Widening the fov cannot fix it; only coming closer can, so the
+         portrait orbit sits inside the ring and looks across it, which
+         fills the frame with booths instead of sky. The landscape numbers
+         are untouched. */
       const t = elapsed * 0.07;
-      camera.position.set(Math.cos(t) * 27.5, 10.5, Math.sin(t) * 27.5);
-      camLook.set(0, 3.2, 0);
+      const w = dom.clientWidth || window.innerWidth;
+      const h = dom.clientHeight || window.innerHeight;
+      const tall = w / h < 0.8;
+      const R = tall ? 20.5 : 27.5;
+      const y = tall ? 8.0 : 10.5;
+      camera.position.set(Math.cos(t) * R, y, Math.sin(t) * R);
+      camLook.set(0, tall ? 4.0 : 3.2, 0);
     }
     camera.lookAt(camLook);
     viewOff += (viewOffGoal - viewOff) * Math.min(1, dt * 6); viewOffY += (viewOffYGoal - viewOffY) * Math.min(1, dt * 6);

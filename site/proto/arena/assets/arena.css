@@ -668,3 +668,22 @@ select{background-image:linear-gradient(45deg,transparent 50%,var(--muted) 50%),
 .ask-tx b{font:700 13.5px var(--ui)}
 .ask-tx i{font-style:normal;font:500 11.5px/1.35 var(--ui);color:var(--muted)}
 .ask-go{flex:none;color:var(--muted);font-size:15px}
+
+/* ⚠ The top bar sits straight on the 3D, and the 3D is not always dark. The
+   brand and the pills were unreadable whenever the orbit brought a lit review
+   board or a booth screen up behind them — which on a PHONE is most of the
+   time, because the portrait framing puts those boards exactly there. A scrim
+   rather than a solid bar: the point of the arena is that you can see into it,
+   and a filled header would cut the top off the room. It fades to nothing by
+   the bar's own height, so nothing below it is dimmed. */
+.topbar{background:linear-gradient(to bottom,
+  rgba(7,6,5,.78),rgba(7,6,5,.5) 58%,transparent)}
+/* ⚠ And the brand must not truncate. At 375px the pills take 201 of the 375,
+   leaving ~134 for a lockup that wants ~160, so it ellipsised to
+   "ESPORTS BOO…" — a clipped brand name on the homepage's first frame.
+   It steps down rather than clipping; the mark keeps its size. */
+@media (max-width:420px){
+  .topbar .brand{font-size:13px;gap:7px;letter-spacing:.01em}
+  .top-l{gap:8px}
+  .topbar{gap:6px}
+}

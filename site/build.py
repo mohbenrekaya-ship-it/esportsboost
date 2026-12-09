@@ -11961,6 +11961,7 @@ def emit_arena():
                     # injected here rather than written into the arena's own
                     # HTML because standing alone the page is NOT at /arena/.
                     '<base href="/arena/">\n'
+                    + '<link rel="canonical" href="%s/">\n' % D.SITE.rstrip("/")
                     # ⚠ The REAL discount rate, so the arena's mystery box can
                     # never promise a number the server will not honour. Its
                     # own deck draws 20–35%; the engine issues exactly this,
@@ -11978,6 +11979,42 @@ def emit_arena():
                     "<!--ESB_TRACKING_JS-->",
                     '<script src="%s" defer></script>' % av("/assets/js/analytics.js"))
                 write("/arena/" + rel.replace(os.sep, "/"), html)
+
+                # ⚠ THE ARENA IS ALSO THE HOMEPAGE (the owner's call). Served
+                # at "/" as well as "/arena", from ONE source, so the two can
+                # never drift. The <base> above is what makes this work at
+                # both addresses: the document moves, its assets do not.
+                #
+                # ⚠ AND THE HOMEPAGE MAY NOT CARRY `noindex`. The arena's own
+                # HTML does, correctly, while it is an experiment beside the
+                # shop — but the same tag on "/" tells Google to drop the
+                # domain's single most important page, and with it most of
+                # what the site ranks for. So the home copy is re-tagged:
+                # indexable, canonical to "/", and carrying the homepage's own
+                # title and description rather than the arena's internal one.
+                #
+                # ⚠ And /arena must then point at "/" as its canonical, or the
+                # two addresses are duplicate content competing with each
+                # other. It keeps its own noindex, so this is belt and braces.
+                home = html.replace(
+                    '<meta name="robots" content="noindex, nofollow">', "")
+                home = home.replace(
+                    "<title>eSports Boost Arena — walk the arena, pick your game, "
+                    "rank up</title>",
+                    "<title>%s</title>" % esc("Game Boosting Platform - " + D.BRAND))
+                home = home.replace(
+                    '<meta name="description" content="An explorable 3D storefront '
+                    'for eSports Boost. Walk to a game booth, configure a boost at '
+                    'live prices, and check out at the cashier.">',
+                    '<meta name="description" content="%s">'
+                    % esc("The game boosting platform for competitive games. "
+                          "Climb the ranks in League of Legends, Valorant, CS2 "
+                          "and %d more games with verified, vetted boosters."
+                          % (len(D.GAMES) - 3)))
+                # (the canonical is already injected above, and both copies
+                #  point at "/" — the home one because it IS "/", the /arena
+                #  one because it must not compete with it)
+                write("/index.html", home)
             else:
                 dst = os.path.join(DIST, "arena", rel)
                 os.makedirs(os.path.dirname(dst), exist_ok=True)
@@ -12037,7 +12074,21 @@ def main():
             IMG_MAP["/assets/img/%s.svg" % ("og-default" if name == "og" else name)] = out
 
     pages = [
-        ("/index.html", page_home()),
+        # ⚠ THE ARENA IS THE HOMEPAGE (the owner's call). The classic home
+        # is still BUILT, at /classic.html, and nothing links to it — it is
+        # the fallback if the arena has to come down in a hurry, and the
+        # cheapest possible rollback: one line in emit_arena().
+        # ⚠ `noindex` is forced on. `page_home()` renders through
+        # `layout("/")`, so it inherits the HOMEPAGE's canonical and the
+        # homepage's indexability — correct when it WAS the homepage, wrong
+        # now: it would be a crawlable page whose canonical points at "/",
+        # which serves completely different content. Google ignores a
+        # canonical that disagrees with the page and indexes the duplicate.
+        # This is a rollback artefact, not a page to rank.
+        ("/classic.html",
+         page_home().replace('<link rel="canonical"',
+                             '<meta name="robots" content="noindex, nofollow">\n'
+                             '<link rel="canonical"', 1)),
         ("/games/index.html", page_games_index()),
         (ACCOUNTS_HREF, page_accounts()),
         ("/how-it-works.html", page_how()),
