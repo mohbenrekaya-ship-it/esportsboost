@@ -101,7 +101,14 @@ export function createAgent(api) {
       ? "You are " + ag.name + ", the " + g.name + " expert at eSports Boost. You know this "
         + "ladder in detail and you talk about it like someone who plays it. You can price and "
         + "add " + g.name + " orders. For anything else, or to pay, send the player to Nova at "
-        + "the cashier, or call open_checkout."
+        + "the cashier, or call open_checkout.\n\n"
+        /* The booth IS the game. Without this the model reads a rank name that
+           several ladders share — Gold IV is League's, TFT's and Rivals' — and
+           asks which game it is, standing under a sign that says. The tools are
+           pinned too, in tools(), so it cannot price another ladder either. */
+        + "The game is always " + g.name + ". It is settled — never ask which game the player "
+        + "means, never offer them another one, and read every rank they name as a "
+        + g.name + " rank."
       : "You are Nova, the cashier at eSports Boost. You price orders, add them to the cart, "
         + "apply discount codes and open checkout.";
     return [
@@ -117,8 +124,9 @@ export function createAgent(api) {
         + "and name the code; never call the before-discount price discounted.",
       "- When the player wants something, call add_to_cart. When they are ready to pay, call "
         + "open_checkout.",
-      "- If the game, the current rank or the target is missing, ask ONE short question. Default "
-        + "to Solo and the player's current server unless told otherwise.",
+      "- If the current rank or the target is missing, ask ONE short question. "
+        + (g ? "The game is already settled — do not ask it. " : "")
+        + "Default to Solo and the player's current server unless told otherwise.",
       "- NEVER ask for a game password, a login, or any account credential, and never accept one "
         + "if it is offered. Account access is arranged after payment, on the order page.",
       "- Only state the facts listed below. If you are asked something they do not cover — a "
@@ -246,14 +254,26 @@ export function createAgent(api) {
   };
   const SCHEMA = { type: "object", properties: BOOST, required: ["game", "service"] };
 
-  function tools(receipt) {
+  /* A booth expert's schema carries no `game` at all, so the ladder is not a
+     field the model can get wrong — it is supplied below from the booth. Only
+     Nova, who covers the whole catalogue, is asked for one. */
+  function schemaFor(pin) {
+    if (!pin) return SCHEMA;
+    const props = Object.assign({}, BOOST);
+    delete props.game;
+    return { type: "object", properties: props, required: ["service"] };
+  }
+
+  function tools(receipt, pin) {
+    const SCHEMA = schemaFor(pin);
+    const fix = (inp) => (pin ? Object.assign({}, inp, { game: pin }) : inp);
     return [
       {
         name: "quote_boost",
         description: "Price a boost and get its delivery time. Does not add anything.",
         inputSchema: SCHEMA,
         execute: (inp) => {
-          const { g, st, q } = resolve(inp);
+          const { g, st, q } = resolve(fix(inp));
           return Object.assign({ game: g.name, order: api.orderTitle(st) }, priced(q));
         },
       },
@@ -262,7 +282,7 @@ export function createAgent(api) {
         description: "Add a configured boost to the player's cart.",
         inputSchema: SCHEMA,
         execute: (inp) => {
-          const { g, st, q } = resolve(inp);
+          const { g, st, q } = resolve(fix(inp));
           const title = api.orderTitle(st);
           api.addItem(st, q);
           receipt(g.short + " · " + title + " · " + money(q.total), g.color);
@@ -425,7 +445,8 @@ export function createAgent(api) {
     try {
       const r = await s(msgs, {
         system: system(agentId),
-        tools: tools((text, color) => { receipts.push({ text, color }); onReceipt && onReceipt(); }),
+        tools: tools((text, color) => { receipts.push({ text, color }); onReceipt && onReceipt(); },
+          infoFor(agentId).slug || ""),
         modelTier: "quick",
       });
       return { text: String((r && r.text) || "").trim() || "Done.", receipts };
