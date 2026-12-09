@@ -669,6 +669,12 @@ export async function createShop(o) {
   // state
   const pos = new THREE.Vector3(14, 0, 0), vel = new THREE.Vector3();
   let facing = -Math.PI / 2, yaw = Math.PI / 2, pitch = 0.42, dist = 9;
+/* How far back a focused booth is framed, and how far the look point slides
+   from the screen's centre toward the avatar's head. Together they are what
+   keeps the player and the thing they are buying in ONE view. Tuned by eye
+   at 1440×900 and on a 390px phone: more than this and the booth copy stops
+   being readable, less and the avatar's head is clipped by the bottom edge. */
+  const FOCUS_OUT = 1.42, FOCUS_DROP = 0.46;
   let lastLook = -99;
   let jy = 0, vy = 0, baseY = 0, squash = 0, stepIdx = 0, forcedFocus = null, idleT = 0;
   let started = false, inputEnabled = false, keys = {}, joy = { x: 0, y: 0 };
@@ -1064,9 +1070,23 @@ export async function createShop(o) {
       if (fit && fit.screen) {
         const th = Math.tan(camera.fov * Math.PI / 360);
         const fitW = viewOffGoal > 0 ? Math.max(0.3, (vw / 2 - viewOffGoal) / (vw / 2) * 0.85) : 0.88;
-        const D = Math.max((fit.wide ? 5.0 : 4.0) / (fitW * th * camera.aspect), 3.4 / ((viewOffYGoal > 0 ? Math.max(0.22, (vh - 2 * viewOffYGoal) / vh * 0.9) : 0.95) * th));
-        camGoal.set(fit.screen.x + fit.normal.x * D, fit.wide ? 5.6 : 5.2, fit.screen.z + fit.normal.z * D);
+        const D = Math.max((fit.wide ? 5.0 : 4.0) / (fitW * th * camera.aspect), 3.4 / ((viewOffYGoal > 0 ? Math.max(0.22, (vh - 2 * viewOffYGoal) / vh * 0.9) : 0.95) * th))
+          * FOCUS_OUT;
+        /* ⚠ THE PLAYER HAS TO BE IN THE SHOT. Framed on the screen alone the
+           avatar sat outside it the moment a booth took focus — so the one
+           thing that makes this a shop you walk around disappeared exactly
+           when you started shopping, and the booth read as a web page with a
+           3D wallpaper. Two changes hold both: the frame is the screen's own
+           fit pulled back by FOCUS_OUT, and the look point drops from the
+           screen's centre toward the avatar's head, since both ends have to
+           sit inside the vertical span rather than the screen owning it.
+           The camera drops with it, or the shot looks down at the floor. */
+        const headY = avatar.position.y + 1.55;
+        camGoal.set(fit.screen.x + fit.normal.x * D,
+                    (fit.wide ? 5.6 : 5.2) * 0.88 + headY * 0.12,
+                    fit.screen.z + fit.normal.z * D);
         lookGoal.copy(fit.screen);
+        lookGoal.y = fit.screen.y * (1 - FOCUS_DROP) + headY * FOCUS_DROP;
         yaw = angLerp(yaw, Math.atan2(fit.normal.x, fit.normal.z), Math.min(1, dt * 3));
         pitch += (0.42 - pitch) * Math.min(1, dt * 3);
       }

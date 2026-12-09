@@ -597,6 +597,33 @@ function sheetShell(color, tile, title, sub, body, foot) {
     + '<div class="sheet-body">' + body + "</div>"
     + (foot ? '<div class="sheet-foot">' + foot + "</div>" : "");
   $("[data-close]", sheetEl).addEventListener("click", closeSheet);
+  scrollHint($(".sheet-body", sheetEl));
+}
+
+/* ⚠ Marks a scrollable body so CSS can fade its bottom edge, and clears the
+   mark at the end of the scroll. Set from JS rather than in the markup,
+   because whether this body overflows depends on the window height, the game
+   and how many extras its ladder ships — a fade over a list that already
+   fits points at nothing, which is the same reason the site's own
+   `initScrollHints()` measures instead of guessing.
+
+   `ro` is what makes it survive the panel's own content changing underneath
+   it: switching service tab, toggling an extra and the rank row growing a
+   second line all change the height without any scroll happening. */
+function scrollHint(el) {
+  if (!el) return;
+  const mark = () => {
+    const more = el.scrollHeight - el.clientHeight - el.scrollTop > 6;
+    if (more) el.dataset.more = "1"; else delete el.dataset.more;
+  };
+  el.addEventListener("scroll", mark, { passive: true });
+  if (window.ResizeObserver) {
+    const ro = new ResizeObserver(mark);
+    ro.observe(el);
+    [...el.children].forEach((c) => ro.observe(c));
+  }
+  mark();
+  requestAnimationFrame(mark);   // after layout, when fonts and art have landed
 }
 
 function renderBooth() {
@@ -629,9 +656,18 @@ function renderBooth() {
        changed. */
     b += '<div class="climb">'
       + '<div class="two"><div><p class="lab">You are here</p>' + rankPicker("from")
-      + '</div><div><p class="lab">You want to be</p>' + rankPicker("to") + "</div></div>"
-      + '<div class="climbsum"><b>' + esc(g.ladder[S.from])
-      + '<i class="climb-arr">→</i>' + esc(g.ladder[S.to])
+      + '</div><div class="to-end"><p class="lab lab-to">You want to be</p>'
+      + rankPicker("to") + "</div></div>"
+      /* ⚠ The two ends are NOT equal and must not look it. The rank the
+         player is buying is the target — it is the whole reason the panel is
+         open — and drawn in the same weight and colour as the rank they are
+         leaving it read as a range, with the eye landing on whichever came
+         first. The target takes the accent; the start is stepped back to
+         muted. Same call the site's own card makes with `.ob-rank-target`. */
+      + '<div class="climbsum"><b><span class="cs-from">' + esc(g.ladder[S.from])
+      + '</span><i class="climb-arr">→</i><span class="cs-to">' + esc(g.ladder[S.to])
+      + "</span>"
+      + ''
       + '</b><s>' + (S.to - S.from) + " " + (S.to - S.from === 1 ? "division" : "divisions")
       + "</s></div>" + ladderBar()
       + '<p class="climb-note">Your climb is also shown live on the booth screen '
