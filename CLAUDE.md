@@ -51,7 +51,7 @@ and rebuild after every source edit; there is no watcher and no HMR.
 like production. It also hosts the **Stripe payment API** the checkout page calls — see
 [Payments](#payments-stripe) below. With no `STRIPE_SECRET_KEY` set it stays a plain static preview.
 
-Verification is: the eight test files pass — `python3 site/tests/test_pricing.py` (the pricing engine,
+Verification is: the eleven test files pass — `python3 site/tests/test_pricing.py` (the pricing engine,
 the bundle rules, the JS/Python mirror, the currency charge, the checkout payload and the
 accounts shop — its per-shard price, the cents invariant that stops a $77.99 card being charged as
 $78, the single stock derivation behind its on-screen figures, and what
@@ -74,11 +74,19 @@ filter or sort control, that a game ships only the product tabs its ladder has �
 site/tests/test_applications.py` (the booster-application store: that an application survives a
 mailbox that is unconfigured or refusing, that the honeypot writes nothing, that a game index can
 only resolve to a real slug, that `hired` is unreachable except through `promote()`, that the roster
-floor is enforced, and that the funnel counts a step rather than a stock) — the build
-succeeds (prints `built 123 pages + 244 images … (+ /ops console)`), then load the affected pages
+floor is enforced, and that the funnel counts a step rather than a stock) and `python3
+site/tests/test_arena_checkout.py` (the arena's own till — that a discount in the price is only ever
+charged when a token the server issued backs it, which is the bug that gave every returning
+mystery-card holder a dead checkout; that Stripe is never handed a return URL the browser chose;
+and the client half, `restoreBox()` pulled out of the shipped arena.js and RUN, because a test that
+greps for a line passes the day somebody keeps the line and changes the meaning) and `python3
+site/tests/test_arena_agent.py` (the arena's sales agents, with the upstream call stubbed in every
+test that reaches it, so a run can never spend money) and `python3 site/tests/test_assets.py` — the build
+succeeds (prints `built 123 pages + 244 images … (+ /ops console, + /arena)`), then load the affected pages
 and check the browser console. There is no linter or formatter.
 
-`node --check site/public/assets/js/app.js` (and `i18n.js`) is worth running after touching either:
+`node --check site/public/assets/js/app.js` (and `i18n.js`, and
+`site/proto/arena/assets/arena.js`) is worth running after touching any of them:
 it catches a syntax error that the Python build is blind to, because the build only copies those
 files. It is not a test and it is not in the list above.
 

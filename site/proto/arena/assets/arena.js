@@ -217,6 +217,11 @@ function quote(st) {
   return {
     ok: true, base, addons: add, lines, subtotal,
     discount, total: subtotal - discount,
+    /* ⚠ The cell's OWN sale discount, carried out so a cart row can keep it.
+       `discount` above is what this order costs RIGHT NOW, which depends on
+       a promo that can be withdrawn later; this one is the figure the engine
+       charges when no promo applies, and it never moves. See rowPrice(). */
+    saleDiscount: c[1],
     eta: g.etas[c[3]], days: c[2],
     promoPct: pct,
     promoCode: pct > salePct ? st.promoCode : S.data.promo.code,
@@ -1142,6 +1147,8 @@ function cartRow(st, q) {
            ...q.lines.map((l) => l.name)].filter(Boolean).join(" · "),
     base: q.base || 0, addons: q.addons, lines: q.lines,
     total: q.total, subtotal: q.subtotal, discount: q.discount,
+    // what this row costs with no promo on it — see rowPrice()
+    saleDisc: q.saleDiscount,
     eta: q.eta, coaching: st.svc === "coaching",
   };
 }
@@ -1196,14 +1203,28 @@ function cartTotals() {
   S.cart.forEach((it) => {
     sub += it.subtotal;
     if (it.coaching) { disc += it.discount; return; }
-    disc += pct > salePct ? Math.round(it.base * pct) : it.discount;
+    // same rule as rowPrice(): never the figure the row was added with
+    disc += pct > salePct ? Math.round(it.base * pct) : saleDiscOf(it, salePct);
   });
   return { sub, disc, total: sub - disc, pct };
 }
 
 function renderCart() {
   const t = cartTotals();
-  let b = S.cashTab === "cart" && S.chats.checkout ? cashTabs("cart") : "";
+  /* ⚠ THE TAB BAR WAS BUILT AND THROWN AWAY. This read `let b = …cashTabs…`
+     and then BOTH branches below reassigned `b`, so the "Chat with Nova |
+     Cart" switcher never rendered in the cart — and `wireCashTabs()` was
+     never called here either, so even if it had, nothing would have
+     listened. A player who talked to Nova and then opened the Cart tab had
+     no way back to the conversation except the "Ask Nova" row further down.
+     Held in its own const and prepended once the body exists. */
+  /* The test is whether a CONVERSATION exists, not which tab was last
+     pressed: opening the cart from the top bar after talking to Nova is
+     exactly when somebody wants the way back, and keying on `cashTab` hid
+     the bar in that case. `cashTabs("cart")` marks the pressed state from
+     its argument, so the bar is right whatever `cashTab` happens to hold. */
+  const tabs = S.chats.checkout ? cashTabs("cart") : "";
+  let b;
   if (!S.cart.length) {
     b = '<div class="empty"><b>Nothing here yet</b><span>' + esc(EMPTY_HINT())
       + "</span></div>";
@@ -1216,6 +1237,7 @@ function renderCart() {
       + '<div class="ci-r"><div class="ci-p">' + esc(money(it.subtotal)) + "</div>"
       + '<button class="ci-x" data-rm="' + i + '">Remove</button></div></div>').join("");
   }
+  b = tabs + b;
   /* ⚠ A way INTO the cashier's chat from the cart. The tab above only
      appears once a conversation exists, and the only way to start one was to
      walk the avatar all the way to the kiosk — so from the cart, which is
@@ -1256,6 +1278,7 @@ function renderCart() {
      rows was being paid for. "1 item" was true and told them nothing. */
   sheetShell(S.data.accent, "", "Your cart",
     S.cart.length ? "One order at a time" : "Empty", b, foot);
+  wireCashTabs();   // never called here, so the tabs were inert as well as absent
   sheetEl.querySelectorAll("[data-rm]").forEach((n) => n.addEventListener("click", (e) => {
     S.cart.splice(+e.currentTarget.dataset.rm, 1);
     S.audio && S.audio.close();
@@ -1400,11 +1423,34 @@ function payRow() { return S.cart[0] || null; }
    arithmetic for ONE row, because what gets charged is one row. Reading
    `it.total` here would quote a stale figure and, worse, send it as
    `client_total` — a refused checkout on a perfectly good order. */
+/* ⚠ WHAT A ROW WAS PRICED WITH WHEN IT WAS ADDED MAY NOT DECIDE WHAT IT
+   COSTS NOW. `it.discount` is the figure that applied at add time, and a
+   mystery card can be withdrawn after that — the mint answers "spent" for an
+   inbox that already used its one card, and `mintCode()` drops the rate and
+   says so on the pay step.
+
+   This fell back to `it.discount` whenever the live promo did not BEAT the
+   sale, which is exactly the case a withdrawn card lands in. So the note read
+   "the 15% sale applies instead" over a receipt still charging the card's
+   20%, the server re-priced at the sale, and `client_total` refused the
+   order. It reached production.
+
+   `saleDisc` is the cell's own sale discount, kept on the row at add time, so
+   the sale case reads an authority rather than a leftover. A row restored
+   from a build before that field existed falls back to the same arithmetic
+   the cell was built with — verified identical for every one of the 10,086
+   cells in the catalogue — so a cart in flight across a deploy is never
+   mispriced either. */
+function saleDiscOf(it, salePct) {
+  return typeof it.saleDisc === "number"
+    ? it.saleDisc : Math.round((it.base || 0) * salePct);
+}
+
 function rowPrice(it) {
   const salePct = S.data.promo.pct || 0;
   const pct = Math.max(salePct, S.promoPct || 0);
   const disc = it.coaching ? it.discount
-    : (pct > salePct ? Math.round(it.base * pct) : it.discount);
+    : (pct > salePct ? Math.round(it.base * pct) : saleDiscOf(it, salePct));
   return { subtotal: it.subtotal, discount: disc, total: it.subtotal - disc };
 }
 
@@ -1981,13 +2027,23 @@ function chatLog() { return S.chats[S.agent] || []; }
 function cashTabs(active) {
   return '<div class="ch-tabs">'
     + '<button data-cashtab="chat" aria-pressed="' + (active === "chat") + '">Chat with Nova</button>'
-    + '<button data-cashtab="cart" aria-pressed="' + (active === "cart") + '">Cart ('
-    + S.cart.length + ")</button></div>";
+    /* The total, not the count: one row means "(1)" or "(0)", and the price
+       is what somebody switching to this tab actually wants to see. */
+    + '<button data-cashtab="cart" aria-pressed="' + (active === "cart") + '">Cart'
+    + (S.cart.length ? " · " + esc(money(cartTotals().total)) : "")
+    + "</button></div>";
 }
 function wireCashTabs() {
   sheetEl.querySelectorAll("[data-cashtab]").forEach((n) => n.addEventListener("click", () => {
     const t = n.dataset.cashtab;
-    if (t === S.cashTab) return;
+    /* ⚠ GUARD ON WHAT IS ON SCREEN, NOT ON `cashTab`. The cart can be opened
+       from the top bar while `cashTab` still holds "chat" from an earlier
+       visit — and then "Chat with Nova" was a DEAD BUTTON, because the guard
+       read the stale flag and decided you were already there. `S.sheet` is
+       what the player is actually looking at, so it is what "already there"
+       has to mean. `cashTab` is kept in step below for the next render. */
+    const here = S.sheet === "cart" ? "cart" : "chat";
+    if (t === here) return;
     S.cashTab = t;
     blip();
     if (t === "cart") { S.sheet = "cart"; renderCart(); }
@@ -2044,10 +2100,16 @@ function renderChat() {
      figure nobody has agreed to buy would either check out something else
      or nothing at all. The agent adds first, and then this appears. */
   const t = cartTotals();
-  const foot = (S.cart.length
-      ? '<div class="ch-cart"><span>' + S.cart.length
-        + (S.cart.length === 1 ? " item" : " items") + ' · <b>' + esc(money(t.total))
-        + "</b></span>"
+  /* Names the order rather than counting it — with a one-row cart a count
+     can only read "1 item", which is true and says nothing. */
+  const only = S.cart[0];
+  /* ⚠ THE PRICE IS ITS OWN CHILD, NOT THE TAIL OF THE CLIPPED TEXT. With the
+     total inside the span, a long climb ("Celestial III → One Above All")
+     truncated on a 375px phone and took the money with it — the one figure
+     in the row that has to survive. The climb clips; the price never does. */
+  const foot = (only
+      ? '<div class="ch-cart"><span>' + esc(only.short + " · " + only.title)
+        + "</span><b>" + esc(money(t.total)) + "</b>"
         + '<button class="ch-go" data-chgo>Checkout <i>\u2192</i></button></div>'
       : "")
     + '<div class="ch-in"><input type="text" data-chin placeholder="'

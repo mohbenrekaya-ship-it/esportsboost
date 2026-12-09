@@ -448,9 +448,14 @@ export function createAgent(api) {
   function greeting(agentId) {
     const ag = infoFor(agentId), c = api.cart();
     if (!ag.slug) {
-      return c.items.length
-        ? "Hey — I'm Nova. You've got " + c.items.length + (c.items.length === 1 ? " item" : " items")
-          + " here, " + money(c.total) + ". Want me to run through it, or shall I open checkout?"
+      /* ⚠ NAME THE ORDER, DON'T COUNT IT. The cart holds one row now, so a
+         count can only ever say "1 item" — true, and it tells the player
+         nothing they did not already know. The thing they want confirmed is
+         WHICH order Nova is looking at. */
+      const it = c.items[0];
+      return it
+        ? "Hey — I'm Nova. I've got your " + it.game + ", " + it.title + ", at "
+          + money(c.total) + ". Want me to run through it, or shall I open checkout?"
         : "Hey — I'm Nova, the cashier. Tell me the game and where you want to get to, and I'll price it.";
     }
     const g = D.games.find((x) => x.slug === ag.slug);
