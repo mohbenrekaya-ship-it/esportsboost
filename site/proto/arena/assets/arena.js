@@ -1360,6 +1360,13 @@ function openModal() {
   modalEl.hidden = false;
   S.scene.setInputEnabled(false);
   S.scene.setViewShift(0, 0);
+  /* ⚠ RELEASE THE BOOTH FRAMING. This hides the sheet and recentres the
+     view, but it used to leave `forcedFocus` set — only `closeSheet()` ever
+     cleared it. So opening the mystery box or the checkout from a booth, and
+     closing it again, left the camera welded to that booth's screen for the
+     rest of the visit: the avatar still walked, the camera never followed,
+     and the arena read as "I'm stuck, I can only move here". */
+  S.scene.setFocus(null);
   S.audio && S.audio.open();
   renderCheckout();
   paintPrompt();
@@ -1370,6 +1377,9 @@ function closeModal() {
   scrim.hidden = true;
   modalEl.hidden = true;
   S.scene.setInputEnabled(true);
+  // the pair of the release in openModal(): no panel is open, so no booth
+  // owns the camera. Cheap, and it costs nothing when none was set.
+  S.scene.setFocus(null);
   S.audio && S.audio.close();
   paintAll();
 }
@@ -1574,12 +1584,20 @@ function renderChat() {
       '<button class="ch-idea" data-idea="' + esc(t) + '">' + esc(t) + "</button>").join("") + "</div>";
   }
 
-  /* Nova's footer carries the cart and a way to pay, because she is the
-     till: a player who has what they want should not have to ask her for a
-     link to the thing she is standing behind. An expert gets no such row —
-     the cart is not theirs, and "back to the configurator" is. */
+  /* ⚠ The cart row shows for EVERY agent, not just Nova. It used to be
+     hers alone, on the reasoning that an expert's job is the configurator
+     and the cart is not theirs — and that was wrong the moment the experts
+     got the same `add_to_cart` tool she has. Rin can price a climb, put it
+     in the cart when the player says yes, and the panel was then showing
+     them a priced order with no way to pay for it: the one moment the
+     button is worth anything is the moment it was hidden.
+
+     It is still driven by the CART, never by the fact that a price was
+     said out loud. A quote is not an order — offering "Checkout" over a
+     figure nobody has agreed to buy would either check out something else
+     or nothing at all. The agent adds first, and then this appears. */
   const t = cartTotals();
-  const foot = (!g && S.cart.length
+  const foot = (S.cart.length
       ? '<div class="ch-cart"><span>' + S.cart.length
         + (S.cart.length === 1 ? " item" : " items") + ' · <b>' + esc(money(t.total))
         + "</b></span>"
@@ -1596,8 +1614,33 @@ function renderChat() {
     S.chatBusy ? "TYPING…" : "ESPORTS BOOST · ONLINE", b, foot);
   wireChat();
   if (!g) wireCashTabs();
+  scrollChatDown();
+}
+
+/* ⚠ Scroll the element that actually SCROLLS. This used to set
+   `scrollTop` on `[data-chlog]`, which is a plain flex column with no
+   overflow of its own — so it moved nothing and every new message landed
+   below the fold, on the one panel where the newest line is the only one
+   that matters. The scroller is the sheet's body, two levels up.
+
+   And it has to run AFTER layout: the markup was replaced one statement
+   earlier, so at this point the browser has not re-measured and
+   `scrollHeight` is still the old content's. One frame later it is right.
+   Walked rather than hard-coded, so a future wrapper between the log and
+   the body cannot silently break it again. */
+function scrollChatDown() {
   const lg = $("[data-chlog]", sheetEl);
-  if (lg) lg.scrollTop = lg.scrollHeight;
+  if (!lg) return;
+  let box = lg;
+  while (box && box !== sheetEl.parentNode) {
+    const oy = getComputedStyle(box).overflowY;
+    if ((oy === "auto" || oy === "scroll") && box.scrollHeight > box.clientHeight) break;
+    box = box.parentElement;
+  }
+  if (!box) return;
+  const go = () => { box.scrollTop = box.scrollHeight; };
+  go();
+  requestAnimationFrame(go);
 }
 
 function wireChat() {
