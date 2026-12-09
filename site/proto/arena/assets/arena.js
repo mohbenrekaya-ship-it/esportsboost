@@ -1387,7 +1387,12 @@ function openModal() {
      and the arena read as "I'm stuck, I can only move here". */
   S.scene.setFocus(null);
   S.audio && S.audio.open();
-  renderCheckout();
+  /* ⚠ The DISPATCHER, not the checkout renderer. This modal is either the
+     mystery card or the checkout, and `renderModal()` is the one line that
+     knows which. Calling `renderCheckout()` straight drew the checkout panel
+     over the mystery box — the box opened, and what came up was step 1 of a
+     payment flow for a cart the player had not filled. */
+  renderModal();
   paintPrompt();
   paintDock();
 }
