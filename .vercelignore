@@ -38,3 +38,9 @@ CRO-AUDIT.fr.md
 __pycache__/
 *.py[cod]
 .DS_Store
+
+# The ad films: 1.9 GB of HyperFrames projects and rendered MP4s under
+# site/tools/. They are developer tooling, never part of a build or a deploy
+# (CLAUDE.md says so of site/tools generally), and uploading them makes every
+# deploy minutes slower for nothing that is ever served.
+site/tools/films/

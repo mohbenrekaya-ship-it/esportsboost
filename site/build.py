@@ -11948,7 +11948,17 @@ def emit_arena():
                 html = io.open(full, encoding="utf-8").read()
                 html = html.replace(
                     "<!--ESB_TRACKING_HEAD-->",
-                    _gads_head() + _meta_pixel_head() + _meta_domain_verify())
+                    # ⚠ `cleanUrls` serves this document at /arena, with NO
+                    # trailing slash, so every document-relative "./assets/…"
+                    # resolves against the SITE ROOT and 404s — the stylesheet,
+                    # the module, the import map and arena.json all at once.
+                    # The page came up unstyled and stuck on "Loading arena…"
+                    # the first time it went live. A <base> fixes all four at
+                    # once and works whichever way the URL is written; it is
+                    # injected here rather than written into the arena's own
+                    # HTML because standing alone the page is NOT at /arena/.
+                    '<base href="/arena/">\n'
+                    + _gads_head() + _meta_pixel_head() + _meta_domain_verify())
                 html = html.replace("<!--ESB_TRACKING_BODY-->", _meta_pixel_noscript())
                 # the beacon is the site's own, so the arena's funnel lands in
                 # the same store and /ops compares the two arms with no second
