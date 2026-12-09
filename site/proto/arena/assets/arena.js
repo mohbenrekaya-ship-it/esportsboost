@@ -64,11 +64,29 @@ const S = {
   cart: [], promo: "", promoPct: 0, promoCode: "", promoMsg: "", promoOk: false,
   revTab: "reviews",
   checkout: 0, email: "", discord: "", emailErr: "", pay: "card", orderId: "",
+  paying: false, payErr: "", payNote: "", minting: false, bingoToken: "",
   muted: false,
   mystery: null,            // {pct, code} once the box is opened
   rolling: false, rollN: 0,
   toastT: 0,
 };
+
+const CHECKOUT_HREF = (document.querySelector('meta[name="esb-checkout"]') || {}).content || "";
+
+/* ⚠ LIVE means the real shop's API is behind this page, so the arena's own
+   checkout CHARGES rather than pretends: it posts to `/api/checkout`, which
+   re-prices the order server-side and hands back a Stripe Checkout URL. No
+   card field is ever drawn here — Stripe collects the card on its own page,
+   exactly as the site's checkout does. Set by the <meta>, never detected.
+
+   The site's REAL mystery rate, shipped by build.py. The arena's own deck
+   draws 20–35%, which is fine on a page that only pretends; against the real
+   engine a card quoting 35% builds a total `process_checkout()` refuses on
+   its `client_total` guard. So when the API is live the box pays exactly what
+   the engine issues — and the card then states ONE figure with no range and
+   no odds, which is the rule the live site's own copy already follows. */
+const LIVE = !!CHECKOUT_HREF;
+const BINGO_PCT = +((document.querySelector('meta[name="esb-bingo-pct"]') || {}).content || 0);
 
 /* ⚠ The deck. The handoff draws 10–20% off, which on this shop is WORTHLESS:
    there is a standing 15% sale (`D.promo`), discounts never stack, and the
@@ -82,7 +100,8 @@ const S = {
    not mention odds, a range or luck — `test_copy_claims_no_odds` enforces
    exactly that. Do not copy this card's wording back onto that one. Nothing
    here states a probability either way. */
-const DECK = [20, 25, 30, 35];
+const DECK = BINGO_PCT ? [BINGO_PCT] : [20, 25, 30, 35];
+const FLAT = DECK.length === 1;   // one rung: name the figure, never a range
 const MYSTERY_LOW = Math.min(...DECK), MYSTERY_HIGH = Math.max(...DECK);
 const BOX_KEY = "esb-arena-box";
 
@@ -267,7 +286,8 @@ async function boot() {
         deliveredHead: "DELIVERED TODAY",
         trustLine: "★ " + D.stats.rating + " · " + D.stats.reviews + " REVIEWS",
         closedLine: D.stats.closed24 + " ORDERS CLOSED IN 24H",
-        mysteryTag: "MYSTERY BOX · " + MYSTERY_LOW + "–" + MYSTERY_HIGH + "% OFF",
+        mysteryTag: "MYSTERY BOX · " + (FLAT ? DECK[0] + "% OFF"
+          : MYSTERY_LOW + "–" + MYSTERY_HIGH + "% OFF"),
         wallTitle: "PLAYER REVIEWS",
         wallMeta: D.stats.reviews + " REVIEWS · " + D.stats.clients + " CLIENTS",
         cashierHead: "CASHIER · SECURE CHECKOUT",
@@ -1124,39 +1144,152 @@ function renderReviews() {
    demo, while the copy served from esportsboost.com hands off for real.
    There is no detection here on purpose: guessing the host is how a build
    ends up taking money on a page that cannot. */
-const CHECKOUT_HREF = (document.querySelector('meta[name="esb-checkout"]') || {}).content || "";
+/* CHECKOUT_HREF / LIVE / BINGO_PCT are declared at the top of the file:
+   the mystery deck reads BINGO_PCT and is evaluated long before this point. */
 
 function openCheckout() {
   if (!S.cart.length) return openSheet("cart");
-  if (CHECKOUT_HREF) return handOff();
+  /* The checkout happens HERE, in the arena, as the handoff draws it — the
+     buyer never leaves the room they bought in. On the live site step 2 hands
+     off to Stripe rather than to another page of ours. */
   S.checkout = 1;
+  S.payErr = "";
   openModal();
 }
 
-/* One order at a time: the site's checkout takes a single configuration, and
-   the arena's cart can hold several. Rather than invent a multi-item flow on
-   the live side, the oldest row goes and the rest stay in the arena — said
-   out loud, because a cart that quietly loses three of four items is worse
-   than one that cannot take them. */
-function handOff() {
-  const it = S.cart[0];
-  if (!it || !it.order) return;
+/* One order at a time: the site's checkout takes a single CONFIGURATION, and
+   the arena's cart can hold several. Rather than invent a multi-item charge,
+   the oldest row is the one that is paid for and the rest stay in the arena —
+   said out loud on the pay step, because a cart that quietly drops three of
+   four rows is worse than one that says it can only take the first. */
+function payRow() { return S.cart[0] || null; }
+
+/* ⚠ A row stores the total it had when it was ADDED, and the discount can
+   move after that — a code applied from the cart, or a mint that came back
+   "spent" and took one away. `cartTotals()` already re-prices the whole cart
+   from each line's own base for exactly this reason; this is that same
+   arithmetic for ONE row, because what gets charged is one row. Reading
+   `it.total` here would quote a stale figure and, worse, send it as
+   `client_total` — a refused checkout on a perfectly good order. */
+function rowPrice(it) {
+  const salePct = S.data.promo.pct || 0;
+  const pct = Math.max(salePct, S.promoPct || 0);
+  const disc = it.coaching ? it.discount
+    : (pct > salePct ? Math.round(it.base * pct) : it.discount);
+  return { subtotal: it.subtotal, discount: disc, total: it.subtotal - disc };
+}
+
+/* ⚠ THE AMOUNT IS NEVER SENT AS A PRICE. `client_total` is the figure this
+   page SHOWED, and the server recomputes the order and refuses to charge a
+   total that disagrees — so a tampered body cannot lower the charge, and a
+   drift between the arena's engine and pricing.py is a refused checkout
+   rather than a wrong one. That guard is also why the mystery code has to be
+   a token the server itself issued: see mintCode(). */
+function payBody(it) {
+  return Object.assign({}, it.order, {
+    client_total: rowPrice(it).total,
+    currency: "USD",
+    email: S.email.trim(),
+    /* The real mystery token, when the player has one. Only the TOKEN travels;
+       the percentage is resolved server-side against mystery.py's own store,
+       so a crafted body buys nothing. */
+    bingo: S.bingoToken || "",
+    cart: "", promo: "", hours: "", notes: "",
+    fbp: cookieVal("_fbp"), fbc: cookieVal("_fbc"),
+  });
+}
+
+function cookieVal(name) {
+  try {
+    const all = ("; " + document.cookie).split("; " + name + "=");
+    return all.length === 2 ? (all.pop().split(";").shift() || "") : "";
+  } catch (e) { return ""; }
+}
+
+/* ⚠ The arena's box awards BINGO_PCT, the engine's own rate — but a rate is
+   not a discount: only a token mystery.py minted is, and it is minted against
+   an INBOX, one per address ever. So the code becomes real here, at the email
+   step, which is the first moment there is an address to mint it against.
+
+   Three answers, and the middle one is why this is not just a nicety: an
+   address that already spent its card gets nothing, and the arena has to drop
+   the discount and re-quote BEFORE showing a total, or the pay step quotes a
+   figure the server will refuse. */
+function mintCode() {
+  if (!LIVE || !S.promoOk || S.bingoToken) return Promise.resolve();
+  return fetch("/api/bingo", {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ email: S.email.trim() }),
+  }).then((r) => r.json().then((d) => ({ status: r.status, body: d })))
+    .then((res) => {
+      const d = res.body || {};
+      if (res.status === 200 && d.ok && d.token) {
+        S.bingoToken = d.token;
+        S.promoPct = (d.pct || BINGO_PCT / 100);
+        S.promoCode = d.code || S.promoCode;
+        return;
+      }
+      /* spent, expired, or the route is not there: the sitewide sale stands,
+         and the buyer is told rather than left reading a price that changed
+         under them between two taps. */
+      S.bingoToken = "";
+      S.promoOk = false; S.promoPct = 0; S.promo = "";
+      S.payNote = d.reason === "spent"
+        ? "That inbox has already used its mystery code, so the " + salePctTxt()
+          + " sale applies instead."
+        : "";
+    })
+    .catch(() => { /* offline: fall through and let the server be the judge */ });
+}
+
+function salePctTxt() { return Math.round((S.data.promo.pct || 0) * 100) + "%"; }
+
+/* The charge. Posts the order to the real shop and follows Stripe's own URL.
+   A 503 is the shop with no Stripe key configured — the documented degrade —
+   and it lands on the demo confirmation, which says plainly that nothing was
+   taken, rather than on an error the buyer can do nothing about. */
+function payNow() {
+  const it = payRow();
+  if (!it) return;
+  if (!LIVE) {
+    S.orderId = "ESB-" + Math.random().toString(36).slice(2, 8).toUpperCase();
+    S.checkout = 3; renderCheckout(); return;
+  }
+  S.paying = true; S.payErr = ""; renderCheckout();
   /* ⚠ BEFORE the navigation, not on arrival: an event fired after the page
      has started unloading is the one the site's own CRO notes call out. */
   track("begin_checkout", {
-    currency: "USD", value: it.total,
+    currency: "USD", value: rowPrice(it).total,
     items: [{ item_id: it.slug, item_name: it.game, item_category: it.svc,
-              item_variant: it.title, price: it.total, quantity: 1 }],
+              item_variant: it.title, price: rowPrice(it).total, quantity: 1 }],
   });
-  try { localStorage.setItem("esb.order.v1", JSON.stringify(it.order)); }
-  catch (e) { /* no storage: the checkout page opens on its own default */ }
-  S.audio && S.audio.coin();
-  if (S.cart.length > 1) {
-    toast("Taking " + it.game + " · " + it.title + " to checkout. "
-      + (S.cart.length - 1) + " more waiting here.", 4.5, false);
-    setTimeout(() => { location.href = CHECKOUT_HREF; }, 1200);
-  } else location.href = CHECKOUT_HREF;
+  fetch("/api/checkout", {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payBody(it)),
+  }).then((r) => r.json().then((d) => ({ status: r.status, body: d })))
+    .then((res) => {
+      if (res.status === 503) {        // no Stripe key: the documented degrade
+        S.paying = false;
+        S.orderId = "ESB-" + Math.random().toString(36).slice(2, 8).toUpperCase();
+        S.checkout = 3; renderCheckout(); return;
+      }
+      if (res.status === 200 && res.body && res.body.url) {
+        S.audio && S.audio.coin();
+        location.href = res.body.url;  // → Stripe Checkout
+        return;
+      }
+      S.paying = false;
+      S.payErr = (res.body && res.body.error)
+        || "Payment could not be started. Please try again.";
+      renderCheckout();
+    })
+    .catch(() => {
+      S.paying = false;
+      S.payErr = "Could not reach payment. Check your connection and try again.";
+      renderCheckout();
+    });
 }
+
 function openModal() {
   S.modal = S.modal || "checkout";
   S.sheet = null;
@@ -1166,7 +1299,7 @@ function openModal() {
   S.scene.setInputEnabled(false);
   S.scene.setViewShift(0, 0);
   S.audio && S.audio.open();
-  renderModal();
+  renderCheckout();
   paintPrompt();
   paintDock();
 }
@@ -1208,33 +1341,53 @@ function renderCheckout() {
       + '<div class="field" style="margin-top:12px"><label for="k-disc">Discord (optional)</label>'
       + '<input id="k-disc" type="text" data-discord value="' + esc(S.discord)
       + '" placeholder="name#0000" autocomplete="off"></div></div>'
-      + '<p class="note">This is your store account only. We never ask for your '
-      + "game login, and you do not need an account to order.</p>"
-      + '<button class="btn" data-next>Continue to payment</button>';
+      + '<p class="note">No account needed. We never ask for your game login, '
+      + "and the order link goes to this address.</p>"
+      + '<button class="btn" data-next>' + (S.minting ? "One moment…" : "Continue to payment")
+      + "</button>";
   } else if (step === 2) {
-    b += "<h2>Pay " + esc(money(t.total)) + "</h2>"
-      + '<div class="chips mf">'
-      + [["card", "Card"], ["apple", "Apple Pay"], ["google", "Google Pay"]]
-        .map(([k, v]) => '<button class="chip" data-pay="' + k + '" aria-pressed="'
-          + (S.pay === k) + '">' + v + "</button>").join("")
-      + "</div>"
-      + (S.pay === "card"
-        ? '<div class="mf"><div class="field"><label>Card number</label>'
-          + '<input type="text" inputmode="numeric" placeholder="4242 4242 4242 4242"></div>'
-          + '<div class="two" style="margin-top:10px">'
-          + '<div class="field"><label>MM / YY</label><input type="text" placeholder="04 / 29"></div>'
-          + '<div class="field"><label>CVC</label><input type="text" placeholder="123"></div>'
-          + "</div></div>"
-        : "")
+    const row = payRow();
+    const rp = row ? rowPrice(row) : null;
+    const extra = S.cart.length - 1;
+    b += "<h2>Pay " + esc(money(rp ? rp.total : t.total)) + "</h2>"
+      /* ⚠ NO CARD FIELD. On the live shop Stripe collects the card on its own
+         page; drawing inputs here would either be theatre or, far worse, a
+         real card typed into a form that is not PCI anything. The row of
+         marks says which methods the Stripe session actually offers. */
+      + (LIVE
+        ? '<div class="chips mf">'
+          + [["card", "Card"], ["apple", "Apple Pay"], ["google", "Google Pay"]]
+            .map(([k, v]) => '<span class="chip">' + v + "</span>").join("")
+          + "</div>"
+        : '<div class="chips mf">'
+          + [["card", "Card"], ["apple", "Apple Pay"], ["google", "Google Pay"]]
+            .map(([k, v]) => '<button class="chip" data-pay="' + k + '" aria-pressed="'
+              + (S.pay === k) + '">' + v + "</button>").join("")
+          + "</div>")
       + '<div class="rows">'
-      + S.cart.map((it) => "<div><span>" + esc(it.short + " · " + it.title)
-          + "</span><span>" + esc(money(it.subtotal)) + "</span></div>").join("")
-      + (t.disc ? '<div class="dsc"><span>Discount</span><span>−' + esc(money(t.disc))
-          + "</span></div>" : "")
-      + '<div class="tot"><span>Total</span><b>' + esc(money(t.total)) + "</b></div></div>"
+      + (row ? "<div><span>" + esc(row.short + " · " + row.title)
+          + "</span><span>" + esc(money(rp.subtotal)) + "</span></div>" : "")
+      + (rp && rp.discount
+          ? '<div class="dsc"><span>' + esc(S.promoOk && S.promoCode ? S.promoCode : "Sale")
+            + "</span><span>−" + esc(money(rp.discount)) + "</span></div>" : "")
+      + '<div class="tot"><span>Total</span><b>'
+      + esc(money(rp ? rp.total : t.total)) + "</b></div></div>"
+      + (S.payNote ? '<p class="note">' + esc(S.payNote) + "</p>" : "")
+      + (extra > 0
+        ? '<p class="note">Paying for ' + esc(row.game) + " · " + esc(row.title)
+          + ". The other " + extra + (extra > 1 ? " rows stay" : " row stays")
+          + " in your cart — one order at a time.</p>"
+        : "")
+      + (S.payErr ? '<p class="err">' + esc(S.payErr) + "</p>" : "")
       + '<div class="mrow"><button class="btn btn-2" data-back>Back</button>'
-      + '<button class="btn" data-pay-go>Pay ' + esc(money(t.total)) + "</button></div>"
-      + '<p class="note">Demo checkout — no payment is taken and no order is created.</p>';
+      + '<button class="btn" data-pay-go' + (S.paying ? " disabled" : "") + ">"
+      + (S.paying ? "Taking you to payment…" : "Pay " + esc(money(rp ? rp.total : t.total)))
+      + "</button></div>"
+      + (LIVE
+        ? '<p class="note">Card, Apple Pay and Google Pay are on the next screen — '
+          + "card details are entered on Stripe's secure checkout, never here. "
+          + "Refunded in full until a booster claims the order.</p>"
+        : '<p class="note">Demo checkout — no payment is taken and no order is created.</p>');
   } else {
     b += "<h2>Order placed.<br><em style=\"color:var(--acc);font-style:normal\">"
       + "Go play something else.</em></h2>"
@@ -1260,8 +1413,16 @@ function renderCheckout() {
       S.audio && S.audio.error();
       return renderCheckout();
     }
-    S.emailErr = ""; S.checkout = 2; S.audio && S.audio.blip();
-    pushCashier(); renderCheckout();
+    S.emailErr = ""; S.audio && S.audio.blip();
+    /* ⚠ The code is minted BEFORE the total is shown, never after. The mint
+       can come back "spent" — one card per inbox, ever — and the discount has
+       to be gone from the figure on the pay step rather than removed under
+       the buyer at the till, or by the server refusing the charge outright. */
+    S.minting = true; renderCheckout();
+    mintCode().then(() => {
+      S.minting = false; S.checkout = 2;
+      pushCashier(); renderCheckout();
+    });
   });
   modalEl.querySelectorAll("[data-pay]").forEach((n) => n.addEventListener("click", (e) => {
     S.pay = e.currentTarget.dataset.pay; S.audio && S.audio.blip(); renderCheckout();
@@ -1269,14 +1430,7 @@ function renderCheckout() {
   if (q("[data-back]")) q("[data-back]").addEventListener("click", () => {
     S.checkout = 1; renderCheckout();
   });
-  if (q("[data-pay-go]")) q("[data-pay-go]").addEventListener("click", () => {
-    S.orderId = "ESB-" + Math.random().toString(36).slice(2, 8).toUpperCase();
-    S.checkout = 3;
-    S.audio && S.audio.success();
-    S.scene.burst(S.data.accent);
-    pushCashier();
-    renderCheckout();
-  });
+  if (q("[data-pay-go]")) q("[data-pay-go]").addEventListener("click", payNow);
   if (q("[data-done]")) q("[data-done]").addEventListener("click", finishOrder);
   pushCashier();
 }
@@ -1446,7 +1600,13 @@ function renderMystery() {
       + '<p class="eyebrow">Opening…</p>';
   } else {
     b = '<div class="qtile">?</div>'
-      + "<h2>Win " + MYSTERY_LOW + " to " + MYSTERY_HIGH + "% off your boost</h2>"
+      /* ⚠ A range may only be named while the draw is GENUINE. Live, the deck
+         is one rung — the engine's own rate — so the card states that figure
+         and nothing about odds or luck, which is the rule the live site's own
+         mystery copy follows and `test_copy_claims_no_odds` enforces there. */
+      + (FLAT
+        ? "<h2>Win " + DECK[0] + "% off your boost</h2>"
+        : "<h2>Win " + MYSTERY_LOW + " to " + MYSTERY_HIGH + "% off your boost</h2>")
       + '<p class="note">One box per player. Your code is applied to your cart '
       + "automatically, and it replaces the "
       + Math.round((S.data.promo.pct || 0) * 100) + "% sale rather than adding to it.</p>"

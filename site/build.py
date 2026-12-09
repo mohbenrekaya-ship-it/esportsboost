@@ -11916,6 +11916,9 @@ def emit_art():
     return n
 
 
+import src.mystery as _mystery  # the real BINGO_PCT, for the arena's box
+
+
 def emit_arena():
     """Copy `proto/arena/` into `dist/arena/` and give it the SAME ad tags and
     analytics beacon every other page carries.
@@ -11958,6 +11961,14 @@ def emit_arena():
                     # injected here rather than written into the arena's own
                     # HTML because standing alone the page is NOT at /arena/.
                     '<base href="/arena/">\n'
+                    # ⚠ The REAL discount rate, so the arena's mystery box can
+                    # never promise a number the server will not honour. Its
+                    # own deck draws 20–35%; the engine issues exactly this,
+                    # and a card quoting more is a total `process_checkout()`
+                    # refuses on the `client_total` guard — a dead checkout on
+                    # a valid order. Read, never typed: it moves with BINGO_PCT.
+                    + '<meta name="esb-bingo-pct" content="%d">\n'
+                    % round(_mystery.OFFER_PCT * 100)
                     + _gads_head() + _meta_pixel_head() + _meta_domain_verify())
                 html = html.replace("<!--ESB_TRACKING_BODY-->", _meta_pixel_noscript())
                 # the beacon is the site's own, so the arena's funnel lands in
