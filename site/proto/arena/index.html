@@ -57,6 +57,28 @@
          is actually ON Trustpilot rather than the whole corpus -->
     <p class="intro-trust" data-trust></p>
     <p class="intro-err" data-intro-err hidden></p>
+    <!-- ⚠ The legal row. The arena is the HOMEPAGE, and it carried no route to
+         the terms, the privacy policy or the refund policy at all — the only
+         page on the site with none. Stripe's own public-details form asks for
+         these URLs, card schemes expect them reachable from the landing page,
+         and a buyer looking for them and finding nothing is a dispute waiting
+         to happen.
+         ⚠ Every link here points at a page this build actually produces —
+         there is deliberately NO "Cookies" link, because there is no cookies
+         page; a dead legal link is worse than a missing one. Add the page
+         first, then the link. -->
+    <p class="intro-legal" style="margin:18px 0 0;font-size:12.5px;line-height:1.9;
+       color:#6f6f7a;letter-spacing:.2px">
+      <a href="/legal/terms.html" style="color:inherit;text-decoration:none;border-bottom:1px solid #2a2a33">Terms</a>
+      <span aria-hidden="true" style="opacity:.5"> · </span>
+      <a href="/legal/privacy.html" style="color:inherit;text-decoration:none;border-bottom:1px solid #2a2a33">Privacy</a>
+      <span aria-hidden="true" style="opacity:.5"> · </span>
+      <a href="/legal/refunds.html" style="color:inherit;text-decoration:none;border-bottom:1px solid #2a2a33">Refunds</a>
+      <span aria-hidden="true" style="opacity:.5"> · </span>
+      <a href="/guarantee.html" style="color:inherit;text-decoration:none;border-bottom:1px solid #2a2a33">Guarantee</a>
+      <span aria-hidden="true" style="opacity:.5"> · </span>
+      <a href="/support.html" style="color:inherit;text-decoration:none;border-bottom:1px solid #2a2a33">Support</a>
+    </p>
   </div>
 </section>
 

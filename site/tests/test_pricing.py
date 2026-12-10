@@ -1312,9 +1312,13 @@ def test_account_order_survives_to_the_store():
           % orders._climb_summary(stored))
     # The Stripe page must not call it a boost — that screen is the last thing
     # between the summary and the card.
+    # The SHORT name, as everywhere else on Stripe's page — but the product
+    # word still has to be right: an account is not a boost, and that screen is
+    # the last thing between the summary and the card.
     check(params["line_items[0][price_data][product_data][name]"]
-          == "%s account" % D.ACCOUNT_GAME,
-          "Stripe's own line item says account, not boost")
+          == "%s Account" % payments._short_name(D.ACCOUNT_GAME),
+          "Stripe's line item says Account, not Boost Service (got %r)"
+          % params["line_items[0][price_data][product_data][name]"])
 
     # And what the buyer is charged is the listing's price, in their currency.
     for cur in pricing.CHARGE_RATES:

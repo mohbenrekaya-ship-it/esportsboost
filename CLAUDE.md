@@ -2611,6 +2611,20 @@ option nobody knows about. What a real one needs, and the shape it should take:
 
 ## The closing band + the footer
 
+⚠ **THE CLOSING BAND IS OFF EVERY PAGE (2026-12-10, the owner's call).** `cta_band()` is mounted
+nowhere: `page_home`, `page_games_index`, `page_game`, `page_how`, `page_boosters`, `page_guarantee`,
+`page_support`, `page_reviews` and `page_legal` all used to end on it and now end on the footer.
+**The function and every behaviour below are deliberately kept**, exactly as `gh_bundles()` was kept
+when the bundle strip came off — `fc_card()`, the `data-sum` contract, the `readback` swap and the
+`fc [hidden]` guard are all untouched, so putting it back on a page is re-adding one `{cta_band()}`
+call there and nothing else.
+⚠ **The support page's band went with them, and that one was NOT a climb close** — it was
+"Still stuck? Ask us." (`readback=False`), whose CTA was the page's one route to Discord. It was
+removed because the instruction was "all pages"; it is the one mount worth re-reading that decision
+on, and it is one line at the foot of `page_support()`.
+⚠ **`page_account()` and `gp_close()` are NOT this band** and are untouched — each draws its own
+close, for the reasons in their own sections.
+
 `cta_band()`, `fc_card()` and `footer()` are the **"Final CTA + Footer"** handoff
 (`design_handoff_footer`) — two bands designed as a pair and shipped as two independent components,
 because the footer renders on every page and the band must never appear on checkout. The band
@@ -3129,6 +3143,22 @@ checkout.html  ──POST /api/checkout──►  serve.py  ──►  Stripe Ch
 - **The amount is never trusted from the client.** The browser POSTs only the *config* (game, ranks,
   mode, addons, region); the server recomputes the price. A tampered `wins`/`placements` is clamped
   (`pricing.UNIT_MIN..UNIT_MAX`); an invalid rank pair is refused before any Stripe call.
+- ⚠ **THE WEBHOOK'S PAYLOAD STYLE MUST BE `Snapshot`, AND STRIPE DEFAULTS IT TO
+  `Thin`.** A thin payload carries ids and no object, so `process_webhook()`'s
+  `evt["data"]["object"]` is empty and **every paid order fulfils nothing** —
+  no order row, no confirmation mail, no CAPI event — while Stripe's dashboard
+  shows the delivery as a clean 200. Nothing in this repo can detect it. The
+  dashboard says so in red if you read it ("For third-party plugins, choose
+  Snapshot so your plugin receives the full event payload"), and the default
+  is the other one. Re-creating the endpoint means choosing it again.
+- ⚠ **A WEBHOOK AND AN API KEY MUST NAME THE SAME ACCOUNT, and nothing checks.**
+  The signing secret is per *endpoint*, the key is per *account*: point them at
+  two accounts and every event fails the signature check, which reads exactly
+  like a code bug. The live endpoint is `we_1Ul4pd…` on `acct_1UkqFS…`
+  (created 2026-12-10, snapshot, API version `2026-11-18.endive`, listening to
+  `checkout.session.completed` alone). ⚠ The account's API version is also what
+  decides `ui_mode` — see the ⚠ on it in `payments.py`, where the same business's
+  two accounts answered oppositely on the same day.
 - **`/api/webhook` fails CLOSED.** With no `STRIPE_WEBHOOK_SECRET` it refuses every event rather than
   trusting the body. It used to skip verification entirely when the secret was absent, which made a
   misconfigured deploy a free-order endpoint: an unsigned POST wrote a `status: "paid"` row for any

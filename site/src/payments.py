@@ -91,6 +91,19 @@ def stripe_call(path, params=None, method="POST", idempotency_key=None):
         raise StripeError(msg)
 
 
+def _short_name(game_name):
+    """The catalogue's own short code for a game ("League of Legends" → "LoL").
+
+    Read from `D.GAMES`, never a second table: the chips, the roster rows and
+    the orders store already print this, so a game added to the catalogue gets
+    its Stripe label for free and the two can never drift. A name the catalogue
+    does not carry — a custom order — falls back to what was given."""
+    for g in D.GAMES:
+        if g.get("name") == game_name:
+            return g.get("short") or game_name
+    return game_name
+
+
 def new_order_id():
     return "ESB-" + base64.b32encode(os.urandom(4)).decode().rstrip("=")[:6]
 
@@ -121,6 +134,22 @@ RETURN_PAIRS = {
     "arena": ("/arena?paid={CHECKOUT_SESSION_ID}", "/arena?canceled=1"),
     "home": ("/?paid={CHECKOUT_SESSION_ID}", "/?canceled=1"),
 }
+
+
+def embedded():
+    """Whether Checkout is mounted IN our page rather than redirected to.
+
+    ⚠ A ROLLOUT SWITCH, not a second payment system. Both modes create the SAME
+    Checkout Session through the same `build_session()`, hit the same
+    `client_total` guard and fulfil through the same webhook — what changes is
+    three session parameters and whether the browser navigates. Off by default
+    because the redirect path is the one proven end to end against a real card;
+    turn it on with STRIPE_EMBEDDED=1 once the embedded one has been.
+
+    ⚠ It also needs a PUBLISHABLE key in the browser, which the redirect never
+    did (see build.py's `esb-stripe-pk` meta) and a CSP that lets Stripe's own
+    iframe load. Flipping this alone is not enough."""
+    return os.environ.get("STRIPE_EMBEDDED", "").strip() == "1"
 
 
 def return_pair(key):
@@ -199,14 +228,27 @@ def build_session(order, base_url, client=None):
     # What Stripe prints on its own page. An account is not a boost and must
     # not be described as one there: it is the one screen between the summary
     # and the card, and it is the last chance to say what is being bought.
+    #
+    # ⚠ THE SHORT NAME, NOT THE CATALOGUE NAME (the owner's call, 2026-12-10).
+    # "League of Legends boost" wrapped onto two lines in Stripe's own line-item
+    # column and pushed the price out of the first screen on a phone; the short
+    # code is what the rest of the site already calls these ("LoL", "VAL"), so
+    # this reads off `short` rather than introducing a second naming table —
+    # add a game and its Stripe label comes with it.
+    label = _short_name(game)
     if service == "account":
-        name = "%s account" % game
+        name = "%s Account" % label
+    elif service == "coaching":
+        # A booking is not a climb. Calling an hour of coaching a "Boost
+        # Service" on the last screen before the card is the same class of
+        # mistake as calling an account one.
+        name = "%s Coaching" % label
     elif service == "custom":
-        # Named for what it is. Stripe's page is the last thing between the
-        # summary and the card, and "boost" is the honest word for it.
-        name = "%s boost" % game
+        # Free text the customer typed — there is no short code for a game we
+        # do not sell, so their own words stand.
+        name = "%s Boost Service" % game
     else:
-        name = "%s boost" % game
+        name = "%s Boost Service" % label
     # What the customer sees on the Stripe page: the climb (from → to) and the
     # mode (Solo/Duo) from q["summary"], plus the named booster when they chose
     # one. Region, promo and the rest still ride in metadata for fulfilment.
@@ -226,11 +268,48 @@ def build_session(order, base_url, client=None):
 
     # Where the buyer is sent back to, by key — see RETURN_PAIRS.
     _succ, _canc = return_pair(order.get("return_to"))
+    # ⚠ THE TWO MODES TAKE DIFFERENT PARAMETERS AND STRIPE REFUSES THE MIX.
+    # `success_url` and `cancel_url` are rejected outright on an embedded
+    # session, and `return_url` is required on one with a redirect-based method
+    # enabled — so this is a swap, never an addition. The success leg is the
+    # SAME path either way, which is what lets `returnFromStripe()` in the
+    # arena read `?paid=` without caring which mode created the session.
+    #
+    # ⚠ `ui_mode` IS "embedded_page", AND THE VALUE DEPENDS ON THE ACCOUNT'S
+    # PINNED API VERSION — which is the whole lesson here. Stripe answered two
+    # different ways on two accounts of the same business, on the same day:
+    #
+    #   old account (acct_1PFdR0…, opened ~122 days ago)
+    #       embedded       → accepted
+    #       embedded_page  → "you must upgrade to Stripe API version
+    #                         2026-03-25.dahlia"
+    #   new account (acct_1UkqFS…, the one production runs on)
+    #       embedded       → "no longer supported. Use `embedded_page` instead"
+    #       embedded_page  → accepted
+    #
+    # So "I verified it against the live API" was true and still wrong: the
+    # probe hit the account being retired. A value read off ANY account other
+    # than the one that will charge the card is a guess with a receipt.
+    # If this ever errors on ui_mode, read the message — Stripe names the
+    # value it wants and the version that wants it.
+    #
+    # There is no cancel leg when embedded: the buyer closes the modal and is
+    # already where they started, with their cart intact. That is strictly
+    # better than the redirect's cancel URL and is why none is sent.
+    # ⚠ The client may ask to be REDIRECTED instead, and that is trusted — the
+    # only direction it can push is onto the path that is already proven, and
+    # it is how a buyer whose browser blocks third-party scripts still pays.
+    # Nothing about the amount, the product or the discount is readable from
+    # it, so there is no incentive to forge it and nothing gained if you do.
+    _mode = {}
+    if embedded() and not order.get("force_redirect"):
+        _mode = {"ui_mode": "embedded_page", "return_url": base_url + _succ}
+    else:
+        _mode = {"success_url": base_url + _succ, "cancel_url": base_url + _canc}
 
     params = {
         "mode": "payment",
-        "success_url": base_url + _succ,
-        "cancel_url": base_url + _canc,
+        **_mode,
         "client_reference_id": order_id,
         "line_items[0][quantity]": 1,
         "line_items[0][price_data][currency]": charge_cur,
@@ -466,7 +545,13 @@ def process_checkout(raw, base_url, header_get=None):
                               idempotency_key="esb-" + order_id)
     except StripeError as e:
         return 400, {"error": str(e)}
-    return 200, {"url": session.get("url"), "order_id": order_id, "total": q["total"]}
+    # ⚠ An embedded session carries a `client_secret` and NO `url`; a redirect
+    # session the reverse. Both are returned so the client can tell which it
+    # got from the payload rather than from a second copy of the flag — the
+    # browser must never have to guess which mode the server is in.
+    return 200, {"url": session.get("url"),
+                 "client_secret": session.get("client_secret"),
+                 "order_id": order_id, "total": q["total"]}
 
 
 def process_session(sid):

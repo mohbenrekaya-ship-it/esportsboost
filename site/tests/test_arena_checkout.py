@@ -235,6 +235,50 @@ def test_the_return_destination_is_never_the_bodys():
         check(bool(ok), "refused as a destination: %r" % hostile)
 
 
+# ── 3b. embedded vs redirect: one session builder, two shapes ──────────────
+def test_embedded_and_redirect_are_one_builder():
+    """⚠ Stripe REFUSES the mix. `success_url` and `cancel_url` are rejected on
+    an embedded session and `return_url` is required on one that offers a
+    redirect-based method, so the two parameter sets are a swap and never an
+    addition — a build that sent both would fail at the till, not in review.
+
+    The mode is the SERVER's: the browser reads which it got off the response
+    (`client_secret` or `url`), so the page can never disagree with the money.
+    `force_redirect` is the one thing the client may ask for, because the only
+    direction it can push is onto the path already proven with a real card."""
+    print("\n[arena] embedded and redirect are one session builder")
+    body = arena_body()
+    body["client_total"] = quote_of(body)["total"]
+    was = os.environ.get("STRIPE_EMBEDDED", "")
+    try:
+        os.environ["STRIPE_EMBEDDED"] = ""
+        params, _o, _q = payments.build_session(dict(body), BASE)
+        check("success_url" in params and "cancel_url" in params,
+              "default: the redirect pair is sent")
+        check("ui_mode" not in params and "return_url" not in params,
+              "default: no embedded parameters")
+
+        os.environ["STRIPE_EMBEDDED"] = "1"
+        params, _o, _q = payments.build_session(dict(body), BASE)
+        check(params.get("ui_mode") == "embedded_page",
+              "embedded: ui_mode is 'embedded_page' — the value the production "
+              "account's API version requires (the retired account wanted "
+              "'embedded'; see the comment in payments.py)")
+        check(params.get("return_url") == BASE + "/arena?paid={CHECKOUT_SESSION_ID}",
+              "embedded: return_url is the SAME success leg the redirect uses")
+        check("success_url" not in params and "cancel_url" not in params,
+              "embedded: the rejected pair is not sent")
+
+        params, _o, _q = payments.build_session(dict(body, force_redirect=1), BASE)
+        check("success_url" in params and "ui_mode" not in params,
+              "force_redirect falls back to the proven path")
+    finally:
+        if was:
+            os.environ["STRIPE_EMBEDDED"] = was
+        else:
+            os.environ.pop("STRIPE_EMBEDDED", None)
+
+
 # ── 4. THE CLIENT HALF, EXECUTED ───────────────────────────────────────────
 # `restoreBox()` is pulled out of the shipped arena.js and RUN, rather than
 # grepped for a line: what matters is the state it leaves behind, and a test
@@ -453,11 +497,20 @@ def test_the_client_sends_what_the_server_needs():
     # The order id only exists between the server's answer and the redirect.
     pay = _js_function(src, "payNow")
     check(bool(pay), "payNow() found")
+    # The stub is written by `stashPending()`, shared by the redirect and the
+    # embedded mode — an embedded payment still ends in a redirect to the
+    # return URL, so the order id is just as unrecoverable afterwards.
+    stash = _js_function(src, "stashPending")
+    check(bool(stash), "stashPending() found")
+    check(bool(re.search(r"sessionStorage\s*\.\s*setItem\s*\(\s*PEND_KEY", stash)),
+          "the stub is written to PEND_KEY")
+    check("order_id" in stash, "and it carries the order id")
+
     if pay:
         # Matched on the CODE shapes, not the words: the comment above the
-        # stash says "after `location.href` there is no page", and a plain
+        # call says "after `location.href` there is no page", and a plain
         # substring search finds the prose before the statement it explains.
-        m_stash = re.search(r"sessionStorage\s*\.\s*setItem\s*\(\s*PEND_KEY", pay)
+        m_stash = re.search(r"stashPending\s*\(", pay)
         m_go = re.search(r"location\s*\.\s*href\s*=", pay)
         check(bool(m_stash), "payNow stashes the receipt stub")
         check(bool(m_go), "payNow navigates to Stripe")
@@ -476,6 +529,7 @@ def main():
     for fn in (test_the_arena_order_reaches_stripe,
                test_a_discount_is_only_real_when_a_token_backs_it,
                test_the_return_destination_is_never_the_bodys,
+               test_embedded_and_redirect_are_one_builder,
                test_a_restored_card_is_a_claimed_card,
                test_a_withdrawn_card_leaves_no_stale_discount,
                test_the_client_sends_what_the_server_needs):

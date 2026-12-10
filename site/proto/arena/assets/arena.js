@@ -70,6 +70,9 @@ const S = {
      /api/session's own answer, never from the fact that we were redirected
      here, because the success URL is just a URL and anyone can type it. */
   confirming: false, paid: null,
+  /* embedded Checkout: the session's client_secret once the server has made
+     one, and the mounted instance so it can be torn down on Back. */
+  clientSecret: "", embed: null, mounting: false,
   muted: false,
   mystery: null,            // {pct, code} once the box is opened
   rolling: false, rollN: 0,
@@ -492,7 +495,25 @@ $("[data-enter]").addEventListener("click", () => enterArena(false));
 function enterArena(returning) {
   if (S.loading || S.error || S.started) return;
   S.started = true;
-  if (!returning) track("arena_enter");
+  if (!returning) {
+    track("arena_enter");
+    /* ⚠ Entering the arena is a NAVIGATION as far as the visitor is concerned:
+       the intro is the page they were reading and the arena replaces it whole.
+       Without a history entry the browser's Back button leaves the SITE from
+       the first thing anyone clicks, which is the one control every visitor
+       trusts to undo a step. So the step gets an entry, and `popstate` below
+       undoes it — the arena is then a place you can walk out of.
+       The URL is derived rather than written down: the same document is served
+       at `/` (the homepage) and at `/arena`, and in the proto's own dev server
+       at `/` alone, so pushing a literal "/arena" would put a URL that 404s on
+       reload into the dev history. From the homepage it becomes /arena; from
+       anywhere already under /arena it stays put. */
+    try {
+      history.pushState({ esbArena: 1 }, "",
+        /^\/arena(\/|$)/.test(location.pathname) ? location.pathname + location.search
+                                                 : "/arena");
+    } catch (e) { /* history blocked (sandboxed frame): entering still works */ }
+  }
   S.scene.setViewShift(0, 0);
   intro.hidden = true;
   hud.hidden = false;
@@ -506,7 +527,11 @@ function enterArena(returning) {
        frame without `allow="autoplay"`, and an iPhone whose ringer switch is
        off, both leave the context suspended — and the pill used to go on
        claiming SOUND ON over an arena that makes no noise at all. */
-    S.audio = createAudio(() => paintTop());
+    /* Guarded because the arena can now be LEFT and re-entered: a second
+       createAudio() would open a second context over the first, and the
+       "is it actually playing" check below would then be reading the wrong
+       one. The sound button owns muting; this owns existence. */
+    if (!S.audio) S.audio = createAudio(() => paintTop());
     S.audio.start();
     if (S.muted) S.audio.setMuted(true);
     /* Say so if it did not take. A browser that refuses is a browser that
@@ -521,6 +546,36 @@ function enterArena(returning) {
   } catch (e) { /* no Web Audio: the arena is still playable */ }
   paintAll();
 }
+
+/* The exact reverse of enterArena, and the reason it is a function rather than
+   two lines in the popstate handler: leaving with a booth sheet or the cashier
+   open would paint the intro UNDER a panel quoting an order, which is the
+   two-things-at-once defect the paused order card was fixed for. Overlays come
+   down first, in the same order Escape takes them down. */
+function exitArena() {
+  if (!S.started) return;
+  if (S.modal) closeModal();
+  if (S.sheet) closeSheet();
+  S.started = false;
+  intro.hidden = false;
+  hud.hidden = true;
+  $("[data-jump]").hidden = true;
+  S.scene.setInputEnabled(false);
+  S.scene.setFocus(null);
+  introView();
+  paintAll();
+}
+
+/* Back out of the arena, and forward back into it. `esbArena` on the state is
+   what tells the two apart — never the URL, because the same document answers
+   at `/` and at `/arena` and a path test would read a homepage visit as being
+   inside the arena. A pop with no state is the entry that existed BEFORE the
+   push, which is the intro. */
+addEventListener("popstate", (e) => {
+  const inArena = !!(e.state && e.state.esbArena);
+  if (!inArena && S.started) exitArena();
+  else if (inArena && !S.started) enterArena(true);
+});
 
 /* ── proximity + interaction ─────────────────────────────────────────────── */
 function onNear(id) {
@@ -1390,6 +1445,39 @@ function renderReviews() {
   }));
 }
 
+
+/* ⚠ THE NETWORKS' OWN MARKS, IN THEIR OWN COLOURS — ported from build.py's
+   `pay_marks()` rather than redrawn, so the arena's pay step and the classic
+   checkout show one set of marks. Three grey words told the buyer nothing at
+   the moment they are deciding whether this shop can take their card.
+
+   Two caveats carried over from `pay_marks()` and still true here:
+   **these are simplified marks, not the released artwork** — the schemes
+   require their logos be used unmodified from the brand kit (Stripe ships all
+   of them), so swap before launch; and a mark shown is a method promised, so
+   this row must stay in step with what the Stripe session actually offers. */
+const PAY_MARK = {
+  visa: '<svg style="display:inline-block;vertical-align:-2px;flex:none" width="21" height="14" viewBox="0 0 21 14" aria-hidden="true" focusable="false"><rect width="21" height="14" rx="2.5" fill="#1434CB"/><rect y="3" width="21" height="2.6" fill="#fff" opacity=".92"/></svg>',
+  mastercard: '<svg style="display:inline-block;vertical-align:-2px;flex:none" width="18" height="12" viewBox="0 0 18 12" aria-hidden="true" focusable="false"><circle cx="6" cy="6" r="5" fill="#EB001B"/><circle cx="12" cy="6" r="5" fill="#F79E1B"/><path d="M9 2.2A5 5 0 0 1 9 9.8 5 5 0 0 1 9 2.2Z" fill="#FF5F00"/></svg>',
+  amex: '<svg style="display:inline-block;vertical-align:-2px;flex:none" width="21" height="14" viewBox="0 0 21 14" aria-hidden="true" focusable="false"><rect width="21" height="14" rx="2.5" fill="#1F72CF"/><rect y="3" width="21" height="2.6" fill="#fff" opacity=".92"/></svg>',
+  apple: '<svg style="display:inline-block;vertical-align:-2px;flex:none" width="13" height="15" viewBox="0 0 13 15" aria-hidden="true" focusable="false"><path fill="#fff" d="M10.94 7.9c-.01-1.4 1.14-2.06 1.19-2.1-.65-.94-1.65-1.07-2.01-1.08-.86-.09-1.68.5-2.11.5-.43 0-1.1-.49-1.81-.47-.94.01-1.8.54-2.28 1.37-.97 1.68-.25 4.17.7 5.53.46.67 1.01 1.42 1.73 1.39.69-.03.96-.45 1.79-.45.83 0 1.08.45 1.81.44.75-.01 1.22-.68 1.68-1.35.53-.78.74-1.52.76-1.56-.02-.01-1.46-.56-1.47-2.21ZM9.55 3.36c.38-.46.64-1.1.57-1.74-.55.02-1.21.37-1.61.83-.35.4-.66 1.06-.58 1.69.61.05 1.24-.31 1.62-.78Z"/></svg>',
+  google: '<svg style="display:inline-block;vertical-align:-2px;flex:none" width="14" height="14" viewBox="0 0 18 18" aria-hidden="true" focusable="false"><path fill="#4285F4" d="M17.64 9.2c0-.64-.06-1.25-.16-1.84H9v3.48h4.84a4.14 4.14 0 0 1-1.8 2.72v2.26h2.92c1.7-1.57 2.68-3.88 2.68-6.62Z"/><path fill="#34A853" d="M9 18c2.43 0 4.47-.8 5.96-2.18l-2.92-2.26c-.81.54-1.84.86-3.04.86-2.34 0-4.32-1.58-5.03-3.7H.96v2.33A9 9 0 0 0 9 18Z"/><path fill="#FBBC05" d="M3.97 10.71a5.4 5.4 0 0 1 0-3.42V4.96H.96a9 9 0 0 0 0 8.08l3.01-2.33Z"/><path fill="#EA4335" d="M9 3.58c1.32 0 2.5.45 3.44 1.35l2.58-2.58C13.46.89 11.43 0 9 0A9 9 0 0 0 .96 4.96l3.01 2.33C4.68 5.17 6.66 3.58 9 3.58Z"/></svg>',
+};
+
+/* The row. Card leads with the three networks behind one label, because the
+   buyer picks "card" and Stripe picks the network; the two wallets stand
+   alone because choosing one IS the decision. */
+function payChips() {
+  const chip = (inner, label) =>
+    '<span class="chip" style="display:inline-flex;align-items:center;gap:6px">'
+    + inner + '<span>' + label + '</span></span>';
+  return '<div class="chips mf">'
+    + chip(PAY_MARK.visa + PAY_MARK.mastercard + PAY_MARK.amex, "Card")
+    + chip(PAY_MARK.apple, "Apple&nbsp;Pay")
+    + chip(PAY_MARK.google, "Google&nbsp;Pay")
+    + "</div>";
+}
+
 /* ── checkout (demo) ─────────────────────────────────────────────────────── */
 /* Where the real shop's checkout lives. Set by a <meta> so the copy that
    runs on its own (the prototype, the artifact) can clear it and keep the
@@ -1572,6 +1660,17 @@ function payNow() {
         S.orderId = "ESB-" + Math.random().toString(36).slice(2, 8).toUpperCase();
         S.checkout = 3; renderCheckout(); return;
       }
+      /* ⚠ The MODE IS READ OFF THE RESPONSE, never off a flag in this file.
+         An embedded session carries a client_secret and no url; a redirect
+         session the reverse. So the server owns the decision and the browser
+         cannot disagree with the till about which one it is in. */
+      if (res.status === 200 && res.body && res.body.client_secret) {
+        S.paying = false;
+        S.clientSecret = res.body.client_secret;
+        stashPending(res.body, it);
+        mountEmbedded();
+        return;
+      }
       if (res.status === 200 && res.body && res.body.url) {
         S.audio && S.audio.coin();
         /* ⚠ WRITTEN BEFORE THE NAVIGATION. The order id is minted by the
@@ -1581,13 +1680,7 @@ function payNow() {
            connection that cannot reach /api/session, so a confirmed payment
            is never met with "we don't know what you bought". A RECEIPT STUB,
            not proof: `S.paid` is only ever set from Stripe's own answer. */
-        try {
-          sessionStorage.setItem(PEND_KEY, JSON.stringify({
-            order_id: res.body.order_id || "", total: rowPrice(it).total,
-            email: S.email.trim(), game: it.game, title: it.title,
-            slug: it.slug, svc: it.svc, at: Date.now(),
-          }));
-        } catch (e) {}
+        stashPending(res.body, it);
         location.href = res.body.url;  // → Stripe Checkout
         return;
       }
@@ -1762,8 +1855,121 @@ function firePurchase(d) {
    way the mystery rate is. Empty everywhere the tag is not configured — the
    prototype's own server, the published artifact — and the block above is
    then a no-op rather than a guess at an account id. */
+/* ⚠ EMBEDDED CHECKOUT IS DECIDED BY THE SERVER, READ HERE AS A FACT.
+   The publishable key is injected by build.py only when `STRIPE_EMBEDDED=1`
+   is also set server-side, so its presence IS the mode — the browser never
+   holds a second copy of the switch that could disagree with the till. With
+   no key the pay step redirects exactly as it always has.
+
+   The key is public by design: it can create a payment, never read one or
+   move money. It is still only shipped where it is used. */
+const STRIPE_PK = (document.querySelector(
+  'meta[name="esb-stripe-pk"]') || {}).content || "";
+
+/* Stripe.js is loaded from js.stripe.com and MUST NOT be vendored — Stripe
+   require the live copy so fraud signals and payment-method changes reach the
+   page, and a self-hosted build silently stops being PCI-eligible. It is the
+   ONE third-party script this build loads, and only on the pay step: fetching
+   it at boot would put a request to Stripe on every arena visit, including
+   every visitor who never opens the cart. */
+let _stripeJs = null;
+function loadStripeJs() {
+  if (_stripeJs) return _stripeJs;
+  _stripeJs = new Promise((ok, no) => {
+    if (window.Stripe) return ok(window.Stripe);
+    const el = document.createElement("script");
+    el.src = "https://js.stripe.com/v3/";
+    el.onload = () => (window.Stripe ? ok(window.Stripe) : no(new Error("stripe.js")));
+    el.onerror = () => no(new Error("stripe.js blocked"));
+    document.head.appendChild(el);
+  });
+  return _stripeJs;
+}
+
 const GADS_PURCHASE = (document.querySelector(
   'meta[name="esb-gads-purchase"]') || {}).content || "";
+
+/* The receipt stub, written before the page can be torn down — see payNow().
+   Shared by both modes: an embedded payment still ends in a redirect to the
+   return URL, so the order id is just as unrecoverable afterwards. */
+function stashPending(body, it) {
+  try {
+    sessionStorage.setItem(PEND_KEY, JSON.stringify({
+      order_id: body.order_id || "", total: rowPrice(it).total,
+      email: S.email.trim(), game: it.game, title: it.title,
+      slug: it.slug, svc: it.svc, at: Date.now(),
+    }));
+  } catch (e) {}
+}
+
+/* ⚠ STRIPE'S OWN IFRAME, IN OUR MODAL — the card is still never ours.
+   Everything inside the frame is Stripe's document on Stripe's origin, so
+   this page cannot read a card number and stays out of PCI scope exactly as
+   the redirect does. What changes is only that the buyer never leaves the
+   room they bought in, which is the arena's whole premise.
+
+   ⚠ The init method is FEATURE-DETECTED, newer name first, because Stripe is
+   mid-rename and an ACCOUNT'S API VERSION decides which half of the pair it
+   is on — see the ⚠ in payments.py, where the same business's two accounts
+   answered oppositely on the same day. `createEmbeddedCheckoutPage` pairs
+   with `ui_mode: embedded_page`, which is what this account requires;
+   `initEmbeddedCheckout` is the older name kept for an account still pinned
+   behind it. Tolerating the rename at one call site beats pinning a name that
+   is already moving; if neither exists we fall back to the redirect rather
+   than showing a blank frame. */
+function mountEmbedded() {
+  S.mounting = true;
+  renderCheckout();
+  loadStripeJs().then((Stripe) => {
+    const stripe = Stripe(STRIPE_PK);
+    const init = stripe.createEmbeddedCheckoutPage || stripe.initEmbeddedCheckout;
+    if (!init) throw new Error("embedded checkout unavailable");
+    return init.call(stripe, { clientSecret: S.clientSecret });
+  }).then((checkout) => {
+    const host = $("[data-stripe-mount]", modalEl);
+    if (!host) { try { checkout.destroy(); } catch (e) {} return; }
+    S.embed = checkout;
+    S.mounting = false;
+    checkout.mount(host);
+  }).catch((e) => {
+    /* ⚠ Fall back to the redirect rather than stranding the buyer. They have
+       an order, a price and the intent to pay; a blocked third-party script
+       or an ad blocker must not be the end of it. */
+    S.mounting = false;
+    S.clientSecret = "";
+    S.payErr = "";
+    renderCheckout();
+    retryRedirect();
+  });
+}
+
+/* Tear the frame down — Stripe keeps a live connection behind it, and a
+   second mount over the first leaves two. */
+function unmountEmbedded() {
+  if (S.embed) { try { S.embed.destroy(); } catch (e) {} }
+  S.embed = null; S.clientSecret = ""; S.mounting = false;
+}
+
+/* The one escape hatch: re-ask the server for a REDIRECT session. It is a
+   fresh order id, which is correct — the embedded one was never paid. */
+function retryRedirect() {
+  const it = payRow();
+  if (!it) return;
+  S.paying = true; renderCheckout();
+  fetch("/api/checkout", {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(Object.assign(payBody(it), { force_redirect: 1 })),
+  }).then((r) => r.json()).then((d) => {
+    if (d && d.url) { stashPending(d, it); location.href = d.url; return; }
+    S.paying = false;
+    S.payErr = "Payment could not be started. Please try again.";
+    renderCheckout();
+  }).catch(() => {
+    S.paying = false;
+    S.payErr = "Could not reach payment. Check your connection and try again.";
+    renderCheckout();
+  });
+}
 
 function openModal() {
   S.modal = S.modal || "checkout";
@@ -1791,6 +1997,7 @@ function openModal() {
   paintDock();
 }
 function closeModal() {
+  unmountEmbedded();
   S.modal = null;
   scrim.hidden = true;
   modalEl.hidden = true;
@@ -1843,10 +2050,22 @@ function renderCheckout() {
       + '<div class="field" style="margin-top:12px"><label for="k-disc">Discord (optional)</label>'
       + '<input id="k-disc" type="text" data-discord value="' + esc(S.discord)
       + '" placeholder="name#0000" autocomplete="off"></div></div>'
-      + '<p class="note">No account needed. We never ask for your game login, '
-      + "and the order link goes to this address.</p>"
+      + '<p class="note">The order link goes to this address.</p>' 
       + '<button class="btn" data-next>' + (S.minting ? "One moment…" : "Continue to payment")
       + "</button>";
+  } else if (step === 2 && (S.clientSecret || S.mounting)) {
+    /* ⚠ Stripe's frame replaces the rows and the Pay button, never sits under
+       them: two "pay" affordances on one screen is how a buyer pays twice.
+       The total stays as the heading, because the frame states its own and
+       the two agreeing is the thing worth showing. */
+    const row = payRow();
+    const rp = row ? rowPrice(row) : null;
+    b += "<h2>Pay " + esc(money(rp ? rp.total : t.total)) + "</h2>"
+      + '<div class="mf" data-stripe-mount></div>'
+      + (S.mounting ? '<p class="note">Loading the payment form…</p>' : "")
+      + '<div class="mrow"><button class="btn btn-2" data-back>Back</button></div>'
+      + '<p class="note">Card details are entered on Stripe and never reach '
+      + "this page. Refunded in full until a booster claims the order.</p>";
   } else if (step === 2) {
     const row = payRow();
     const rp = row ? rowPrice(row) : null;
@@ -1856,16 +2075,7 @@ function renderCheckout() {
          page; drawing inputs here would either be theatre or, far worse, a
          real card typed into a form that is not PCI anything. The row of
          marks says which methods the Stripe session actually offers. */
-      + (LIVE
-        ? '<div class="chips mf">'
-          + [["card", "Card"], ["apple", "Apple Pay"], ["google", "Google Pay"]]
-            .map(([k, v]) => '<span class="chip">' + v + "</span>").join("")
-          + "</div>"
-        : '<div class="chips mf">'
-          + [["card", "Card"], ["apple", "Apple Pay"], ["google", "Google Pay"]]
-            .map(([k, v]) => '<button class="chip" data-pay="' + k + '" aria-pressed="'
-              + (S.pay === k) + '">' + v + "</button>").join("")
-          + "</div>")
+      + payChips()
       + '<div class="rows">'
       + (row ? "<div><span>" + esc(row.short + " · " + row.title)
           + "</span><span>" + esc(money(rp.subtotal)) + "</span></div>" : "")
@@ -1978,6 +2188,8 @@ function renderCheckout() {
     S.pay = e.currentTarget.dataset.pay; S.audio && S.audio.blip(); renderCheckout();
   }));
   if (q("[data-back]")) q("[data-back]").addEventListener("click", () => {
+    // the frame holds a live connection to Stripe — never leave one behind
+    unmountEmbedded();
     S.checkout = 1; renderCheckout();
   });
   if (q("[data-pay-go]")) q("[data-pay-go]").addEventListener("click", payNow);
@@ -2002,6 +2214,7 @@ function finishOrder() {
   S.cart = []; S.checkout = 0; S.promo = ""; S.promoPct = 0; S.promoCode = "";
   S.promoMsg = ""; S.orderId = "";
   S.paid = null; S.confirming = false; S.payErr = ""; S.payNote = "";
+  unmountEmbedded();
   clearSaved();
   closeModal();
   paintTop(); pushCashier();

@@ -166,6 +166,13 @@ def _meta_pixel_noscript():
             "</noscript>\n" % pid)
 
 
+# The publishable key, shipped to the browser only when embedded Checkout is
+# switched on server-side (payments.embedded()). Both halves come from the
+# environment so a build cannot ship one without the other being intended.
+STRIPE_PK = (os.environ.get("STRIPE_PUBLISHABLE_KEY", "").strip()
+             if os.environ.get("STRIPE_EMBEDDED", "").strip() == "1" else "")
+
+
 def gads_purchase_send_to():
     """`AW-…/label` for the Purchase conversion, or "" when either half is
     unset. The success-page script guards on this before calling gtag."""
@@ -5409,7 +5416,7 @@ def page_home():
 
 {reviews_section}
 
-{cta_band(live=True, cta=("Continue your order", "/checkout.html"))}"""
+"""
 
     org = {"@context": "https://schema.org", "@type": "Organization",
            "name": D.BRAND, "url": D.SITE, "logo": D.SITE + "/icon-512.png",
@@ -6086,11 +6093,6 @@ def page_games_index():
   {gc_faq(faq)}
 </div>
 
-{cta_band(title="%s games, one guarantee." % n,
-          sub="Refunded in full until a booster claims it, pro-rated after that, and claimed in "
-              "%s on average." % D.STATS["median_claim"],
-          cta=("Start with %s" % (lead.get("tab") or lead["short"]),
-               "/games/%s.html" % lead["slug"]))}
 
 {gc_bar(lead)}"""
     return layout("/games", "All Games Boosting - %s" % D.BRAND,
@@ -7021,7 +7023,6 @@ def page_game(g):
 {gp_bands(g, roster, revs, faq)}
 {gp_accounts_strip(g)}
 </div>
-{cta_band(live=True, cta=("Continue your order", "/checkout.html"))}
 {mystery_modal()}"""
 
     # "<Game> boosting - eSports Boost" — a clean, consistent SERP title. The
@@ -7856,7 +7857,7 @@ def page_how():
   </div>
 </section>
 
-{cta_band()}"""
+"""
     return layout("/how-it-works.html", "How boosting works here — %s" % D.BRAND,
                   "Configure, pay as a guest, watch every match from the dashboard, pause whenever "
                   "you want. Solo or duo, both explained.",
@@ -7896,7 +7897,7 @@ def page_boosters():
   </div>
 </section>
 
-{cta_band()}"""
+"""
     return layout("/boosters", "Boosters on shift — %s" % D.BRAND,
                   "Who plays your order: verified ranks, live trials, monthly review, one free swap "
                   "per order.", body, current="/boosters", nav_outline=True)
@@ -8149,7 +8150,7 @@ def page_guarantee():
   </div>
 </section>
 
-{cta_band()}"""
+"""
     js = faq_accordion_js()
     return layout("/guarantee.html", "Refund and safety guarantee — %s" % D.BRAND,
                   "Full refund until a booster claims your order, pro-rated after that, automatic "
@@ -8422,7 +8423,7 @@ def page_support():
   </div>
 </section>
 
-{cta_band(title="Still stuck? Ask us.", sub="Discord is the fast one — our staff sit in it all day. Or write in above and it lands in the same inbox.", cta=("Ask us", "#discord"), readback=False)}"""
+"""
     js = faq_accordion_js() + """<script>
 (function () {
   var form = document.querySelector('[data-sp-form]');
@@ -8818,7 +8819,7 @@ def page_reviews():
   </section>
 </div>
 
-{cta_band()}"""
+"""
     return layout("/reviews.html", "Reviews — %s" % D.BRAND,
                   "%s from %s verified orders. Unfiltered, one review request per completed order."
                   % (D.STATS["trustpilot"], D.STATS["reviews"]), body, current="/reviews.html")
@@ -11313,7 +11314,7 @@ def page_legal(slug):
   </div>
 </section>
 
-{cta_band()}"""
+"""
     # "Privacy for eSports Boost." is 26 characters and tells a searcher
     # nothing, so Google writes its own snippet from the page anyway. These say
     # what the policy actually commits to — the refund window and the account
@@ -11978,6 +11979,15 @@ def emit_arena():
                     # Smart Bidding learns from the classic shop alone. Empty
                     # when either half of the tag is unset, and the arena's
                     # own block is then a no-op (see firePurchase).
+                    # ⚠ The PUBLISHABLE key, and only when embedded Checkout
+                    # is on. Stripe's own iframe needs it in the browser, which
+                    # the redirect flow never did — it is public by design
+                    # (it can only create, never read or charge), but shipping
+                    # one while the shop still redirects is a key on the page
+                    # that nothing reads. Empty unless both halves are set, so
+                    # the client can tell "embedded is on" from one fact.
+                    + ('<meta name="esb-stripe-pk" content="%s">\n'
+                       % esc(STRIPE_PK) if STRIPE_PK else "")
                     + ('<meta name="esb-gads-purchase" content="%s">\n'
                        % esc(gads_purchase_send_to())
                        if gads_purchase_send_to() else "")

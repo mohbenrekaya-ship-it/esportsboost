@@ -816,3 +816,35 @@ is confirmed on screen and goes no further.
 The other way to run it is the real server after a build
 (`python3 site/build.py && python3 site/serve.py 4321`, then `/arena` or `/`),
 which is the only way to exercise the webhook — point the Stripe CLI at it.
+
+
+## Entering the arena is a navigation, and Back walks out of it
+
+The intro ("Walk the arena · Enter the arena") and the arena itself are one document, and entering
+used to be a pure state flip: `intro.hidden = true`, no URL change. So the browser's **Back button
+left the site** from the first thing anybody clicks — and on the homepage, where that intro carries
+the headline, the copy, the rating and the legal links, there was no way back to any of it.
+
+`enterArena(false)` now pushes a history entry and `popstate` undoes it.
+
+- **The URL is derived, never written down.** The same document is served at `/` (the homepage) and
+  at `/arena`, and under the proto's own `serve.py` at `/` alone — so a literal `"/arena"` would push
+  a URL that 404s on reload in dev. From `/` it becomes `/arena`; from anywhere already under
+  `/arena` it stays put, query included.
+- ⚠ **`esbArena` on the history state is what tells in from out — never the path.** Because `/` and
+  `/arena` both serve the arena, a path test would read a plain homepage visit as being inside it. A
+  pop with no state is the entry that existed *before* the push, which is the intro.
+- **`exitArena()` is the exact reverse, and it takes the overlays down first** (`closeModal()`, then
+  `closeSheet()`, the order Escape uses). Leaving with a booth sheet or the cashier open would paint
+  the intro *under* a panel quoting an order — the same two-things-at-once defect the paused order
+  card was fixed for. Verified: open the League booth, press Back, and the panel is gone and the
+  intro is whole.
+- **Forward goes back in**, through `enterArena(true)` — so the arrow keys are symmetric and
+  re-entering neither re-fires `arena_enter` nor restarts audio on a gesture the browser never saw.
+- ⚠ **The audio context is created once per page** (`if (!S.audio)`). The arena can now be left and
+  re-entered, and a second `createAudio()` would stack a context over the first — after which the
+  "is it actually playing" check 900ms later would be reading the wrong one and the SOUND ON pill
+  would go back to lying.
+- **A Stripe return does not push.** `returnFromStripe()` calls `enterArena(true)`: the buyer is
+  already at `/arena?paid=…` with a receipt, and an intro sitting behind it is not somewhere they
+  asked to go.
