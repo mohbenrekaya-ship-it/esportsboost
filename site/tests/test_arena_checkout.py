@@ -361,7 +361,15 @@ console.log(JSON.stringify({
     # order died on `client_total` — see the server half above.
     check(got["promoOk"] is True,
           "a restored card is marked claimed, so mintCode() will mint it")
-    check(got["code"] == "ARENA30-OLD", "the card keeps its own code")
+    # ⚠ THE CODE CARRIES THE FIGURE TOO, so clamping the rate without
+    # re-minting it left `ARENA30-OLD` on a card paying the capped rate — and
+    # that string is what the pay step prints on the discount row, so the
+    # receipt named a rate the charge never made. It keeps its own SUFFIX, so
+    # it is still the same card; only the figure in the name follows the
+    # clamp. This assertion used to read `== "ARENA30-OLD"`, which locked the
+    # bug in place.
+    check(got["code"] == "ARENA%d-OLD" % cap,
+          "the clamped card's code names the rate it actually pays")
     # ⚠ And its rate is clamped to what we actually pay, so the card, the
     # price and the charge cannot say three different numbers.
     check(got["cardPct"] == cap,

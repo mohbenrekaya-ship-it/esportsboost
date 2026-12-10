@@ -2683,6 +2683,17 @@ function restoreBox() {
     const ceiling = Math.max.apply(null, DECK);
     if (m.pct > ceiling) {
       m.pct = ceiling;
+      /* ⚠ THE CODE IS A FOURTH PLACE THE FIGURE APPEARS, and clamping `pct`
+         alone left it saying the old rate: a card minted at 30% kept
+         `ARENA30-9EKE` while paying 20%, and that string is exactly what the
+         pay step prints on the discount row. So the receipt named a rate the
+         charge never made — found on a live order. Re-mint it from the
+         clamped figure, keeping the card's own suffix so it stays the same
+         card. Display only: `mintCode()` replaces this with the server's own
+         code the moment the engine answers. */
+      m.code = "ARENA" + m.pct + "-"
+        + (String(m.code || "").split("-")[1]
+           || Math.random().toString(36).slice(2, 6).toUpperCase());
       try { localStorage.setItem(BOX_KEY, JSON.stringify(m)); } catch (e2) {}
     }
     S.mystery = m;

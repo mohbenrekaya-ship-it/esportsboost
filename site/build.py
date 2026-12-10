@@ -10483,8 +10483,15 @@ def page_checkout():
             {_ico("arrow", 16, "ico", stroke=True)}
           </button>
 
-          <p class="co-refund" data-hide-service="account">{_ico("shield", 15, "ico")}<span>Refunded in full until a booster
-          claims it</span><span aria-hidden="true">·</span><a href="/guarantee.html">Read the
+          <!-- ⚠ THE REFUND SENTENCE IS DELIBERATELY NOT HERE (the owner's call,
+               2026-12-10). The refund sentence that used to sit here came off
+               the checkout page; the arena's pay step lost the same sentence in
+               the same pass. It is not lost to the buyer — the summary beside
+               this button still carries the MONEY-BACK UNTIL CLAIMED chip, and
+               the guarantee itself is one tap away on the link below. What came
+               off is the THIRD statement of one promise on one screen. Put the
+               sentence back only with that decision reopened. -->
+          <p class="co-refund" data-hide-service="account">{_ico("shield", 15, "ico")}<a href="/guarantee.html">Read the
           guarantee</a></p>
           <!-- The account's own promise. "Until a booster claims it" describes
                nothing here — no one claims an account — and a refund line that
