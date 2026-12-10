@@ -533,6 +533,12 @@ select{background-image:linear-gradient(45deg,transparent 50%,var(--muted) 50%),
     /* the handoff's geometry: the sheet never takes the whole screen, so the
        booth screen it is about stays visible above it */
     height:min(70vh,560px);border-radius:18px 18px 0 0}
+  /* ⚠ no backdrop blur on a phone. The sheet sits on a LIVE WebGL canvas,
+     so the browser re-blurs everything under it every time the 3D draws and
+     every time the sheet scrolls — that was the lag at the form. The panel
+     is near-opaque anyway, so the blur bought almost nothing to look at. */
+  .sheet{backdrop-filter:none;-webkit-backdrop-filter:none;background:#100d0b}
+  .scrim{backdrop-filter:none;-webkit-backdrop-filter:none;background:rgba(4,4,8,.8)}
   .sheet-tile{display:none}
   .sheet-h{font-size:22px}
 

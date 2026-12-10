@@ -58,10 +58,17 @@ export async function createShop(o) {
 
   // renderer
   let renderer;
-  try { renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' }); }
+  /* ⚠ `antialias` only multisamples the CANVAS, and with the bloom composer
+     on the scene is drawn into the composer's own (unsampled) targets and
+     the canvas only ever receives one full-screen quad. So MSAA there bought
+     nothing visible and cost a multisampled resolve of the whole screen on
+     every frame — real money on a phone. It stays on for the no-bloom path,
+     where the scene IS drawn straight into the canvas. */
+  try { renderer = new THREE.WebGLRenderer({ antialias: !PP, powerPreference: 'high-performance' }); }
   catch (e) { throw new Error('WebGL is not available on this device'); }
   const coarse = window.matchMedia && matchMedia('(pointer: coarse)').matches;
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, coarse ? 1.5 : 1.75));
+  const PR_CAP = Math.min(window.devicePixelRatio || 1, coarse ? 1.5 : 1.75);
+  renderer.setPixelRatio(PR_CAP);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.05;
@@ -846,9 +853,14 @@ export async function createShop(o) {
   const dpr = Math.min(2, window.devicePixelRatio || 1);
   let mctx = null;
   if (minimap) { const sz = minimap.clientWidth || 150; minimap.width = sz * dpr; minimap.height = sz * dpr; mctx = minimap.getContext('2d'); }
+  /* the map is display:none at phone width, and painting a canvas nobody can
+     see — text measured and filled per booth, every other frame — is pure
+     main-thread cost on the device that has the least of it. resize() keeps
+     this current. */
+  let mapShown = !!minimap;
   const mapK = () => (minimap.width / 2 - 6 * dpr) / 30.5;
   function drawMap() {
-    if (!mctx) return;
+    if (!mctx || !mapShown) return;
     const g = mctx, s = minimap.width, c = s / 2, k = mapK();
     g.clearRect(0, 0, s, s);
     g.fillStyle = 'rgba(14,12,10,0.88)'; g.beginPath(); g.arc(c, c, c - dpr, 0, Math.PI * 2); g.fill();
@@ -906,6 +918,7 @@ export async function createShop(o) {
     renderer.setSize(w, h, false); camera.aspect = w / h; camera.fov = w / h < 0.8 ? 72 : w / h < 1.2 ? 62 : 55; camera.updateProjectionMatrix();
     if (w < 760 && !started) dist = 10.5;
     if (composer) composer.setSize(w, h);
+    if (minimap) mapShown = minimap.clientWidth > 0;
   }
   const ro = new ResizeObserver(resize); ro.observe(container); resize();
 
@@ -1182,15 +1195,49 @@ export async function createShop(o) {
      down — it only moves less smoothly behind a panel nobody is looking at.
      `dirty` forces the next frame through, so a changed booth screen shows
      at once rather than up to two frames late. */
+  /* ⚠ ADAPTIVE RESOLUTION — fill rate is what the bloom pass costs, and it
+     scales with the pixel ratio squared. Every PACE_N full-rate frames the
+     average frame time is read; under PACE_FPS the ratio steps down by
+     PACE_STEP, never below 1. It is a ONE-WAY ratchet on purpose: stepping
+     back up re-creates the lag it just cured and the scene oscillates
+     between two resolutions. A device that can hold the frame rate is never
+     touched. Measured only while the scene is at full rate (not quiet, not
+     hidden), after a warm-up that covers shader compiles, and a gap over
+     PACE_GAP ms (a stall, a tab switch) is thrown away rather than counted. */
+  const PACE_N = 90, PACE_FPS = 45, PACE_STEP = 0.25, PACE_GAP = 100, PACE_WARM = 2;
+  let paceLast = 0, paceSum = 0, paceCount = 0, pr = PR_CAP;
+  function pace() {
+    const now = performance.now(), gap = now - paceLast; paceLast = now;
+    if (elapsed < PACE_WARM || gap <= 0 || gap > PACE_GAP) return;
+    paceSum += gap;
+    if (++paceCount < PACE_N) return;
+    const avg = paceSum / paceCount; paceSum = 0; paceCount = 0;
+    if (avg > 1000 / PACE_FPS && pr > 1) {
+      pr = Math.max(1, pr - PACE_STEP);
+      renderer.setPixelRatio(pr);
+      if (composer) composer.setPixelRatio(pr);
+      resize();
+    }
+  }
+  /* ⚠ A BOOTH SCREEN IS REPAINTED HERE, NEVER INSIDE setBoothClimb(). Every
+     tap on the order sheet ends in setBoothClimb(), and repainting the
+     1024×528 screen canvas and re-uploading it to the GPU right there ran
+     INSIDE the tap handler — so the form's own redraw could not paint until
+     the 3D screen behind it had been drawn too. That was the lag felt while
+     filling the form in. Now the tap only marks the screen due, the sheet
+     paints at once, and the screen follows on the next frame; three quick
+     taps cost one repaint, not three. */
   const QUIET_EVERY = 3;
-  let quiet = false, dirty = false, skipped = 0, owed = 0;
+  let quiet = false, dirty = false, skipped = 0, owed = 0, screensDue = new Set();
   function tick() {
     raf = requestAnimationFrame(tick);
     let dt = Math.min(clock.getDelta(), 0.05);
     if (document.hidden) return;
     if (quiet && !dirty && ++skipped < QUIET_EVERY) { owed += dt; return; }
     dt = Math.min(dt + owed, 0.1); owed = 0; skipped = 0; dirty = false;
+    if (screensDue.size) { screensDue.forEach(b => redraw(b.screenTex, b.drawBooth)); screensDue.clear(); }
     update(dt); frame++;
+    if (!quiet) pace();
     if (composer) composer.render(); else renderer.render(scene, camera);
     if (frame % 2 === 0) drawMap();
   }
@@ -1210,7 +1257,7 @@ export async function createShop(o) {
       if (climbKeys[id] === key) return;
       climbKeys[id] = key; climbs[id] = next;
       const b = booths.find(x => x.id === id);
-      if (b) { redraw(b.screenTex, b.drawBooth); dirty = true; }
+      if (b) { screensDue.add(b); dirty = true; }
     },
     setQuiet(on) { quiet = !!on; if (!quiet) { skipped = 0; owed = 0; } },
     goTo(id) { goInteract(id); },

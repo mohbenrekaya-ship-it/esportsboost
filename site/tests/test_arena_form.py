@@ -328,6 +328,7 @@ const renderer = { render() {} };
 function update(dt) { rendered.push(+dt.toFixed(4)); }
 function drawMap() { maps++; }
 function redraw() { redraws++; }
+function pace() {}
 const climbs = {}, climbKeys = {};
 __QUIET__
 __TICK__
@@ -347,29 +348,43 @@ out.loud = run(3);
 hidden = true; api.setQuiet(true); out.hidden = run(6); hidden = false;
 api.setQuiet(false);
 
-redraws = 0;
+redraws = 0; run(1);
 const a = { label: "YOUR DESIRED RANK", goal: "Gold IV", eta: "2 days" };
 api.setBoothClimb("lol", a);
+out.inHandler = redraws;              // nothing painted inside the tap
+run(1); out.afterFrame = redraws;
 api.setBoothClimb("lol", { ...a });
-out.sameTwice = redraws;
+run(1); out.sameTwice = redraws;
 api.setBoothClimb("lol", { ...a, eta: "3 days" });
-out.changed = redraws;
+run(1); out.changed = redraws;
 api.setBoothClimb("lol", null);
 api.setBoothClimb("lol", null);
-out.nulled = redraws;
+run(1); out.nulled = redraws;
 api.setBoothClimb("nope", a);
-out.unknownBooth = redraws;
+run(1); out.unknownBooth = redraws;
 out.climbStored = climbs.lol;
+// three taps inside one frame repaint the screen once
+api.setBoothClimb("lol", { ...a, goal: "Plat IV" });
+api.setBoothClimb("lol", { ...a, goal: "Plat III" });
+api.setBoothClimb("lol", { ...a, goal: "Plat II" });
+run(1); out.burst = redraws;
+run(3); out.settled = redraws;
+// quiet + hidden: the repaint waits for a frame that is actually drawn
+api.setQuiet(true); hidden = true;
+api.setBoothClimb("lol", a); run(4); out.hiddenWait = redraws;
+hidden = false; run(1); out.hiddenFlush = redraws;
+api.setQuiet(false);
 console.log(JSON.stringify(out));
 """
 
 
-def run_scene():
+def run_scene(src=None):
+    SCENE_SRC = src or SCENE
     node = _node()
-    quiet_decl = re.search(r"\n  const QUIET_EVERY = \d+;\n  let quiet[^\n]*\n", SCENE)
-    tick = _nested(SCENE, r"\n  function tick\(\) \{")
-    climb = _nested(SCENE, r"setBoothClimb\(id, data\) \{")
-    setq = re.search(r"setQuiet\(on\) \{[^\n]*\}", SCENE)
+    quiet_decl = re.search(r"\n  const QUIET_EVERY = \d+;\n  let quiet[^\n]*\n", SCENE_SRC)
+    tick = _nested(SCENE_SRC, r"\n  function tick\(\) \{")
+    climb = _nested(SCENE_SRC, r"setBoothClimb\(id, data\) \{")
+    setq = re.search(r"setQuiet\(on\) \{[^\n]*\}", SCENE_SRC)
     check(bool(quiet_decl), "scene.js declares QUIET_EVERY and the quiet state")
     check(bool(tick), "scene.js tick() found")
     check(bool(climb), "scene.js setBoothClimb() found")
@@ -405,11 +420,164 @@ def test_scene_idles_behind_the_form(o):
 
 def test_booth_screen_only_redraws_on_change(o):
     print("scene: booth screen redraw")
+    check(o["inHandler"] == 0,
+          "setBoothClimb() paints nothing inside the tap (the form paints first)")
+    check(o["afterFrame"] == 1, "the screen is painted on the next frame")
     check(o["sameTwice"] == 1, "the same climb twice uploads the canvas once")
     check(o["changed"] == 2, "a changed ETA redraws")
     check(o["nulled"] == 3, "clearing the screen redraws once, not twice")
     check(o["unknownBooth"] == 3, "an unknown booth draws nothing and does not throw")
+    check(o["burst"] == 4, "three taps in one frame cost one repaint")
+    check(o["settled"] == 4, "nothing repaints once the screen is current")
+    check(o["hiddenWait"] == 4, "a hidden tab does not repaint the screen")
+    check(o["hiddenFlush"] == 5, "the due repaint lands on the first visible frame")
     check(o["climbStored"] is None, "the stored climb follows the last call")
+
+
+PACE_HARNESS = r"""
+let now = 0; const performance = { now: () => now };
+let elapsed = 10, prs = [], sizes = 0;
+const PR_CAP = __CAP__;
+const renderer = { setPixelRatio(p) { prs.push(p); } };
+const composer = { setPixelRatio(p) { this.p = p; } };
+function resize() { sizes++; }
+__DECL__
+__PACE__
+function frames(n, ms) { for (let i = 0; i < n; i++) { now += ms; pace(); } }
+const out = {};
+frames(1, 16); frames(PACE_N * 3, 16.7); out.fast = prs.slice();
+frames(PACE_N, 30); out.slow1 = prs.slice();
+frames(PACE_N * 10, 30); out.slowMany = prs.slice();
+frames(PACE_N * 5, 10); out.neverBack = prs.slice();
+out.composer = composer.p; out.sizes = sizes;
+console.log(JSON.stringify(out));
+"""
+
+PACE_STALL = r"""
+let now = 0; const performance = { now: () => now };
+let elapsed = 10, prs = [];
+const PR_CAP = 1.5;
+const renderer = { setPixelRatio(p) { prs.push(p); } };
+const composer = null;
+function resize() {}
+__DECL__
+__PACE__
+// stalls (a tab switch, a GC pause) are not frames and must not count
+for (let i = 0; i < PACE_N * 4; i++) { now += (i % 2 ? 16 : 400); pace(); }
+const stalls = prs.slice();
+// the warm-up (shader compiles on load) is not measured either
+elapsed = 0.5; for (let i = 0; i < PACE_N * 4; i++) { now += 40; pace(); }
+console.log(JSON.stringify({ stalls, warm: prs.slice() }));
+"""
+
+
+def _pace_parts():
+    decl = re.search(r"\n  const PACE_N = [^\n]*\n  let paceLast[^\n]*\n", SCENE)
+    fn = _nested(SCENE, r"\n  function pace\(\) \{")
+    return (decl.group(0) if decl else ""), fn
+
+
+def _run_js(node, src):
+    r = subprocess.run([node, "--input-type=module", "-e", src],
+                       capture_output=True, text=True)
+    if r.returncode:
+        check(False, "harness ran: " + r.stderr.strip()[-400:])
+        return None
+    return json.loads(r.stdout)
+
+
+def test_adaptive_resolution():
+    print("scene: adaptive resolution")
+    node = _node()
+    decl, fn = _pace_parts()
+    check(bool(decl) and bool(fn), "scene.js declares PACE_* and pace()")
+    if not (node and decl and fn):
+        return
+    o = _run_js(node, PACE_HARNESS.replace("__CAP__", "1.5")
+                .replace("__DECL__", decl).replace("__PACE__", fn))
+    if not o:
+        return
+    check(o["fast"] == [], "a device holding 60fps keeps its full resolution")
+    check(o["slow1"] == [1.25], "under the floor, the ratio steps down one notch")
+    check(o["slowMany"] == [1.25, 1], "it keeps stepping, but never below 1")
+    check(o["neverBack"] == [1.25, 1], "it never steps back up (no oscillation)")
+    check(o["composer"] == 1, "the bloom composer follows the renderer")
+    check(o["sizes"] == 2, "each step re-sizes the targets once")
+    o = _run_js(node, PACE_HARNESS.replace("__CAP__", "1")
+                .replace("__DECL__", decl).replace("__PACE__", fn))
+    if o:
+        check(o["slowMany"] == [], "a ratio already at 1 is left alone")
+    o = _run_js(node, PACE_STALL.replace("__DECL__", decl).replace("__PACE__", fn))
+    if o:
+        check(o["stalls"] == [], "stalls over the gap limit are not counted as frames")
+        check(o["warm"] == [], "the warm-up seconds are not measured")
+    tick = _nested(SCENE, r"\n  function tick\(\) \{")
+    check("if (!quiet) pace();" in tick,
+          "only full-rate frames are measured (quiet frames are slow on purpose)")
+
+
+def test_mobile_render_budget():
+    print("scene + css: mobile render budget")
+    check("antialias: !PP" in SCENE,
+          "no canvas MSAA when the composer draws the scene (it bought nothing)")
+    check("if (!mctx || !mapShown) return;" in SCENE,
+          "the hidden minimap is not painted")
+    check("mapShown = minimap.clientWidth > 0" in _nested(SCENE, r"\n  function resize\(\) \{"),
+          "resize() tracks whether the minimap is on screen")
+    css = open(os.path.join(os.path.dirname(ARENA_JS), "arena.css")).read()
+    m = re.search(r"@media \(max-width:1000px\)\{(.*?)\n\}", css, re.S)
+    block = m.group(1) if m else ""
+    check(".sheet{backdrop-filter:none;-webkit-backdrop-filter:none" in block,
+          "phone: the sheet does not blur the live canvas under it")
+    check(".scrim{backdrop-filter:none;-webkit-backdrop-filter:none" in block,
+          "phone: the modal scrim does not blur it either")
+
+
+def test_the_tests_catch_the_old_slow_code():
+    """Put each slow behaviour back and check the suite would notice."""
+    print("regression guards: the old code fails these tests")
+    sync = SCENE.replace("if (b) { screensDue.add(b); dirty = true; }",
+                         "if (b) { redraw(b.screenTex, b.drawBooth); dirty = true; }")
+    check(sync != SCENE, "found the deferred repaint to undo")
+    o = run_scene(sync)
+    check(bool(o) and o["inHandler"] == 1,
+          "a repaint inside the tap handler is caught")
+    nodedupe = SCENE.replace("if (climbKeys[id] === key) return;", "")
+    check(nodedupe != SCENE, "found the unchanged-climb guard to undo")
+    o = run_scene(nodedupe)
+    check(bool(o) and o["sameTwice"] == 2,
+          "re-uploading an unchanged booth screen is caught")
+    loud = SCENE.replace("if (quiet && !dirty && ++skipped < QUIET_EVERY)",
+                         "if (false)")
+    check(loud != SCENE, "found the quiet skip to undo")
+    o = run_scene(loud)
+    check(bool(o) and len(o["quiet"]) == 9,
+          "drawing every frame behind the form is caught")
+    node = _node()
+    decl, fn = _pace_parts()
+    if node and decl and fn:
+        up = fn.replace("if (avg > 1000 / PACE_FPS && pr > 1) {",
+                        "if (avg < 1000 / 50 && pr < PR_CAP) { pr = PR_CAP; renderer.setPixelRatio(pr); }\n    if (avg > 1000 / PACE_FPS && pr > 1) {")
+        o = _run_js(node, PACE_HARNESS.replace("__CAP__", "1.5")
+                    .replace("__DECL__", decl).replace("__PACE__", up))
+        check(bool(o) and o["neverBack"] != [1.25, 1],
+              "a resolution that climbs back up (and flickers) is caught")
+
+
+def test_desktop_keeps_its_look():
+    print("css: desktop is unchanged")
+    css = open(os.path.join(os.path.dirname(ARENA_JS), "arena.css")).read()
+    base = re.search(r"\n\.sheet\{[^}]*\}", css)
+    check(bool(base) and "backdrop-filter:blur(16px)" in base.group(0),
+          "desktop sheet keeps its blur")
+    scrim = re.search(r"\n\.scrim\{[^}]*\}", css)
+    check(bool(scrim) and "blur(3px)" in scrim.group(0), "desktop scrim keeps its blur")
+    first_mq = css.index("@media")
+    check(".sheet{backdrop-filter:none" not in css[:first_mq],
+          "the blur is only removed inside a phone media query")
+    check("antialias: !PP" in SCENE and "renderer.render(scene, camera)" in SCENE,
+          "with no bloom, the scene is drawn straight to the canvas WITH antialias")
+    check("coarse ? 1.5 : 1.75" in SCENE, "starting sharpness is unchanged (1.5 phone / 1.75 desktop)")
 
 
 def test_quiet_is_wired_to_the_panels():
@@ -444,6 +612,10 @@ def main():
         test_scene_idles_behind_the_form(so)
         test_booth_screen_only_redraws_on_change(so)
     test_quiet_is_wired_to_the_panels()
+    test_adaptive_resolution()
+    test_mobile_render_budget()
+    test_desktop_keeps_its_look()
+    test_the_tests_catch_the_old_slow_code()
     print()
     if FAILS:
         print("%d FAILED" % len(FAILS))
