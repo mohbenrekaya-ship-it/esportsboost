@@ -650,6 +650,9 @@ function openSheet(which) {
   S.modal = null;
   sheetEl.hidden = false;
   S.scene.setInputEnabled(false);
+  // on a phone the sheet covers most of the arena: let the scene idle so
+  // the form, not the 3D behind it, gets the frame budget (see scene.js)
+  if (S.scene.setQuiet) S.scene.setQuiet(isMobile());
   S.audio && S.audio.open();
   renderSheet();
   shiftView();
@@ -667,6 +670,7 @@ function closeSheet() {
   if (!S.modal) S.scene.setInputEnabled(true);
   S.scene.setFocus(null);
   S.scene.setViewShift(0, 0);
+  if (S.scene.setQuiet) S.scene.setQuiet(false);
   S.audio && S.audio.close();
   paintAll();
 }
@@ -1995,6 +1999,8 @@ function openModal() {
   modalEl.hidden = false;
   S.scene.setInputEnabled(false);
   S.scene.setViewShift(0, 0);
+  // same as openSheet(): on a phone the form gets the frame budget
+  if (S.scene.setQuiet) S.scene.setQuiet(isMobile());
   /* ⚠ RELEASE THE BOOTH FRAMING. This hides the sheet and recentres the
      view, but it used to leave `forcedFocus` set — only `closeSheet()` ever
      cleared it. So opening the mystery box or the checkout from a booth, and
@@ -2023,6 +2029,7 @@ function closeModal() {
   // the pair of the release in openModal(): no panel is open, so no booth
   // owns the camera. Cheap, and it costs nothing when none was set.
   S.scene.setFocus(null);
+  if (S.scene.setQuiet) S.scene.setQuiet(false);
   S.audio && S.audio.close();
   paintAll();
 }

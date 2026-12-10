@@ -290,6 +290,144 @@ def test_static_contract():
     check(ok, "form controls are >= 16px somewhere (no iOS focus zoom)")
 
 
+
+# ── the 3D scene behind the form ────────────────────────────────────────────
+# The lag on a phone was the arena rendering a full bloom frame every frame
+# behind the open form. scene.js's tick() idles while `quiet` is on, and
+# setBoothClimb() skips the canvas re-upload when the screen would not change.
+SCENE_JS = os.path.join(ROOT, "proto", "arena", "assets", "scene.js")
+SCENE = open(SCENE_JS, encoding="utf-8").read()
+
+
+def _nested(src, start_pat):
+    """Brace-matched source from the first match of `start_pat`."""
+    m = re.search(start_pat, src)
+    if not m:
+        return ""
+    i = src.index("{", m.end() - 1)
+    depth, j = 0, i
+    while j < len(src):
+        if src[j] == "{":
+            depth += 1
+        elif src[j] == "}":
+            depth -= 1
+            if depth == 0:
+                return src[m.start():j + 1]
+        j += 1
+    return ""
+
+
+SCENE_HARNESS = r"""
+const out = {};
+let hidden = false, rendered = [], maps = 0, redraws = 0, booths = [{ id: "lol", screenTex: {}, drawBooth: () => {} }];
+const document = { get hidden() { return hidden; } };
+let raf = 0; const requestAnimationFrame = () => 1;
+let nextDt = 1 / 60; const clock = { getDelta: () => nextDt };
+let frame = 0; const composer = { render() {} };
+const renderer = { render() {} };
+function update(dt) { rendered.push(+dt.toFixed(4)); }
+function drawMap() { maps++; }
+function redraw() { redraws++; }
+const climbs = {}, climbKeys = {};
+__QUIET__
+__TICK__
+const api = { __CLIMB__, __SETQUIET__ };
+function run(n) { rendered = []; for (let i = 0; i < n; i++) tick(); return rendered.slice(); }
+
+out.normal = run(6);
+api.setQuiet(true);
+out.quiet = run(9);
+nextDt = 0.05; out.quietSlow = run(3);  nextDt = 1 / 60;
+// a booth-screen change forces the very next frame through
+run(1);                                   // skipped=1
+api.setBoothClimb("lol", { label: "X", goal: "Gold IV", eta: "2 days" });
+out.afterClimb = run(1);
+api.setQuiet(false);
+out.loud = run(3);
+hidden = true; api.setQuiet(true); out.hidden = run(6); hidden = false;
+api.setQuiet(false);
+
+redraws = 0;
+const a = { label: "YOUR DESIRED RANK", goal: "Gold IV", eta: "2 days" };
+api.setBoothClimb("lol", a);
+api.setBoothClimb("lol", { ...a });
+out.sameTwice = redraws;
+api.setBoothClimb("lol", { ...a, eta: "3 days" });
+out.changed = redraws;
+api.setBoothClimb("lol", null);
+api.setBoothClimb("lol", null);
+out.nulled = redraws;
+api.setBoothClimb("nope", a);
+out.unknownBooth = redraws;
+out.climbStored = climbs.lol;
+console.log(JSON.stringify(out));
+"""
+
+
+def run_scene():
+    node = _node()
+    quiet_decl = re.search(r"\n  const QUIET_EVERY = \d+;\n  let quiet[^\n]*\n", SCENE)
+    tick = _nested(SCENE, r"\n  function tick\(\) \{")
+    climb = _nested(SCENE, r"setBoothClimb\(id, data\) \{")
+    setq = re.search(r"setQuiet\(on\) \{[^\n]*\}", SCENE)
+    check(bool(quiet_decl), "scene.js declares QUIET_EVERY and the quiet state")
+    check(bool(tick), "scene.js tick() found")
+    check(bool(climb), "scene.js setBoothClimb() found")
+    check(bool(setq), "scene.js setQuiet() found")
+    if not (node and quiet_decl and tick and climb and setq):
+        return None
+    tick = tick.replace("raf = requestAnimationFrame(tick);", "raf = 1;")
+    h = (SCENE_HARNESS.replace("__QUIET__", quiet_decl.group(0))
+         .replace("__TICK__", tick).replace("__CLIMB__", climb)
+         .replace("__SETQUIET__", setq.group(0)))
+    r = subprocess.run([node, "--input-type=module", "-e", h],
+                       capture_output=True, text=True)
+    if r.returncode:
+        check(False, "scene harness ran: " + r.stderr.strip()[-400:])
+        return None
+    return json.loads(r.stdout)
+
+
+def test_scene_idles_behind_the_form(o):
+    print("scene: quiet mode behind the form")
+    every = int(re.search(r"QUIET_EVERY = (\d+)", SCENE).group(1))
+    check(every >= 2, "quiet mode skips frames (QUIET_EVERY = %d)" % every)
+    check(len(o["normal"]) == 6, "normal: every tick renders")
+    check(all(abs(d - 0.0167) < 0.001 for d in o["normal"]), "normal: real dt each frame")
+    check(len(o["quiet"]) == 9 // every, "quiet: one frame in %d renders" % every)
+    check(all(abs(d - every / 60) < 0.002 for d in o["quiet"]),
+          "quiet: each render steps the time it skipped, so nothing slows down")
+    check(all(d <= 0.1 for d in o["quietSlow"]), "quiet: a catch-up step is capped at 0.1s")
+    check(len(o["afterClimb"]) == 1, "a changed booth screen forces the next frame")
+    check(len(o["loud"]) == 3, "setQuiet(false): back to every frame at once")
+    check(o["hidden"] == [], "a hidden tab draws nothing, quiet or not")
+
+
+def test_booth_screen_only_redraws_on_change(o):
+    print("scene: booth screen redraw")
+    check(o["sameTwice"] == 1, "the same climb twice uploads the canvas once")
+    check(o["changed"] == 2, "a changed ETA redraws")
+    check(o["nulled"] == 3, "clearing the screen redraws once, not twice")
+    check(o["unknownBooth"] == 3, "an unknown booth draws nothing and does not throw")
+    check(o["climbStored"] is None, "the stored climb follows the last call")
+
+
+def test_quiet_is_wired_to_the_panels():
+    print("arena.js: quiet follows the panels")
+    for fn, want in [("openSheet", "setQuiet(isMobile())"),
+                     ("closeSheet", "setQuiet(false)"),
+                     ("openModal", "setQuiet(isMobile())"),
+                     ("closeModal", "setQuiet(false)")]:
+        body = _js_function(SRC, fn)
+        check(want in body, "%s() calls %s" % (fn, want))
+    # every place the sheet or modal is hidden must leave the scene awake
+    # again, or the arena stays choppy after the form closes
+    for fn in ("closeSheet", "closeModal"):
+        check("setQuiet(false)" in _js_function(SRC, fn),
+              "%s() wakes the scene" % fn)
+    check("openModal" in SRC and "setQuiet(" in _js_function(SRC, "openModal"),
+          "opening checkout from a booth keeps the scene quiet on a phone")
+
 def main():
     o = run()
     if o:
@@ -301,6 +439,11 @@ def main():
         test_set_end(o)
         test_rank_picker(o)
     test_static_contract()
+    so = run_scene()
+    if so:
+        test_scene_idles_behind_the_form(so)
+        test_booth_screen_only_redraws_on_change(so)
+    test_quiet_is_wired_to_the_panels()
     print()
     if FAILS:
         print("%d FAILED" % len(FAILS))

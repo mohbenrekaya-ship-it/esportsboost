@@ -188,7 +188,7 @@ export async function createShop(o) {
   scene.add(particles);
 
   // booths
-  const climbs = {};
+  const climbs = {}, climbKeys = {};
   // The two figures on every booth screen. Read off D.STATS by gen_data.py —
   // the handoff types 4.9 / 12,400+ and flags both as invented.
   const brand = o.brand || { score: '', clients: '' };
@@ -1169,10 +1169,22 @@ export async function createShop(o) {
     viewOff += (viewOffGoal - viewOff) * Math.min(1, dt * 6); viewOffY += (viewOffYGoal - viewOffY) * Math.min(1, dt * 6);
     if (viewOff > 0.5 || viewOffY > 0.5) camera.setViewOffset(vw, vh, viewOff, viewOffY, vw, vh); else if (camera.view && camera.view.enabled) camera.clearViewOffset();
   }
+  /* ⚠ QUIET MODE — the arena keeps drawing behind an open sheet, and on a
+     phone that is the lag in the form: a full bloom pass every frame on the
+     GPU and the main thread, competing with every tap, select and re-render
+     the buyer makes. While `quiet` is on the scene draws one frame in
+     QUIET_EVERY, stepping the time it skipped in one go so nothing slows
+     down — it only moves less smoothly behind a panel nobody is looking at.
+     `dirty` forces the next frame through, so a changed booth screen shows
+     at once rather than up to two frames late. */
+  const QUIET_EVERY = 3;
+  let quiet = false, dirty = false, skipped = 0, owed = 0;
   function tick() {
     raf = requestAnimationFrame(tick);
-    const dt = Math.min(clock.getDelta(), 0.05);
+    let dt = Math.min(clock.getDelta(), 0.05);
     if (document.hidden) return;
+    if (quiet && !dirty && ++skipped < QUIET_EVERY) { owed += dt; return; }
+    dt = Math.min(dt + owed, 0.1); owed = 0; skipped = 0; dirty = false;
     update(dt); frame++;
     if (composer) composer.render(); else renderer.render(scene, camera);
     if (frame % 2 === 0) drawMap();
@@ -1184,7 +1196,18 @@ export async function createShop(o) {
     start() { if (started) return; started = true; startT = elapsed; },
     setInputEnabled(b) { inputEnabled = !!b; if (!b) { keys = {}; joy = { x: 0, y: 0 }; joyEl.style.display = 'none'; ptrs.clear(); } },
     setCart(n, t) { cartN = n; cartT = t; redraw(kTex, drawKiosk); },
-    setBoothClimb(id, data) { climbs[id] = data || null; const b = booths.find(x => x.id === id); if (b) redraw(b.screenTex, b.drawBooth); },
+    setBoothClimb(id, data) {
+      /* skip the redraw when the screen would read the same — a 1024×528
+         canvas re-uploaded to the GPU on every add-on toggle is a stall the
+         phone feels, and most form changes do not touch the label, the goal
+         or the ETA it shows */
+      const next = data || null, key = JSON.stringify(next);
+      if (climbKeys[id] === key) return;
+      climbKeys[id] = key; climbs[id] = next;
+      const b = booths.find(x => x.id === id);
+      if (b) { redraw(b.screenTex, b.drawBooth); dirty = true; }
+    },
+    setQuiet(on) { quiet = !!on; if (!quiet) { skipped = 0; owed = 0; } },
     goTo(id) { goInteract(id); },
     setMystery(ids) { const set = new Set(ids || []); boxes.forEach(bx => { bx.claimed = set.has(bx.id); bx.mat.color.copy(C('#ffffff').multiplyScalar(bx.claimed ? 0.35 : 1.1)); bx.light.intensity = bx.claimed ? 4 : 18; }); },
     nearestBox(ids) { const set = new Set(ids || []); let best = null, bd = 1e9; interacts.forEach(it => { if (!/^mystery/.test(it.id) || set.has(it.id)) return; const d = Math.hypot(it.pos.x - pos.x, it.pos.z - pos.z); if (d < bd) { bd = d; best = it.id; } }); return best; },
