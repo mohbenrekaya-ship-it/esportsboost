@@ -446,9 +446,36 @@ def build_session(order, base_url, client=None):
         # Deliberately NOT metadata[hours]: that key is the buyer's preferred
         # PLAY WINDOW, a different fact that also has to survive to fulfilment.
         params["metadata[coach_hours]"] = str(pack["hours"])
-    email = order.get("email", "").strip()
-    if email:
-        params["customer_email"] = email
+    # ⚠ `customer_email` IS NOT SENT, AND THAT IS THE WHOLE FIX FOR LINK.
+    #
+    # Handing Stripe the buyer's address is exactly how Link recognises them:
+    # a buyer with a Link account did not land on a card form at all, they
+    # landed on "Confirm it's you" and a six-box one-time code, with the card
+    # form demoted to "Pay without Link" underneath. An account challenge
+    # standing where the payment form should be, on the one page where every
+    # extra step is paid for in abandoned orders.
+    #
+    # ⚠ `allowed_payment_method_types = ["card"]` DOES NOT STOP IT, and
+    # believing it did cost a deploy. That allowlist governs which payment
+    # METHODS are offered; the screen above is Link AUTHENTICATION, which fires
+    # on the email alone. Reproduced on the live account both ways: with a
+    # Link-known address the takeover appears even with the allowlist set, and
+    # with no `customer_email` the same session opens on Apple Pay, an empty
+    # email field and the card form. The allowlist is kept — it is still what
+    # keeps the method list in step with `pay_marks()` — but it was never the
+    # cure for this.
+    #
+    # There is no account-side switch: Link is not in the payment-method
+    # configuration (only an unrelated wallet called "Onelink"), it is not on
+    # the Checkout settings page, and /settings/link does not exist for this
+    # account. The session is the only lever.
+    #
+    # The cost is one retyped address. Nothing downstream moves: every reader
+    # takes the buyer's email from `customer_details.email`, which Checkout
+    # fills from what the buyer enters, so the confirmation, the order row and
+    # the account handover all carry on reading the same field they always did.
+    # If Link is ever disabled account-side, restoring the prefill is this one
+    # line coming back.
     return params, order_id, q
 
 
