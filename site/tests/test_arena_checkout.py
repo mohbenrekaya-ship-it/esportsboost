@@ -331,10 +331,14 @@ def test_a_restored_card_is_a_claimed_card():
     # it — that is the real case, since the box predates the cap and lives in
     # localStorage for ever.
     cap = int(round(mystery.OFFER_PCT * 100))
-    harness = """
+
+    def restore(card):
+        """Run the SHIPPED restoreBox() over one stored card, return what it
+        left in S and in the store."""
+        harness = """
 const DECK = [%d];
 const BOX_KEY = "box";
-const store = { box: JSON.stringify({ pct: 30, code: "ARENA30-OLD" }) };
+const store = { box: %s };
 const localStorage = {
   getItem: (k) => (k in store ? store[k] : null),
   setItem: (k, v) => { store[k] = String(v); },
@@ -346,14 +350,20 @@ restoreBox();
 console.log(JSON.stringify({
   promoOk: S.promoOk, promoPct: S.promoPct, cardPct: S.mystery && S.mystery.pct,
   code: S.promoCode, written: JSON.parse(store.box).pct,
+  writtenCode: JSON.parse(store.box).code,
 }));
-""" % (cap, fn)
-    out = subprocess.run([node, "--input-type=module", "-e", harness],
-                         capture_output=True, text=True)
-    if out.returncode != 0:
-        check(False, "the extracted restoreBox() ran: %s" % out.stderr.strip())
+""" % (cap, json.dumps(json.dumps(card)), fn)
+        out = subprocess.run([node, "--input-type=module", "-e", harness],
+                             capture_output=True, text=True)
+        if out.returncode != 0:
+            check(False, "the extracted restoreBox() ran: %s"
+                  % out.stderr.strip())
+            return None
+        return json.loads(out.stdout.strip().splitlines()[-1])
+
+    got = restore({"pct": 30, "code": "ARENA30-OLD"})
+    if got is None:
         return
-    got = json.loads(out.stdout.strip().splitlines()[-1])
 
     # ⚠ THE BUG. `mintCode()` reads promoOk to decide whether there is a card
     # to turn into a server-issued token. False here meant no token was ever
@@ -378,6 +388,30 @@ console.log(JSON.stringify({
           "and the price uses the clamped rate")
     check(got["written"] == cap,
           "the clamp is written back, so it is a one-off per card")
+
+    # ⚠ AND THE CARD THAT HAS ALREADY BEEN HERE. This is the case the first
+    # version of the fix missed, and it is the one almost every affected
+    # browser is actually in: the clamp writes the capped rate back on the
+    # FIRST restore, so by the time a fix ships the stored pct is already at
+    # the ceiling and a repair hung off `m.pct > ceiling` never runs again.
+    # The name is checked against the rate on every restore for exactly this
+    # reason — a card can only be mended once somebody notices, and by then
+    # it is no longer stale by the test that made it stale.
+    seen = restore({"pct": cap, "code": "ARENA30-OLD"})
+    if seen is None:
+        return
+    check(seen["code"] == "ARENA%d-OLD" % cap,
+          "an ALREADY-clamped card still gets its name corrected")
+    check(seen["writtenCode"] == "ARENA%d-OLD" % cap,
+          "and the correction is written back, so it is a one-off too")
+    check(seen["cardPct"] == cap, "without disturbing the rate it pays")
+
+    # A card already naming its own rate is left completely alone — the repair
+    # must not reshuffle a healthy card's identity on every page load.
+    ok = restore({"pct": cap, "code": "ARENA%d-KEEP" % cap})
+    if ok is None:
+        return
+    check(ok["code"] == "ARENA%d-KEEP" % cap, "a healthy card is untouched")
 
 
 # ── 4b. a withdrawn card must leave no trace in the price ──────────────────

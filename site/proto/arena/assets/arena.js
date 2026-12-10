@@ -2681,19 +2681,31 @@ function restoreBox() {
        at the till. Clamped, the card, the price and the charge say one
        thing. Written back, so this is a one-off per stale card. */
     const ceiling = Math.max.apply(null, DECK);
-    if (m.pct > ceiling) {
-      m.pct = ceiling;
-      /* ⚠ THE CODE IS A FOURTH PLACE THE FIGURE APPEARS, and clamping `pct`
-         alone left it saying the old rate: a card minted at 30% kept
-         `ARENA30-9EKE` while paying 20%, and that string is exactly what the
-         pay step prints on the discount row. So the receipt named a rate the
-         charge never made — found on a live order. Re-mint it from the
-         clamped figure, keeping the card's own suffix so it stays the same
-         card. Display only: `mintCode()` replaces this with the server's own
-         code the moment the engine answers. */
-      m.code = "ARENA" + m.pct + "-"
-        + (String(m.code || "").split("-")[1]
-           || Math.random().toString(36).slice(2, 6).toUpperCase());
+    let dirty = false;
+    if (m.pct > ceiling) { m.pct = ceiling; dirty = true; }
+    /* ⚠ THE CODE IS A FOURTH PLACE THE FIGURE APPEARS, and the clamp above
+       used to leave it saying the old rate: a card minted at 30% kept
+       `ARENA30-9EKE` while paying 20%, and that string is exactly what the
+       pay step prints on the discount row — so the receipt named a rate the
+       charge never made. Found on a live order.
+
+       ⚠ THIS IS CHECKED EVERY RESTORE, NOT ONLY WHEN THE CLAMP FIRES, and
+       that is the whole point: the clamp writes the new rate back, so a card
+       seen once is already at the ceiling and would never take a fix hung off
+       `m.pct > ceiling`. The browsers carrying this are exactly the ones that
+       have already been here. The invariant is simply that the name matches
+       the rate, whatever brought them apart.
+
+       The card's own suffix is kept, so it stays the same card; only the
+       figure in the name follows. Display only — `mintCode()` replaces it
+       with the server's own code the moment the engine answers. */
+    const want = "ARENA" + m.pct + "-";
+    if (String(m.code || "").indexOf(want) !== 0) {
+      m.code = want + (String(m.code || "").split("-")[1]
+        || Math.random().toString(36).slice(2, 6).toUpperCase());
+      dirty = true;
+    }
+    if (dirty) {
       try { localStorage.setItem(BOX_KEY, JSON.stringify(m)); } catch (e2) {}
     }
     S.mystery = m;
