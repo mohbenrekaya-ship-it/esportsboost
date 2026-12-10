@@ -17,6 +17,8 @@
       is on the ring. */
 const THREE_URL = './vendor/three.module.js';
 const PP_DIR = './vendor/postprocessing/';
+/* the renderer strings of a CPU rasteriser — see the software tier in createShop */
+export const SOFT_GL = /swiftshader|llvmpipe|softpipe|software|basic render/i;
 
 export async function createShop(o) {
   const THREE = await import(THREE_URL);
@@ -67,7 +69,20 @@ export async function createShop(o) {
   try { renderer = new THREE.WebGLRenderer({ antialias: !PP, powerPreference: 'high-performance' }); }
   catch (e) { throw new Error('WebGL is not available on this device'); }
   const coarse = window.matchMedia && matchMedia('(pointer: coarse)').matches;
-  const PR_CAP = Math.min(window.devicePixelRatio || 1, coarse ? 1.5 : 1.75);
+  /* ⚠ SOFTWARE GRAPHICS GET THE LIGHT TIER. With no usable GPU (a blocklisted
+     driver, a cheap Android, a VM — and PageSpeed's own lab phone) every
+     pixel is shaded on the CPU, and the bloom composer alone is ~10
+     full-screen passes a frame. Measured there it is the difference between
+     a usable page and a frozen one. So: no bloom (9 fewer shader programs to
+     compile at load, too), a pixel ratio of 1, and 30fps (SOFT_EVERY in the
+     loop). A device with a real GPU never matches and keeps the full look. */
+  let soft = false;
+  try {
+    const gl = renderer.getContext(), ext = gl.getExtension('WEBGL_debug_renderer_info');
+    soft = SOFT_GL.test(ext ? String(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL)) : '');
+  } catch (e) {}
+  if (soft) PP = null;
+  const PR_CAP = soft ? 1 : Math.min(window.devicePixelRatio || 1, coarse ? 1.5 : 1.75);
   renderer.setPixelRatio(PR_CAP);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -1227,13 +1242,14 @@ export async function createShop(o) {
      filling the form in. Now the tap only marks the screen due, the sheet
      paints at once, and the screen follows on the next frame; three quick
      taps cost one repaint, not three. */
-  const QUIET_EVERY = 3;
+  const QUIET_EVERY = 3, SOFT_EVERY = 2;
   let quiet = false, dirty = false, skipped = 0, owed = 0, screensDue = new Set();
   function tick() {
     raf = requestAnimationFrame(tick);
     let dt = Math.min(clock.getDelta(), 0.05);
     if (document.hidden) return;
-    if (quiet && !dirty && ++skipped < QUIET_EVERY) { owed += dt; return; }
+    const every = quiet ? QUIET_EVERY : soft ? SOFT_EVERY : 1;
+    if (every > 1 && !dirty && ++skipped < every) { owed += dt; return; }
     dt = Math.min(dt + owed, 0.1); owed = 0; skipped = 0; dirty = false;
     if (screensDue.size) { screensDue.forEach(b => redraw(b.screenTex, b.drawBooth)); screensDue.clear(); }
     update(dt); frame++;
@@ -1241,6 +1257,15 @@ export async function createShop(o) {
     if (composer) composer.render(); else renderer.render(scene, camera);
     if (frame % 2 === 0) drawMap();
   }
+  /* ⚠ COMPILE THE SHADERS BEFORE THE FIRST FRAME, ASYNCHRONOUSLY. Left to the
+     first render, every program is compiled and linked on the main thread in
+     one go — measured at 1.5s of a single 1.8s long task on a throttled phone
+     profile, the bulk of PageSpeed's Total Blocking Time, and a frozen page
+     while it happens on a real low-end phone. compileAsync() uses
+     KHR_parallel_shader_compile where the driver has it, so the page stays
+     responsive while the GPU works; the first frame then finds every program
+     ready. A failure here only means the first frame compiles them itself. */
+  try { if (renderer.compileAsync) await renderer.compileAsync(scene, camera); } catch (e) {}
   tick();
   dom.style.cursor = 'grab';
 

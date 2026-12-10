@@ -329,6 +329,7 @@ function update(dt) { rendered.push(+dt.toFixed(4)); }
 function drawMap() { maps++; }
 function redraw() { redraws++; }
 function pace() {}
+let soft = false;
 const climbs = {}, climbKeys = {};
 __QUIET__
 __TICK__
@@ -347,6 +348,8 @@ api.setQuiet(false);
 out.loud = run(3);
 hidden = true; api.setQuiet(true); out.hidden = run(6); hidden = false;
 api.setQuiet(false);
+soft = true; run(1); out.soft = run(6); api.setQuiet(true); out.softQuiet = run(9);
+api.setQuiet(false); soft = false; run(1);
 
 redraws = 0; run(1);
 const a = { label: "YOUR DESIRED RANK", goal: "Gold IV", eta: "2 days" };
@@ -381,7 +384,7 @@ console.log(JSON.stringify(out));
 def run_scene(src=None):
     SCENE_SRC = src or SCENE
     node = _node()
-    quiet_decl = re.search(r"\n  const QUIET_EVERY = \d+;\n  let quiet[^\n]*\n", SCENE_SRC)
+    quiet_decl = re.search(r"\n  const QUIET_EVERY = \d+, SOFT_EVERY = \d+;\n  let quiet[^\n]*\n", SCENE_SRC)
     tick = _nested(SCENE_SRC, r"\n  function tick\(\) \{")
     climb = _nested(SCENE_SRC, r"setBoothClimb\(id, data\) \{")
     setq = re.search(r"setQuiet\(on\) \{[^\n]*\}", SCENE_SRC)
@@ -416,6 +419,13 @@ def test_scene_idles_behind_the_form(o):
     check(len(o["afterClimb"]) == 1, "a changed booth screen forces the next frame")
     check(len(o["loud"]) == 3, "setQuiet(false): back to every frame at once")
     check(o["hidden"] == [], "a hidden tab draws nothing, quiet or not")
+    soft_every = int(re.search(r"SOFT_EVERY = (\d+)", SCENE).group(1))
+    check(len(o["soft"]) == 6 // soft_every,
+          "software graphics: one frame in %d (30fps)" % soft_every)
+    check(all(abs(d - soft_every / 60) < 0.002 for d in o["soft"]),
+          "software graphics: the skipped time is still stepped, nothing slows")
+    check(len(o["softQuiet"]) == 9 // every,
+          "software graphics behind a form: the quieter rate wins")
 
 
 def test_booth_screen_only_redraws_on_change(o):
@@ -547,7 +557,7 @@ def test_the_tests_catch_the_old_slow_code():
     o = run_scene(nodedupe)
     check(bool(o) and o["sameTwice"] == 2,
           "re-uploading an unchanged booth screen is caught")
-    loud = SCENE.replace("if (quiet && !dirty && ++skipped < QUIET_EVERY)",
+    loud = SCENE.replace("if (every > 1 && !dirty && ++skipped < every)",
                          "if (false)")
     check(loud != SCENE, "found the quiet skip to undo")
     o = run_scene(loud)
@@ -562,6 +572,42 @@ def test_the_tests_catch_the_old_slow_code():
                     .replace("__DECL__", decl).replace("__PACE__", up))
         check(bool(o) and o["neverBack"] != [1.25, 1],
               "a resolution that climbs back up (and flickers) is caught")
+
+
+def test_software_graphics_tier():
+    print("scene: software graphics get the light tier")
+    node = _node()
+    m = re.search(r"export const SOFT_GL = (/[^\n]*/i);", SCENE)
+    check(bool(m), "scene.js exports the SOFT_GL pattern")
+    if node and m:
+        names = {
+            "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (LLVM 10.0.0) (0x0000C0DE)), SwiftShader driver)": True,
+            "Google SwiftShader": True,
+            "llvmpipe (LLVM 15.0.7, 256 bits)": True,
+            "Microsoft Basic Render Driver": True,
+            "ANGLE (Apple, ANGLE Metal Renderer: Apple M2, Unspecified Version)": False,
+            "Apple GPU": False,
+            "Adreno (TM) 640": False,
+            "Mali-G78 MC20": False,
+            "PowerVR Rogue GE8320": False,
+            "ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 Direct3D11 vs_5_0 ps_5_0, D3D11)": False,
+            "ANGLE (Intel, Intel(R) UHD Graphics 620 Direct3D11 vs_5_0 ps_5_0, D3D11)": False,
+            "": False,
+        }
+        js = "const re=%s;console.log(JSON.stringify(%s.map(n=>re.test(n))))" % (
+            m.group(1), json.dumps(list(names)))
+        r = subprocess.run([node, "-e", js], capture_output=True, text=True)
+        got = json.loads(r.stdout or "[]")
+        for (name, want), g in zip(names.items(), got):
+            check(g == want, "%s -> %s" % (name or "(no renderer string)",
+                                           "light tier" if want else "full look"))
+    check("if (soft) PP = null;" in SCENE, "software graphics drop the bloom composer")
+    check("PR_CAP = soft ? 1 :" in SCENE, "software graphics draw at a pixel ratio of 1")
+    i_soft, i_comp = SCENE.find("if (soft) PP = null;"), SCENE.find("if (PP) {\n    composer")
+    check(0 < i_soft < i_comp, "the tier is decided before the composer is built")
+    check("await renderer.compileAsync(scene, camera)" in SCENE
+          and SCENE.find("await renderer.compileAsync") < SCENE.find("\n  tick();\n"),
+          "shaders compile asynchronously before the first frame")
 
 
 def test_desktop_keeps_its_look():
@@ -615,6 +661,7 @@ def main():
     test_adaptive_resolution()
     test_mobile_render_budget()
     test_desktop_keeps_its_look()
+    test_software_graphics_tier()
     test_the_tests_catch_the_old_slow_code()
     print()
     if FAILS:
