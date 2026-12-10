@@ -1453,6 +1453,23 @@ player we do not play their game.
   **over-estimates** (under-filling the box reads as intentional; overflowing it gets sliced off at
   the edge) and why the fit takes whichever of one line or two yields larger type. `tools/logo_import.py`
   is how a real logo gets filed; see [site/assets-in/README.md](site/assets-in/README.md).
+- ✅ **THE HERO LINE IS TRANSLATED FOR ALL 16 GAMES (2026-12-10), AND THAT WAS THE WHOLE LIVE GAP.**
+  `GAME_SUBS` renders on every game page, directly under a translated H1, and the seven kept
+  non-originals were shipping an English sentence there to French and German readers. Both
+  dictionaries now carry all 16.
+  ⚠ **The "28 strings per language" below was wrong, and the way it was wrong generalises.** It
+  counted four strings a game — sub, blurb, meta, note — without checking which reach a page.
+  Walking every built page with HTML entities DECODED finds `sub` on 16 of 16, **`blurb` on 0 of
+  16 and `note` on 0 of 16**. The blurb's last surface was the catalogue card's standfirst, which
+  came off with the poster redesign on 2026-12-08; `meta` is the description attribute, which
+  i18n never translates in any language. So the debt was seven strings a language, not 28.
+  ⚠ **Decode entities before concluding a string is absent from a page.** The first pass of this
+  same check searched raw HTML and reported Teamfight Tactics' hero line as rendering nowhere —
+  its apostrophe is `&#x27;` in the markup. A search that reads the source rather than the text
+  finds nothing and says so confidently.
+  The blurbs are translated anyway, against the catalogue note's own line that putting the
+  standfirst back brings the card's copy with it; `note` is deliberately not, since nothing would
+  read it.
 - ⚠ **The per-game prose is ENGLISH ONLY on the French and German pages.** Each new game carries a
   `GAME_SUBS` line, a `blurb`, a `meta` and a `note`, and none of them is in `i18n.js`. The
   framework strings around them (the search field, the empty state, the chips, the count line) ARE

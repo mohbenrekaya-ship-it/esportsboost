@@ -534,6 +534,45 @@
       "MMR by bracket, calibration, behaviour-score safe.": "MMR par bracket, calibrage, behaviour score préservé.",
       "RP climbs, badges and kill thresholds.": "Montées de RP, badges et seuils de kills.",
       "Premier CS Rating and Faceit levels.": "CS Rating Premier et niveaux Faceit.",
+      // The seven games kept in the 2026-12-08 cut. The HERO LINE is the one
+      // that mattered: it renders on every game page, all nine originals had it
+      // translated and these seven did not, so a French or German reader met an
+      // English sentence directly under a translated H1. All 16 now have one.
+      //
+      // ⚠ The BLURB is here for a different reason: it renders NOWHERE today.
+      // Walking every built page with entities decoded finds `blurb` on 0 of 16
+      // and `note` on 0 of 16 — the blurb's last surface was the catalogue card's
+      // standfirst, which came off with the poster redesign (2026-12-08). It is
+      // translated anyway because the catalogue note says putting that sentence
+      // back brings the card's copy with it, and a translation already in place
+      // is what stops that returning as English-only. `note` is NOT translated,
+      // because nothing would read it and guessing at its surface would be
+      // inventing a requirement; `meta` is not either — it is the description
+      // ATTRIBUTE, which i18n never touches in any language.
+      //
+      // ⚠ So the catalogue i18n debt was never "28 strings per language". Three
+      // of the four string types are not on a page at all. It was seven.
+      "Ranked Play, Bronze to Top 250.": "Ranked Play, de Bronze au Top 250.",
+      "Ranked Play from Bronze to Iridescent on the current Black Ops season, played at your own skill division and never in a stack above it. SR moves per match, so a run is a real climb and not a one-night carry.":
+        "Ranked Play de Bronze à Iridescent sur la saison Black Ops en cours, joué dans ta propre division et jamais en stack au-dessus. Le SR bouge à chaque match : une run est une vraie montée, pas un carry en une nuit.",
+      "Initiate to Eternus, six subranks a rank.": "D’Initiate à Eternus, six sous-rangs par rang.",
+      "Initiate to Eternus on the current beta season, with your lane and hero preferences respected. Every rank carries six subranks, so the quote follows the climb far more closely than a single medal would.":
+        "D’Initiate à Eternus sur la saison bêta en cours, avec tes préférences de lane et de héros respectées. Chaque rang compte six sous-rangs : le prix colle à la montée bien mieux qu’une simple médaille.",
+      "Warrior to Mythical Immortal.": "De Warrior à Mythical Immortal.",
+      "Warrior through the Mythic ranks to Mythical Immortal, with your hero pool and role respected. Played on your own server inside your normal hours, or beside you in duo.":
+        "De Warrior jusqu’aux rangs Mythic et à Mythical Immortal, avec ton pool de héros et ton rôle respectés. Joué sur ton propre serveur dans tes horaires habituels, ou à tes côtés en duo.",
+      "Ranked 3.0 — your RP is your rank.": "Ranked 3.0 — ton RP, c’est ton rang.",
+      "Copper to Champion on Ranked 3.0, where the hidden MMR is gone and the RP on your profile is the rank you actually hold. Your booster plays inside your normal hours on your own region, or queues beside you and never touches the login at all.":
+        "De Copper à Champion sur Ranked 3.0, où le MMR caché a disparu : le RP affiché sur ton profil est le rang que tu as vraiment. Ton booster joue dans tes horaires habituels sur ta région, ou se met en duo avec toi sans jamais toucher au login.",
+      "Ranked Match, Rookie to Master.": "Ranked Match, de Rookie à Master.",
+      "Rookie to Master in Ranked Match, on the character you actually play. Runs are played at your own LP rather than smurfed up from the floor, and the matchup work is the point — coaching is on the same page.":
+        "De Rookie à Master en Ranked Match, sur le personnage que tu joues vraiment. Les runs se jouent à ton propre LP plutôt que smurfées depuis le bas, et c’est le travail de matchup qui compte — le coaching est sur la même page.",
+      "Ranked Match, Beginner to God of Destruction.": "Ranked Match, de Beginner à God of Destruction.",
+      "Beginner to God of Destruction in Ranked Match, on the character you actually play — ranks are per character, so the run is the one you asked for and not a different fighter's climb.":
+        "De Beginner à God of Destruction en Ranked Match, sur le personnage que tu joues vraiment — les rangs sont par personnage, donc la run est bien celle que tu as demandée et pas la montée d’un autre.",
+      "Iron to Sovereign, on mobile.": "D’Iron à Sovereign, sur mobile.",
+      "Iron to Sovereign on the Wild Rift ladder, which is its own ranks and its own marks rather than a port of the PC ones. Played inside your normal hours on your own server, or in duo where the login never changes hands.":
+        "D’Iron à Sovereign sur le ladder Wild Rift, qui a ses propres rangs et ses propres marques plutôt qu’un portage de ceux du PC. Joué dans tes horaires habituels sur ton serveur, ou en duo où le login ne change jamais de mains.",
       "Division boost": "Boost de division",
       // Step 1 of the order card — the four products and what each one is.
       "What do you want boosted?": "Tu veux booster quoi ?",
@@ -2390,6 +2429,45 @@
       "MMR by bracket, calibration, behaviour-score safe.": "MMR nach Bracket, Kalibrierung, Behaviour Score sicher.",
       "RP climbs, badges and kill thresholds.": "RP-Aufstiege, Badges und Kill-Schwellen.",
       "Premier CS Rating and Faceit levels.": "Premier CS Rating und Faceit-Level.",
+      // The seven games kept in the 2026-12-08 cut. The HERO LINE is the one
+      // that mattered: it renders on every game page, all nine originals had it
+      // translated and these seven did not, so a French or German reader met an
+      // English sentence directly under a translated H1. All 16 now have one.
+      //
+      // ⚠ The BLURB is here for a different reason: it renders NOWHERE today.
+      // Walking every built page with entities decoded finds `blurb` on 0 of 16
+      // and `note` on 0 of 16 — the blurb's last surface was the catalogue card's
+      // standfirst, which came off with the poster redesign (2026-12-08). It is
+      // translated anyway because the catalogue note says putting that sentence
+      // back brings the card's copy with it, and a translation already in place
+      // is what stops that returning as English-only. `note` is NOT translated,
+      // because nothing would read it and guessing at its surface would be
+      // inventing a requirement; `meta` is not either — it is the description
+      // ATTRIBUTE, which i18n never touches in any language.
+      //
+      // ⚠ So the catalogue i18n debt was never "28 strings per language". Three
+      // of the four string types are not on a page at all. It was seven.
+      "Ranked Play, Bronze to Top 250.": "Ranked Play, von Bronze bis Top 250.",
+      "Ranked Play from Bronze to Iridescent on the current Black Ops season, played at your own skill division and never in a stack above it. SR moves per match, so a run is a real climb and not a one-night carry.":
+        "Ranked Play von Bronze bis Iridescent in der aktuellen Black-Ops-Season, gespielt in deiner eigenen Division und nie im Stack darüber. SR bewegt sich pro Match, ein Run ist also ein echter Aufstieg und kein Carry über Nacht.",
+      "Initiate to Eternus, six subranks a rank.": "Von Initiate bis Eternus, sechs Subranks pro Rang.",
+      "Initiate to Eternus on the current beta season, with your lane and hero preferences respected. Every rank carries six subranks, so the quote follows the climb far more closely than a single medal would.":
+        "Von Initiate bis Eternus in der aktuellen Beta-Season, mit Rücksicht auf deine Lane- und Hero-Wünsche. Jeder Rang hat sechs Subranks, dadurch folgt der Preis dem Aufstieg deutlich genauer als eine einzelne Medaille.",
+      "Warrior to Mythical Immortal.": "Von Warrior bis Mythical Immortal.",
+      "Warrior through the Mythic ranks to Mythical Immortal, with your hero pool and role respected. Played on your own server inside your normal hours, or beside you in duo.":
+        "Von Warrior über die Mythic-Ränge bis Mythical Immortal, mit Rücksicht auf deinen Hero-Pool und deine Rolle. Gespielt auf deinem eigenen Server zu deinen üblichen Zeiten — oder in Duo an deiner Seite.",
+      "Ranked 3.0 — your RP is your rank.": "Ranked 3.0 — dein RP ist dein Rang.",
+      "Copper to Champion on Ranked 3.0, where the hidden MMR is gone and the RP on your profile is the rank you actually hold. Your booster plays inside your normal hours on your own region, or queues beside you and never touches the login at all.":
+        "Von Copper bis Champion in Ranked 3.0, wo das versteckte MMR weg ist: Das RP in deinem Profil ist der Rang, den du wirklich hast. Dein Booster spielt zu deinen üblichen Zeiten auf deiner Region oder queued in Duo neben dir und fasst den Login nie an.",
+      "Ranked Match, Rookie to Master.": "Ranked Match, von Rookie bis Master.",
+      "Rookie to Master in Ranked Match, on the character you actually play. Runs are played at your own LP rather than smurfed up from the floor, and the matchup work is the point — coaching is on the same page.":
+        "Von Rookie bis Master im Ranked Match, auf dem Charakter, den du wirklich spielst. Runs werden auf deinen eigenen LP gespielt statt von unten hochgesmurft, und die Matchup-Arbeit ist der Punkt — Coaching gibt es auf derselben Seite.",
+      "Ranked Match, Beginner to God of Destruction.": "Ranked Match, von Beginner bis God of Destruction.",
+      "Beginner to God of Destruction in Ranked Match, on the character you actually play — ranks are per character, so the run is the one you asked for and not a different fighter's climb.":
+        "Von Beginner bis God of Destruction im Ranked Match, auf dem Charakter, den du wirklich spielst — Ränge gelten pro Charakter, der Run ist also der, den du bestellt hast, und nicht der Aufstieg eines anderen Fighters.",
+      "Iron to Sovereign, on mobile.": "Von Iron bis Sovereign, auf Mobile.",
+      "Iron to Sovereign on the Wild Rift ladder, which is its own ranks and its own marks rather than a port of the PC ones. Played inside your normal hours on your own server, or in duo where the login never changes hands.":
+        "Von Iron bis Sovereign auf der Wild-Rift-Ladder, die eigene Ränge und eigene Marks hat statt eines Ports der PC-Ränge. Gespielt zu deinen üblichen Zeiten auf deinem Server — oder in Duo, wo der Login nie den Besitzer wechselt.",
       "Division boost": "Divisions-Boost",
       // Step 1 of the order card — the four products and what each one is.
       "What do you want boosted?": "Was willst du boosten?",
