@@ -345,6 +345,96 @@ def test_build_session_amount():
         check(q["promo_code"] == "BUNDLE", "%s session still applies the bundle" % cur)
 
 
+# ── Link may not stand where the payment form should be ────────────────────
+def test_the_session_never_hands_stripe_the_buyers_email():
+    """⚠ Sending `customer_email` is how Link takes the checkout page.
+
+    A buyer with a Link account did not land on a card form at all. They landed
+    on "Confirm it's you" and a six-box one-time code, with the payment form
+    demoted to a "Pay without Link" link underneath — an account challenge
+    standing where the checkout should be, on the one page where every extra
+    step is paid for in abandoned orders. Link recognises them from the address
+    we hand Stripe, so the address stops being handed over.
+
+    ⚠ This is NOT the same guard as the method allowlist below, and conflating
+    the two is what shipped the bug twice. `allowed_payment_method_types`
+    governs which payment METHODS are offered; the takeover is Link
+    AUTHENTICATION, which fires on the email alone and is untouched by it.
+    Both are asserted here, separately, because each can regress without the
+    other.
+
+    ⚠ And it is asserted for EVERY service. The first version of the fix was
+    verified against one order with an address Link had never seen — the single
+    case where the takeover cannot appear — so it passed while the bug was
+    live. A branch that reintroduces the prefill for accounts or coaching alone
+    would do the same thing to a real buyer.
+    """
+    print("\n[stripe] the Session never sends customer_email (Link takeover)")
+    orders = [
+        ("division", {"game": "League of Legends", "service": "division",
+                      "from": "Iron IV", "to": "Gold IV", "mode": "Solo"}),
+        ("wins", {"game": "League of Legends", "service": "wins",
+                  "from": "Gold IV", "wins": 3, "mode": "Solo"}),
+        ("placements", {"game": "League of Legends", "service": "placements",
+                        "from": "Gold IV", "placements": 5, "mode": "Solo"}),
+        ("coaching", {"game": "League of Legends", "service": "coaching",
+                      "coach": 0, "pack": 0, "focus": [], "slot": 0}),
+        ("account", {"game": D.ACCOUNT_GAME, "service": "account",
+                     "account": D.ACCOUNTS[0]["id"], "region": "Europe West"}),
+    ]
+    for name, base in orders:
+        order = dict(base)
+        order.setdefault("region", "Europe West")
+        order.setdefault("addons", [])
+        # the address the buyer gave US — it must not travel to Stripe
+        order["email"] = "someone@example.com"
+        params, _oid, _q = payments.build_session(order, "http://localhost:4321")
+
+        check("customer_email" not in params,
+              "%s: no customer_email in the Session params" % name)
+        # belt and braces: the address must not reach Stripe under ANY key,
+        # so a future `customer[email]` or prefill field is caught too
+        leaked = [k for k, v in params.items()
+                  if isinstance(v, str) and "someone@example.com" in v]
+        check(not leaked,
+              "%s: the buyer's address appears in no param (%s)" % (name, leaked))
+
+        # the separate guard: the method allowlist is card-only and never Link
+        allow = [v for k, v in params.items()
+                 if k.startswith("allowed_payment_method_types")]
+        check(allow == ["card"],
+              "%s: allowed_payment_method_types is exactly ['card'] (got %r)"
+              % (name, allow))
+        check(not any(isinstance(v, str) and v == "link" for v in params.values()),
+              "%s: no param asks Stripe for link" % name)
+
+
+def test_the_buyers_email_still_reaches_fulfilment():
+    """The other half: dropping the prefill must not lose the address.
+
+    Checkout collects it on its own page and reports it back as
+    `customer_details.email` — the field every reader here already used, which
+    is why the prefill could go without touching fulfilment. If a change ever
+    makes a reader depend on `customer_email` instead, this fails rather than
+    silently mailing a confirmation to nobody.
+    """
+    print("\n[stripe] the address the buyer types still reaches the order row")
+    order = {"game": "League of Legends", "service": "division",
+             "from": "Iron IV", "to": "Gold IV", "mode": "Solo",
+             "region": "Europe West", "addons": [], "email": "typed@example.com"}
+    params, oid, q = payments.build_session(order, "http://localhost:4321")
+    md = {k[len("metadata["):-1]: v for k, v in params.items()
+          if k.startswith("metadata[")}
+    # what Stripe sends back after the buyer fills the form itself
+    obj = {"id": "cs_test_x", "amount_total": 2100, "currency": "usd",
+           "payment_status": "paid",
+           "customer_details": {"email": "typed@example.com"},
+           "metadata": md}
+    row = payments.order_row(md, obj)
+    check(row.get("email") == "typed@example.com",
+          "order row carries the address the buyer typed (got %r)" % row.get("email"))
+
+
 # ── where Stripe sends the buyer back ───────────────────────────────────────
 def test_return_to_is_an_allowlist():
     """The arena takes payment in its own modal and never passes through
@@ -1395,6 +1485,8 @@ def main():
                test_bundle_does_not_stack, test_bundle_rules,
                test_bundle_never_costs_more,
                test_build_session_amount, test_return_to_is_an_allowlist,
+                 test_the_session_never_hands_stripe_the_buyers_email,
+                 test_the_buyers_email_still_reaches_fulfilment,
                test_client_total_guard,
                test_client_bundle_mirror, test_fx_rate_mirror, test_currency_signs,
                test_server_defaults,
