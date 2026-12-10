@@ -21,6 +21,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."
 import analytics  # noqa: E402
 import chats      # noqa: E402
 import maillog    # noqa: E402
+import orders     # noqa: E402
 import ops        # noqa: E402
 
 FAIL = 0
@@ -56,6 +57,18 @@ def main():
     check("analytics is at 0", analytics.count() == 0)
     check("chats are at 0", chats.summary(365)["total"] == 0)
     check("the outbox is untouched", maillog.count() == 1)
+
+    with open(orders.log_path(), "w") as f:
+        f.write(json.dumps({"order_id": "ESB-TEST01", "total": 2}) + "\n")
+    s, _ = call(action="reset_stats", token=token, confirm="RESET")
+    check("a plain reset keeps orders", orders.count() == 1)
+    s, _ = call(action="reset_stats", token=token, confirm="RESET", orders=True,
+                confirm_orders="yes")
+    check("deleting orders needs its own phrase", s == 400 and orders.count() == 1)
+    s, p = call(action="reset_stats", token=token, confirm="RESET", orders=True,
+                confirm_orders="DELETE ORDERS")
+    check("with both phrases orders are emptied",
+          s == 200 and p["wiped"]["orders"] == 1 and orders.count() == 0)
     print("\n%s" % ("ALL CHECKS PASSED" if not FAIL else "%d FAILED" % FAIL))
     return 1 if FAIL else 0
 

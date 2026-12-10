@@ -198,6 +198,8 @@ def _log_write(what):
 
 # The phrase the Reset stats button makes you type. See the reset_stats action.
 RESET_PHRASE = "RESET"
+# The second phrase, for the opt-in that also deletes paid orders.
+ORDERS_PHRASE = "DELETE ORDERS"
 
 
 def process_ops(raw):
@@ -273,16 +275,30 @@ def process_ops(raw):
         if body.get("confirm") != RESET_PHRASE:
             return 400, {"error": "confirm",
                          "message": "Type %s to confirm." % RESET_PHRASE}
+        # ⚠ `orders: true` ALSO empties the paid-orders store — the owner's
+        # explicit call on 2026-12-10, after being shown it held 76 paid
+        # orders ($2,805) that looked like real customers. It is opt-in, never
+        # part of a plain reset, and needs its own phrase: an order row is the
+        # only record linking a buyer to what they bought and which account
+        # they were handed. Stripe keeps the payments themselves regardless.
+        wipe_orders = body.get("orders") is True
+        if wipe_orders and body.get("confirm_orders") != ORDERS_PHRASE:
+            return 400, {"error": "confirm",
+                         "message": "Type %s to also delete orders." % ORDERS_PHRASE}
         before = {"events": analytics.count(),
                   "chats": chats.summary(365)["total"]}
+        if wipe_orders:
+            before["orders"] = orders.count()
         ok_ev, ok_ch = analytics.clear(), chats.clear()
-        _log_write("RESET STATS — wiped %(events)d analytics events and "
-                   "%(chats)d agent chats" % before)
-        if not (ok_ev and ok_ch):
+        ok_or = orders.clear() if wipe_orders else True
+        _log_write("RESET STATS — wiped %d analytics events and %d agent chats%s"
+                   % (before["events"], before["chats"],
+                      " and %d PAID ORDERS" % before["orders"] if wipe_orders else ""))
+        if not (ok_ev and ok_ch and ok_or):
             return 502, {"error": "store",
                          "message": "The store refused part of the reset — "
                                     "check the function log and try again.",
-                         "events": ok_ev, "chats": ok_ch}
+                         "events": ok_ev, "chats": ok_ch, "orders": ok_or}
         return 200, {"wiped": before}
 
     if action == "session":
