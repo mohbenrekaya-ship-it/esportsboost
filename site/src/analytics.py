@@ -114,8 +114,13 @@ _CTRL_RE = re.compile(r"[\x00-\x1f\x7f]")
 # ══════════════════════════════════════════════════════════════════════════
 def upstash_config():
     """(url, token) when Upstash is configured, else (None, None)."""
-    url = os.environ.get("UPSTASH_REDIS_REST_URL", "").strip().rstrip("/")
-    token = os.environ.get("UPSTASH_REDIS_REST_TOKEN", "").strip()
+    # The KV_* pair is what Vercel's Storage tab injects when an Upstash database
+    # is connected to a project from the dashboard (the arena's own project is
+    # set up that way); the UPSTASH_* pair wins when both are present.
+    url = (os.environ.get("UPSTASH_REDIS_REST_URL", "").strip()
+           or os.environ.get("KV_REST_API_URL", "").strip()).rstrip("/")
+    token = (os.environ.get("UPSTASH_REDIS_REST_TOKEN", "").strip()
+             or os.environ.get("KV_REST_API_TOKEN", "").strip())
     return (url, token) if url and token else (None, None)
 
 
