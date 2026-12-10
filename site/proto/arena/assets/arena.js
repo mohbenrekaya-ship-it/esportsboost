@@ -736,8 +736,22 @@ function keepPlace(scroller, write, find) {
   if (top) next.scrollTop = top;
   if (key) {
     const n = next.querySelector(key);
-    if (n) n.focus({ preventScroll: true });
+    if (n && !opensOnFocus(n)) n.focus({ preventScroll: true });
   }
+}
+
+/* ⚠ On a touch device, focusing a <select> OPENS its picker and focusing a
+   text field raises the keyboard. Picking a rank fires `change`, the sheet
+   re-renders, and restoring focus to the new select re-opened the iOS picker
+   the reader had just closed — so every rank pick asked twice. Those
+   controls get their scroll place back, never their focus, on a coarse
+   pointer; a keyboard user on desktop still keeps theirs. */
+function opensOnFocus(n) {
+  const coarse = window.matchMedia && matchMedia("(pointer: coarse)").matches;
+  if (!coarse) return false;
+  const t = n.tagName;
+  return t === "SELECT" || t === "TEXTAREA"
+    || (t === "INPUT" && !/^(checkbox|radio|button|submit)$/i.test(n.type));
 }
 
 function sheetShell(color, tile, title, sub, body, foot) {
