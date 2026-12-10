@@ -267,7 +267,15 @@
        the intro, or a browser that could not run WebGL at all. `page_view`
        cannot say which, and without the difference the A/B against the
        classic shop reads every one of them as a visitor who looked around. */
-    arena_enter: "arena_enter"
+    arena_enter: "arena_enter",
+    /* The arena's PATH, so a session reads as what the visitor actually did:
+       which booth they walked to, which agent they talked to, what landed in
+       the cart, which extra they took at the till, and the cashier. `meta`
+       carries the game, the agent's name and the add-on — product facts,
+       never anything about the person, and never a word of the chat. */
+    arena_booth: "arena_booth", arena_chat: "arena_chat",
+    arena_cart: "arena_cart", arena_extra: "arena_extra",
+    arena_cashier: "arena_cashier"
   };
 
   // Only these keys are carried, and each is stringified — a payload key that
@@ -277,7 +285,7 @@
   // counts. Product facts about the page, never about the person — which is the
   // only test a key added here has to pass.
   var META_KEYS = ["transaction_id", "method", "mode", "reason", "promotion",
-                   "shard", "tiers", "stock"];
+                   "shard", "tiers", "stock", "game", "agent", "addon"];
 
   function bridge(payload) {
     if (!payload || typeof payload !== "object") return;

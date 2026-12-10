@@ -762,13 +762,18 @@ export async function createShop(o) {
   const isField = e => { const t = e.target; return t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable); };
   const onKeyDown = e => {
     if (!started || !inputEnabled || isField(e)) return;
+    /* ⚠ `e.key` is not guaranteed. Chrome's AUTOFILL dispatches keydown and
+       keyup with no key at all — it threw twice at the cashier every time a
+       saved email was filled in, and /ops logged it as a script error on a
+       buyer about to pay. A key-less event is simply not a movement key. */
+    if (typeof e.key !== 'string') return;
     const k = e.key.toLowerCase();
     if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' '].includes(k)) e.preventDefault();
     if (k === ' ') { if (!e.repeat && jy <= 0.001) { vy = 6.4; jy = 0.001; o.onJump && o.onJump(); } return; }
     if ((k === 'e' || k === 'enter') && !e.repeat) { if (near) { const it = interacts.find(x => x.id === near); faceTo(it.face); o.onInteract && o.onInteract(near); } return; }
     keys[k] = true;
   };
-  const onKeyUp = e => { keys[e.key.toLowerCase()] = false; };
+  const onKeyUp = e => { if (typeof e.key === 'string') keys[e.key.toLowerCase()] = false; };
   const onBlur = () => { keys = {}; };
   window.addEventListener('keydown', onKeyDown); window.addEventListener('keyup', onKeyUp); window.addEventListener('blur', onBlur);
 

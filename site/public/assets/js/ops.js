@@ -1700,12 +1700,19 @@
     tl.className = "card half";
     var items = (det.timeline || []).map(function (t) {
       var bits = [];
+      // the game first: "Iron IV → Gold IV" means nothing until you know
+      // whose ladder it is, and two games share those rank names
+      if (t.game) bits.push(t.game);
       if (t.summary) bits.push(t.summary);
       if (t.price) bits.push(usd(t.price));
       if (t.invalid) bits.push("impossible rank pair");
       if (t.region) bits.push(t.region);
       if (t.addons && t.addons.length) bits.push("+ " + t.addons.join(", "));
       if (t.meta && t.meta.pct) bits.push("scrolled " + t.meta.pct + "%");
+      // the arena's path: who they talked to and what they took
+      if (t.meta && t.meta.agent) bits.push("with " + t.meta.agent);
+      if (t.meta && t.meta.game && t.e === "arena_booth") bits.push(t.meta.game);
+      if (t.meta && t.meta.addon && t.e === "arena_extra") bits.push("took " + t.meta.addon);
       if (t.meta && t.meta.message) bits.push(t.meta.message);
       if (t.meta && t.meta.transaction_id) bits.push(t.meta.transaction_id);
       bits = bits.concat(authNote(t));

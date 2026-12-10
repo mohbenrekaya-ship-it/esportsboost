@@ -590,17 +590,19 @@ function onNear(id) {
 function onInteract(id) {
   if (!id) return;
   if (/^chat:/.test(id)) return openChat(id, false);
+  if (id === "checkout") track("arena_cashier");
   // the cashier IS Nova: arriving at the counter opens her, with the cart
   // one tab away. The top-bar Cart pill still goes straight to the cart.
   if (id === "checkout") return S.aiLive === false ? openSheet("cart") : openChat("checkout", false);
   if (id === "reviews") return openSheet("reviews");
   if (/^mystery/.test(id)) return openMystery();
   const i = S.data.games.findIndex((g) => g.slug === id);
-  if (i >= 0) { sayPick(id); openBooth(i); }
+  if (i >= 0) { track("arena_booth", { game: S.data.games[i].name }); sayPick(id); openBooth(i); }
 }
 
 /* ── the sheet ───────────────────────────────────────────────────────────── */
 function openBooth(i) {
+  S.boothSeen = true;           // from here on the state is a chosen order
   const was = S.gi;
   S.gi = i;
   if (was !== i || S.sheet !== "booth") resetOrder();
@@ -1156,12 +1158,34 @@ function itemParams(st, q) {
 
    The state is handed over in the SITE's shape — the same `siteOrder()` the
    checkout hand-off writes — because that is what analytics.js reads. */
+/* ⚠ THE ORDER REPORTED IS THE ONE IN PLAY, NOT ALWAYS THE BOOTH'S. On a
+   booth it is the form being configured. Everywhere else — the cashier, a
+   chat — it is the CART: an order an expert added, or an extra taken at the
+   till, never touches the booth state, so reporting `S` there filed a
+   Valorant order with two extras as the default League climb with none,
+   and /ops showed the wrong game for the whole back half of the visit. */
+function orderInPlay() {
+  const it = S.cart[0];
+  return (S.sheet === "booth" || !it) ? null : it;
+}
+/* Before a booth has been opened and with nothing in the cart there IS no
+   order: the state holds the arena's default climb, which the visitor never
+   chose. Reporting it stamped "League Iron IV → Gold IV" on the first steps
+   of a visit that went straight to Valorant. */
+function noOrderYet() { return !S.cart.length && !S.boothSeen && S.sheet !== "booth"; }
 function publishForAnalytics() {
-  window.esbState = () => siteOrder(S);
+  window.esbState = () => {
+    if (noOrderYet()) return null;
+    const it = orderInPlay();
+    return it ? it.order : siteOrder(S);
+  };
   // analytics.js only ever calls this with the state above; the argument is
   // accepted and ignored rather than trusted, since this engine prices from
   // the arena's own state object
   window.esbQuote = () => {
+    if (noOrderYet()) return null;
+    const it = orderInPlay();
+    if (it) return { total: rowPrice(it).total, summary: it.title, invalid: false };
     const q = quote();
     return { total: q.total, summary: q.title, invalid: !q.ok };
   };
@@ -1244,6 +1268,9 @@ function cartRow(st, q) {
 function putInCart(st, q) {
   const had = S.cart[0] || null;
   S.cart = [cartRow(st, q)];
+  // one event for every way an order lands in the cart — the booth's Add,
+  // an agent's add_to_cart and an extra taken at the till all come through here
+  track("arena_cart", { game: S.data.games[st.gi].name, addon: [...st.addons].join(",") });
   return had;
 }
 
@@ -2254,6 +2281,7 @@ function finishOrder() {
 
 /* ── the agents' chat panel ─────────────────────────────────────────────── */
 function openChat(agentId, keepConfig) {
+  track("arena_chat", { agent: S.ai ? S.ai.infoFor(agentId).name : agentId });
   S.agent = agentId;
   S.boothBack = keepConfig
     ? { gi: S.gi, svc: S.svc, from: S.from, to: S.to, n: S.n, unranked: S.unranked,
@@ -2479,6 +2507,7 @@ function takeUpsell(id) {
   const u = cartUpsells().find((x) => x.id === id);
   if (!u || S.chatBusy) return;
   putInCart(u.st, u.q);
+  track("arena_extra", { addon: u.name, game: S.data.games[u.st.gi].name });
   S.audio && S.audio.coin();
   paintTop(); pushCashier();
   const t = cartTotals();

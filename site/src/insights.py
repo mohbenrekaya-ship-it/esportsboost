@@ -95,6 +95,13 @@ EVENT_LABELS = {
     "account_shop": "Account shop ready",
     "account_server": "Picked a server",
     "account_tiers": "Saw the account tiers",
+    # The 3D arena's path.
+    "arena_enter": "Entered the arena",
+    "arena_booth": "Walked to a game booth",
+    "arena_chat": "Opened a chat",
+    "arena_cart": "Put an order in the cart",
+    "arena_extra": "Took an extra at the cashier",
+    "arena_cashier": "Reached the cashier",
 }
 
 # What a session's `acct` marker can say, most significant first. A session is

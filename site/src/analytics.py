@@ -64,6 +64,10 @@ ALLOWED_EVENTS = {
     # from a visitor who looked around. ⚠ Restart the server after adding a
     # name here: this set is read by the running process.
     "arena_enter",
+    # The arena's path: booth walked to, agent opened, order into the cart,
+    # an extra taken at the till, the cashier reached. `meta` carries the
+    # game, the agent's name and the add-on, never anything about the person.
+    "arena_booth", "arena_chat", "arena_cart", "arena_extra", "arena_cashier",
     "add_to_cart", "begin_checkout", "add_payment_info", "purchase",
     "generate_lead", "checkout_error", "js_error", "scroll", "engage",
     # Emitted once per page as the visitor leaves — pagehide, or the tab going
