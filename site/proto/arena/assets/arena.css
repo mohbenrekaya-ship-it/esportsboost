@@ -72,6 +72,7 @@ input::placeholder{color:var(--off)}
    that says whose rating this is and the row read as a bare 4.7 beside five
    green squares, attributed to nobody. */
 .tp-name{font:700 14px var(--ui);font-style:normal;color:var(--text)}
+.tp-on{font-weight:500;color:var(--text-2,var(--text));opacity:.8}
 .intro-trust s{text-decoration:none;font:500 11px var(--mono);letter-spacing:.05em;
   color:var(--muted);text-transform:uppercase}
 /* ⚠ placeholder for Trustpilot's licensed mark — see the note in arena.js */
