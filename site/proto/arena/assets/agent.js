@@ -239,6 +239,9 @@ export function createAgent(api) {
     }
     if (inp.priority) st.addons.add("priority");
     if (inp.stream) st.addons.add("stream");
+    // each queue owns its option — the engine charges neither in the other one
+    if (inp.solo_only && st.mode === "Solo") st.addons.add("soloq");
+    if (inp.own_schedule && st.mode === "Duo queue") st.addons.add("schedule");
     const q = api.quote(st);
     if (!q.ok) throw new Error("That combination does not price. Check the ranks.");
     return { g, st, q };
@@ -265,6 +268,8 @@ export function createAgent(api) {
     region: { type: "string" },
     priority: { type: "boolean" },
     stream: { type: "boolean", description: "the free Watch-your-booster option" },
+    solo_only: { type: "boolean", description: '"' + (addon("soloq").name || "Solo only queue") + '" — Solo orders only' },
+    own_schedule: { type: "boolean", description: '"' + (addon("schedule").name || "Play on your schedule") + '" — Duo orders only' },
   };
   const SCHEMA = { type: "object", properties: BOOST, required: ["game", "service"] };
 
@@ -372,6 +377,50 @@ export function createAgent(api) {
   const AGENT_URL = "/api/arena/agent";
   const MAX_HOPS = 6;   // a turn that cannot settle in six tool rounds is stuck
 
+  /* ── who is talking, for the chat log ─────────────────────────────────
+     The server writes every turn to its chat log (src/chats.py). It needs to
+     know which conversation a turn belongs to, and the page is the only one
+     that knows: one id per agent per page load, the same lifetime S.chats
+     has. The two analytics ids are the anonymous ones analytics.js minted —
+     they let /ops open the visitor's session beside the transcript — and are
+     read, never created, here. `chatMeta` is set by send() for the turn in
+     flight and read by httpSample; the host transport never sees it. */
+  const chatIds = {};
+  let chatMeta = null;
+  function rid() {
+    const a = new Uint8Array(12);
+    (window.crypto || {}).getRandomValues ? crypto.getRandomValues(a)
+      : a.forEach((_, i) => { a[i] = Math.random() * 256; });
+    return "c" + Array.from(a, (b) => b.toString(16).padStart(2, "0")).join("");
+  }
+  /* The greeting is sent only with the chat's FIRST visitor line, so the log
+     records it once — it is drawn by the page and never reaches the model. */
+  const greeted = {};
+  function metaFor(agentId, history) {
+    if (!chatIds[agentId]) chatIds[agentId] = rid();
+    const sess = lsJson("esb.sess.v1");
+    const first = !greeted[agentId] && history[0] && history[0].role === "assistant";
+    greeted[agentId] = true;
+    return {
+      chat: chatIds[agentId], agent: agentId, agent_name: infoFor(agentId).name,
+      vid: lsJson("esb.anon.v1") || "", sid: (sess && sess.id) || "",
+      page: location.pathname, greeting: first ? history[0].text : undefined,
+    };
+  }
+
+  /* An exchange the PAGE answered (the cashier's upsell chips): recorded
+     server-side without a model call. Fire-and-forget — a failed log must
+     never be something the player notices. */
+  function logLocal(agentId, history, said, reply) {
+    try {
+      fetch(AGENT_URL, { method: "POST", headers: { "Content-Type": "application/json" },
+        keepalive: true,
+        body: JSON.stringify(Object.assign({ log_only: true, said, reply },
+          metaFor(agentId, history))) }).catch(() => {});
+    } catch (e) { /* the log is best-effort */ }
+  }
+  function lsJson(k) { try { return JSON.parse(localStorage.getItem(k) || "null"); } catch (e) { return null; } }
+
   /* The HTTP transport, shaped to look exactly like the host's `sample`. */
   async function httpSample(messages, opts) {
     const tools = (opts.tools || []);
@@ -385,7 +434,10 @@ export function createAgent(api) {
     for (let hop = 0; hop < MAX_HOPS; hop++) {
       const r = await fetch(AGENT_URL, {
         method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ messages: msgs, system: opts.system, tools: wire }),
+        /* The greeting rides only on the first hop of a chat's first turn,
+           so the log records it once. */
+        body: JSON.stringify(Object.assign({ messages: msgs, system: opts.system, tools: wire },
+          chatMeta || {}, hop ? { greeting: undefined } : {})),
       });
       const d = await r.json().catch(() => ({}));
       if (!r.ok) {
@@ -453,9 +505,16 @@ export function createAgent(api) {
          nothing they did not already know. The thing they want confirmed is
          WHICH order Nova is looking at. */
       const it = c.items[0];
+      /* ⚠ An order missing options is ASKED about them (the owner's call,
+         2026-12-10): the chips under this line carry each option with its
+         price, so the question has its answers right below it. */
+      const extras = api.upsells ? api.upsells() : [];
       return it
         ? "Hey — I'm Nova. I've got your " + it.game + ", " + it.title + ", at "
-          + money(c.total) + ". Want me to run through it, or shall I open checkout?"
+          + money(c.total) + "."
+          + (extras.length
+            ? " Before checkout — want to add any extras? " + extras.map((u) => u.label).join(", ") + "."
+            : " Everything's on it — shall I open checkout?")
         : "Hey — I'm Nova, the cashier. Tell me the game and where you want to get to, and I'll price it.";
     }
     const g = D.games.find((x) => x.slug === ag.slug);
@@ -470,6 +529,7 @@ export function createAgent(api) {
         + "still configure and check out yourself from the booth.", offline: true, receipts: [] };
     }
     const receipts = [];
+    chatMeta = metaFor(agentId, history);
     const msgs = history.slice(-14).map((m) => ({ role: m.role, content: m.text }));
     while (msgs.length && msgs[0].role !== "user") msgs.shift();
     if (!msgs.length) return { text: "", receipts: [] };
@@ -500,5 +560,5 @@ export function createAgent(api) {
 
   // `ready()` is exported so the page can find out whether anybody is
   // THERE before it invites the visitor to talk to them
-  return { roster: () => ROSTER, infoFor, greeting, send, system, resolve, ready };
+  return { roster: () => ROSTER, infoFor, greeting, send, system, resolve, ready, logLocal };
 }

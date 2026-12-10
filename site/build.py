@@ -11396,6 +11396,7 @@ OPS_TABS = [
     ("mystery", "Mystery"),
     ("maildiscounts", "Mail discounts"),
     ("outbox", "Outbox"),
+    ("chats", "Agent chats"),
     ("boosters", "Boosters"),
     ("apps", "Applications"),
     ("demand", "Demand"),

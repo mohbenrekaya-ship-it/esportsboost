@@ -85,6 +85,11 @@ site/tools/.assetcache/
 site/maillog.ndjson
 maillog.ndjson
 
+# The agent chat log (src/chats.py): everything visitors typed to the arena's
+# agents and what the agents said back. Free text from strangers — PII.
+site/chats.ndjson
+chats.ndjson
+
 # ⚠ The account-stock store (src/stock.py): the LOGIN AND PASSWORD of every
 # League account we hold or have sold. This is the most sensitive file the
 # project can produce — a commit of it is a handover of the inventory. Never

@@ -662,6 +662,10 @@
                 // The outbox — every message actually sent, with its body.
                 // On demand only: it is the most sensitive payload here.
                 ob: null, obLoading: false, obError: null, obKind: "", obOpen: null,
+                // The agent chat log — every arena conversation (chats.py).
+                // On demand only; one transcript fetched per click.
+                ch: null, chLoading: false, chError: null, chAgent: "",
+                chOpen: null, chT: null, chTErr: null,
                 // Auto-refresh: poll the dashboard so the numbers stay live
                 // without a manual Refresh. Default on.
                 live: true };
@@ -745,6 +749,7 @@
           if (state.tab === "mystery") loadMystery();
           if (state.tab === "maildiscounts") loadMailDiscounts();
           if (state.tab === "outbox") loadOutbox();
+          if (state.tab === "chats") loadChats();
           return;
         }
         toGate();
@@ -4489,6 +4494,204 @@
     return f;
   }
 
+  /* ── Agent chats: every conversation with Nova and the booth experts ─────
+     Written by the agent proxy itself (src/chats.py), so a turn cannot reach
+     the model without landing here, and the reply shown is the one the API
+     actually returned. The list carries no bodies; a transcript is fetched
+     when a row is opened. */
+  var CH_OUT = { checkout: ["Opened checkout", "recovered"], cart: ["Added to cart", "issued"],
+                 extra: ["Took an extra", "mailed"],
+                 error: ["Hit an error", "expired"], talk: ["Talk only", "pending"] };
+
+  function loadChats() {
+    if (state.chLoading) return;
+    state.chLoading = true;
+    state.chError = null;
+    api({ action: "chats", token: state.token, days: state.days,
+          agent: state.chAgent }).then(function (res) {
+      state.chLoading = false;
+      if (res.status === 200 && res.body.chats) {
+        state.ch = res.body.chats;
+      } else if (res.status === 401) { toGate(); return; }
+      else if (res.status === 400 || res.status === 404) {
+        state.chError = "This server doesn't serve the chat log yet — restart it after deploying.";
+      } else {
+        state.chError = "Couldn't load the chats — the server returned " + res.status + ".";
+      }
+      if (state.tab === "chats") render();
+    }).catch(function () {
+      state.chLoading = false;
+      state.chError = "Couldn't reach the server. Is it running?";
+      if (state.tab === "chats") render();
+    });
+  }
+
+  function loadChat(id) {
+    state.chT = null; state.chTErr = null;
+    api({ action: "chat", token: state.token, id: id }).then(function (res) {
+      if (state.chOpen !== id) return;
+      if (res.status === 200 && res.body.chat) state.chT = res.body.chat;
+      else state.chTErr = res.status === 404 ? "That conversation has expired."
+        : "Couldn't load it — the server returned " + res.status + ".";
+      if (state.tab === "chats") render();
+    });
+  }
+
+  function chAgentLabel(r) {
+    if (r.agent === "checkout") return (r.name || "Nova") + " · cashier";
+    var slug = String(r.agent || "").replace(/^chat:/, "");
+    return (r.name ? r.name + " · " : "") + slug;
+  }
+
+  function chTranscript(t) {
+    var h = '<div style="display:flex;flex-direction:column;gap:8px;padding:6px 2px">';
+    (t.events || []).forEach(function (e) {
+      var when = new Date(e.at * 1000).toISOString().slice(11, 19);
+      var who = { greeting: "Agent (greeting)", user: "Visitor", assistant: "Agent",
+                  tool: "Tool call", result: "Tool result", error: "Error" }[e.role] || e.role;
+      var mine = e.role === "user";
+      var body = e.text ? esc(e.text) : "";
+      if (e.role === "tool") body = "<code>" + esc(e.name || "") + "</code> " +
+        '<span class="dim">' + esc(e.data || "") + "</span>";
+      if (e.role === "result") body = '<span class="dim">' + esc(e.data || "") + "</span>" +
+        (e.ok === 0 ? ' <span class="ostat ostat-expired">failed</span>' : "");
+      h += '<div style="align-self:' + (mine ? "flex-end" : "flex-start") +
+        ';max-width:78%;padding:9px 12px;border-radius:10px;font-size:13px;line-height:1.5;' +
+        "background:" + (mine ? "rgba(255,120,60,.14)" : (e.role === "tool" || e.role === "result")
+          ? "rgba(255,255,255,.02)" : "rgba(255,255,255,.05)") +
+        (e.role === "error" ? ";border:1px solid rgba(255,90,90,.4)" : "") + '">' +
+        '<div class="dim" style="font-size:11px;margin-bottom:3px">' + esc(who) + " · " + when +
+        "</div>" + body + "</div>";
+    });
+    return h + "</div>";
+  }
+
+  function panelChats() {
+    var f = document.createDocumentFragment();
+    var a = state.ch;
+    if (state.chError && !a) {
+      var er = document.createElement("div");
+      er.className = "card";
+      er.innerHTML = '<p class="empty">' + esc(state.chError) + "</p>";
+      f.appendChild(er);
+      return f;
+    }
+    if (!a) {
+      loadChats();
+      var w = document.createElement("div");
+      w.className = "card";
+      w.innerHTML = '<p class="empty">Loading the chats…</p>';
+      f.appendChild(w);
+      return f;
+    }
+
+    var intro = document.createElement("div");
+    intro.className = "banner";
+    intro.innerHTML = '<span class="ico">💬</span><div><strong>Every conversation with the ' +
+      "arena's agents.</strong> Written by the agent proxy as each turn passes through it, so " +
+      "nothing reaches the model without landing here — what the visitor typed, what the agent " +
+      "answered, every tool it called and what that tool returned. Refused turns (rate limit, " +
+      "upstream failure) are logged too. Keeps the last " + num(a.cap) + " conversations, each for " +
+      num(a.ttl_days) + " days. <b>This is free text from strangers</b> — treat it like the outbox." +
+      "</div>";
+    f.appendChild(intro);
+
+    var o = a.outcomes || {};
+    var kr = document.createElement("div");
+    kr.className = "kpis";
+    kr.appendChild(kpi("Conversations", num(a.total), undefined, "", true));
+    kr.appendChild(kpi("Visitor messages", num(a.user_msgs)));
+    kr.appendChild(kpi("Added to cart", num((o.cart || 0) + (o.checkout || 0))));
+    kr.appendChild(kpi("Took an extra", num(o.extra || 0)));
+    kr.appendChild(kpi("Opened checkout", num(o.checkout || 0)));
+    kr.appendChild(kpi("Errors", num(o.error || 0)));
+    f.appendChild(kr);
+
+    var bar = document.createElement("div");
+    bar.className = "card";
+    var chips = '<div class="card-hd"><h3>By agent</h3></div><div class="chips">';
+    var all = (a.agents || []).reduce(function (s, x) { return s + x.count; }, 0);
+    chips += '<button class="chip' + (state.chAgent ? "" : " on") + '" data-ch-agent="">All · ' +
+      num(all) + "</button>";
+    (a.agents || []).forEach(function (x) {
+      chips += '<button class="chip' + (state.chAgent === x.agent ? " on" : "") +
+        '" data-ch-agent="' + esc(x.agent) + '">' + esc(chAgentLabel(x)) + " · " +
+        num(x.count) + "</button>";
+    });
+    bar.innerHTML = chips + "</div>";
+    f.appendChild(bar);
+
+    var rows = a.recent || [];
+    var el = document.createElement("div");
+    el.className = "card";
+    el.innerHTML = '<div class="card-hd"><h3>Conversations</h3><span class="spacer"></span>' +
+      '<button class="btn btn-sm" type="button" data-export-chats>Export CSV</button></div>' +
+      '<p class="card-sub">Most recent activity first' +
+      (a.total > rows.length ? ", first " + num(rows.length) + " of " + num(a.total) : "") +
+      ". Times are UTC. Click a row to read the transcript.</p>";
+    if (!rows.length) {
+      el.insertAdjacentHTML("beforeend", '<p class="empty">No conversations in this period.</p>');
+      f.appendChild(el);
+    } else {
+      var html = '<div class="scroll-x"><table class="tbl"><thead><tr>' +
+        ["Last (UTC)", "Agent", "Opened with", "Msgs", "Outcome", "Country"]
+          .map(function (h) { return "<th>" + esc(h) + "</th>"; }).join("") +
+        "</tr></thead><tbody>";
+      rows.forEach(function (r) {
+        var when = new Date(r.last * 1000).toISOString().replace("T", " ").slice(0, 19);
+        var oc = CH_OUT[r.outcome] || CH_OUT.talk;
+        html += '<tr data-ch-row="' + esc(r.id) + '" style="cursor:pointer">' +
+          '<td class="dim">' + esc(when) + "</td>" +
+          "<td>" + esc(chAgentLabel(r)) + "</td>" +
+          '<td class="wrap-cell">' + (r.first ? esc(r.first) : '<span class="dim">—</span>') + "</td>" +
+          "<td>" + num(r.user_msgs) + "</td>" +
+          '<td><span class="ostat ostat-' + oc[1] + '">' + esc(oc[0]) + "</span></td>" +
+          '<td class="dim">' + esc(r.country || "—") + "</td></tr>";
+        if (state.chOpen === r.id) {
+          html += '<tr><td colspan="6">' + (state.chT ? chTranscript(state.chT)
+            : '<p class="empty">' + esc(state.chTErr || "Loading the transcript…") + "</p>") +
+            "</td></tr>";
+        }
+      });
+      el.insertAdjacentHTML("beforeend", html + "</tbody></table></div>");
+      el.querySelectorAll("[data-ch-row]").forEach(function (tr) {
+        tr.addEventListener("click", function () {
+          var id = tr.getAttribute("data-ch-row");
+          state.chOpen = state.chOpen === id ? null : id;
+          if (state.chOpen) loadChat(id);
+          render();
+        });
+      });
+      el.querySelector("[data-export-chats]").addEventListener("click", function () {
+        var cols = ["id", "started_utc", "last_utc", "agent", "visitor_msgs", "outcome",
+                    "country", "first_message", "visitor_id", "session_id"];
+        var lines = [cols.join(",")];
+        rows.forEach(function (r) {
+          lines.push([r.id, new Date(r.started * 1000).toISOString(),
+                      new Date(r.last * 1000).toISOString(), chAgentLabel(r), r.user_msgs,
+                      r.outcome, r.country, r.first, r.vid, r.sid]
+            .map(function (c) { return '"' + String(c == null ? "" : c).replace(/"/g, '""') + '"'; })
+            .join(","));
+        });
+        var link = document.createElement("a");
+        link.href = URL.createObjectURL(new Blob([lines.join("\n")], { type: "text/csv" }));
+        link.download = "esb-agent-chats-" + new Date().toISOString().slice(0, 10) + ".csv";
+        link.click();
+        setTimeout(function () { URL.revokeObjectURL(link.href); }, 1000);
+      });
+      f.appendChild(el);
+    }
+
+    bar.querySelectorAll("[data-ch-agent]").forEach(function (b) {
+      b.addEventListener("click", function () {
+        state.chAgent = b.getAttribute("data-ch-agent");
+        state.ch = null; state.chOpen = null;
+        loadChats(); render();
+      });
+    });
+    return f;
+  }
+
   function loadMailDiscounts() {
     if (state.mlLoading) return;
     state.mlLoading = true;
@@ -5162,6 +5365,7 @@
     mystery: panelMystery,
     maildiscounts: panelMailDiscounts,
     outbox: panelOutbox,
+    chats: panelChats,
     accounts: panelAccounts,
     guides: panelGuides, boosters: panelBoosters, apps: panelApps,
     demand: panelDemand,

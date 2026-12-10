@@ -388,6 +388,8 @@ async function boot() {
       return had ? had.game + " · " + had.title : "";
     },
     cartMax: 1,
+    // the cashier's priced upsells, for Nova's greeting — see cartUpsells()
+    upsells: () => cartUpsells(),
     removeItem: (i) => { S.cart.splice(i, 1); paintTop(); pushCashier(); },
     applyCode: (code) => {
       const want = String(code || "").trim().toUpperCase();
@@ -2318,14 +2320,25 @@ function renderChat() {
     + (S.chatBusy ? '<div class="ch-a ch-wait"><i></i><i></i><i></i></div>' : "")
     + "</div>";
 
-  // suggestions only until the player has said something
-  if (!log.some((m) => m.role === "user")) {
+  /* ⚠ AT THE CASHIER, WITH AN ORDER IN THE CART, THE CHIPS ARE THE UPSELL AND
+     NOTHING ELSE (the owner's call, 2026-12-10). Every option the order does
+     not carry yet is offered with its price in brackets — "Priority order
+     (+$9)" — and they stay under the conversation until each one is taken,
+     not only before the first message. The general questions ("Is my account
+     safe?", "Check me out") came off: the footer already has Checkout, and a
+     safety question is one the player can type. */
+  const ups = !g && S.cart.length ? cartUpsells() : [];
+  if (ups.length && !S.chatBusy) {
+    b += '<div class="ch-ideas">' + ups.map((u) =>
+      '<button class="ch-idea ch-up" data-upsell="' + esc(u.id) + '">' + esc(u.label)
+      + "</button>").join("") + "</div>";
+  } else if (!log.some((m) => m.role === "user") && !S.cart.length) {
+    // suggestions only until the player has said something
     const ideas = g
       ? ["Best way to climb from " + g.ladder[S.from] + "?", "Solo or duo — which is safer?",
          "How long to " + g.ladder[Math.min(g.ladder.length - 1, S.from + 8)] + "?"]
-      : (S.cart.length ? ["Check me out", "Add priority to my order", "Is my account safe?"]
-         : ["LoL Gold IV to Platinum IV, how much?", "Fastest option for Valorant Silver?",
-            "Is my account safe?"]);
+      : ["LoL Gold IV to Platinum IV, how much?", "Fastest option for Valorant Silver?",
+         "Is my account safe?"];
     b += '<div class="ch-ideas">' + ideas.map((t) =>
       '<button class="ch-idea" data-idea="' + esc(t) + '">' + esc(t) + "</button>").join("") + "</div>";
   }
@@ -2404,6 +2417,7 @@ function wireChat() {
     blip(); openSheet("booth");
   });
   on("[data-idea]", "click", (e) => sendChat(e.currentTarget.dataset.idea));
+  on("[data-upsell]", "click", (e) => takeUpsell(e.currentTarget.dataset.upsell));
   const inp = $("[data-chin]", sheetEl), snd = $("[data-chsend]", sheetEl);
   if (snd) snd.addEventListener("click", () => sendChat(inp && inp.value));
   const go = $("[data-chgo]", sheetEl);
@@ -2415,6 +2429,70 @@ function wireChat() {
     });
     if (!S.chatBusy) inp.focus();
   }
+}
+
+/* ── the cashier's upsell ─────────────────────────────────────────────────
+   The cart row keeps the site's order shape (`siteOrder()`), so the state it
+   was priced from is rebuilt from it and re-quoted through the ONE quote() —
+   the bracketed figure on a chip is the difference that option makes to THIS
+   order's total, never a typed percentage. */
+function rowState(row) {
+  const gi = S.data.games.findIndex((x) => x.slug === row.slug);
+  if (gi < 0 || !row.order || row.coaching) return null;
+  const g = S.data.games[gi], o = row.order;
+  return {
+    gi, svc: o.service, from: Math.max(0, g.ladder.indexOf(o.from)),
+    to: Math.max(0, g.ladder.indexOf(o.to)),
+    n: o.service === "wins" ? o.wins : o.service === "placements" ? o.placements : 3,
+    unranked: !!o.unranked, mode: o.mode, region: o.region,
+    addons: new Set(o.addons || []), coach: o.coach, pack: o.pack,
+    promoPct: S.promoPct || 0, promoCode: S.promoCode || "",
+  };
+}
+
+function cartUpsells() {
+  const st = rowState(S.cart[0] || {});
+  if (!st) return [];
+  const q0 = quote(st);
+  if (!q0.ok) return [];
+  const g = S.data.games[st.gi];
+  return ["priority", MODE_ADDON[st.mode], "stream"].filter((id) => {
+    if (!id || st.addons.has(id)) return false;
+    const a = addonById(id);
+    return a && !a.incl && (!a.mode || a.mode === st.mode)
+      && (id !== "schedule" || g.offers.duo);
+  }).map((id) => {
+    const next = Object.assign({}, st, { addons: new Set([...st.addons, id]) });
+    const q1 = quote(next);
+    const d = q1.ok ? q1.total - q0.total : 0;
+    return { id, st: next, q: q1, name: addonById(id).name,
+             label: addonById(id).name + " (" + (d > 0 ? "+" + money(d) : "free") + ")" };
+  }).filter((u) => u.q.ok);
+}
+
+/* Taken on the spot rather than sent to the model: it is one known option on
+   a known order, so it needs no reply to be correct, it costs nothing, and it
+   still works when the agents are switched off. Nova's line is written here
+   for the same reason — and it is logged to the chat store through
+   logLocalTurn(), so a transcript in /ops still shows the upsell taken. */
+function takeUpsell(id) {
+  const u = cartUpsells().find((x) => x.id === id);
+  if (!u || S.chatBusy) return;
+  putInCart(u.st, u.q);
+  S.audio && S.audio.coin();
+  paintTop(); pushCashier();
+  const t = cartTotals();
+  const rest = cartUpsells();
+  const said = "Add " + u.label;
+  const reply = "Done — " + u.name + " is on your order. New total " + money(t.total) + "."
+    + (rest.length ? " Want " + (rest.length === 1 ? "the other one" : "anything else") + " too?"
+       : " Ready when you are — hit Checkout.");
+  const log = chatLog();
+  log.push({ role: "user", text: said, receipts: [] });
+  log.push({ role: "assistant", text: reply, receipts: [] });
+  S.ai.logLocal && S.ai.logLocal(S.agent, log, said, reply);
+  blip();
+  renderChat();
 }
 
 async function sendChat(raw) {

@@ -38,6 +38,7 @@ import guides
 import insights
 import maillist
 import maillog
+import chats
 import mystery
 import orders
 import stock
@@ -345,6 +346,20 @@ def process_ops(raw):
         # to them, live discount codes included.
         kind = str(body.get("kind") or "").strip()[:32]
         return 200, {"outbox": maillog.summary(days, kind=kind)}
+
+    if action == "chats":
+        # Every conversation with the arena's agents, written by the agent
+        # proxy itself (chats.py). Free text strangers typed, so it is fetched
+        # on demand like the outbox and never bundled into a refresh.
+        agent = str(body.get("agent") or "").strip()[:48]
+        return 200, {"chats": chats.summary(days, agent=agent)}
+
+    if action == "chat":
+        # One full transcript, on demand — the list never carries the bodies.
+        t = chats.transcript(body.get("id"))
+        if not t:
+            return 404, {"error": "not_found"}
+        return 200, {"chat": t}
 
     if action == "mystery":
         # The mystery-discount store — the emails the configurator modal

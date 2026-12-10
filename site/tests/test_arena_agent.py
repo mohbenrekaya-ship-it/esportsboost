@@ -17,6 +17,13 @@ import time
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "src"))
 
+# Every turn the proxy handles is written to the chat log, so point it at a
+# throwaway file — a test run must never write into the real transcripts.
+import tempfile  # noqa: E402
+for _k in ("UPSTASH_REDIS_REST_URL", "UPSTASH_REDIS_REST_TOKEN"):
+    os.environ.pop(_k, None)
+os.environ["CHATS_LOG"] = os.path.join(tempfile.mkdtemp(), "chats.ndjson")
+
 import arena_agent  # noqa: E402
 
 PASS = FAIL = 0

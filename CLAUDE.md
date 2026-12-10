@@ -3808,6 +3808,39 @@ only honest answer available was a shrug.
   bundled into a refresh, and it needs the same lawful basis, privacy-policy line and
   deletion path as carts / mystery / accounts before launch.
 
+## Agent chats — `chats.py`, every conversation with the arena's agents
+
+`src/chats.py` records every conversation between a visitor and Nova or a booth expert; the
+/ops **Agent chats** tab reads it (list via the `chats` action, one transcript per click via
+`chat`). Same house rules as the other stores: stdlib, Upstash in prod (`esb:chat:<id>` LIST +
+`esb:chats:meta` / `:n` HASHes + `esb:chats:idx` ZSET), `chats.ndjson` in dev.
+
+- **The server writes it, inside `arena_agent.process()`**, so no turn reaches the model without
+  being recorded, and the reply stored is the one the API returned. Only the LAST message of each
+  request is new (the page resends recent history), so that is all a turn adds: the visitor's
+  line, or the tool results the browser posted back — then the model's text and tool calls.
+  Refused turns (429, upstream failure) are recorded as `error`.
+- **The page contributes ids only**: a conversation id per agent per page load, the agent id,
+  the greeting (drawn locally, sent once) and the two anonymous analytics ids, so a transcript
+  can be read beside its /ops session.
+- **The cashier's priced upsell chips are answered by the page** (no model call) and logged
+  through `{log_only: true}` on the same route, with the reply marked `name: page` — never
+  passed off as the model's. Works with no API key; counts against the same rate limit.
+- **`record()` never raises** — a logging failure must not become a dead chat.
+- ⚠ **Free text from strangers, possibly a password the agent was told to refuse.** Fetched on
+  demand only, capped (`CHATS_MAX` 5000 conversations, `CHATS_TTL` 90 days on Upstash), and it
+  needs a privacy-policy line, a disclosure in the arena and a deletion path before launch.
+- Tests: `python3 site/tests/test_chats.py`. `test_arena_agent.py` points `CHATS_LOG` at a temp
+  file so a run never writes into the real transcripts.
+
+### Nova's chips are the upsell (2026-12-10, the owner's call)
+
+With an order in the cart, Nova's greeting asks about every option the order does not carry yet
+and the chips under it offer each with its price in brackets — "Priority order (+$11)",
+"Watch your booster play (free)". The figure is `quote()` with the option minus `quote()`
+without it, never a typed percentage (`cartUpsells()` in arena.js). Chips stay until each is
+taken; the general questions ("Is my account safe?", "Check me out") came off that state.
+
 ## Mail discounts — one view over every captured address
 
 `src/maillist.py` + the `/ops` **Mail discounts** tab. One row per email address,

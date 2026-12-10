@@ -24,6 +24,11 @@ message proxy: it forwards a turn, returns whatever the model said, and holds
 no conversation state at all. Statelessness is also what makes it safe to run
 on a serverless function that freezes between calls.
 
+It does WRITE a transcript, though, and that is not the same as holding state:
+every turn that passes through is appended to `chats.py` (the /ops Chats tab)
+— the visitor's text, the model's reply, each tool it called and what that
+tool returned. Nothing is ever read back from it to answer a turn.
+
 ⚠ IT IS A PUBLIC ENDPOINT SPENDING OUR MONEY, and that is its defining risk —
 not a hypothetical one. An unguarded proxy with a key behind it is free Claude
 for anybody who finds it, billed to us. Four things bound it and none is
@@ -64,8 +69,10 @@ import urllib.request
 
 try:
     from . import analytics
+    from . import chats
 except ImportError:                                   # pragma: no cover
     import analytics
+    import chats
 
 API_URL = "https://api.anthropic.com/v1/messages"
 API_VERSION = "2023-06-01"
@@ -310,14 +317,20 @@ def process(raw, header_get):
     `stop_reason` — because the BROWSER runs the tool loop and needs the
     `tool_use` blocks to do it.
     """
+    try:
+        body = json.loads(raw.decode("utf-8") if isinstance(raw, bytes) else raw)
+    except (ValueError, AttributeError, UnicodeDecodeError, TypeError):
+        body = None
+    # A log-only exchange spends nothing, so it is accepted with or without a key.
+    if isinstance(body, dict) and body.get("log_only") is True:
+        return _log_only(body, header_get)
+
     if not configured():
         # The documented degrade. The arena reads this and keeps the agents
         # switched off rather than drawing an Ask bar that cannot answer.
         return 503, {"error": "not_configured"}
 
-    try:
-        body = json.loads(raw.decode("utf-8") if isinstance(raw, bytes) else raw)
-    except (ValueError, AttributeError, UnicodeDecodeError):
+    if body is None:
         return 400, {"error": "bad_json"}
 
     try:
@@ -326,7 +339,10 @@ def process(raw, header_get):
         return 400, {"error": str(e)}
 
     cid = _client_id(header_get)
+    log = _chat_logger(body, messages, cid, header_get)
+
     if _too_many(cid):
+        log(error="rate_limited")
         return 429, {"error": "rate_limited",
                      "message": "You've asked a lot in a short time — give it a few "
                                 "minutes, or configure your boost at the booth."}
@@ -336,10 +352,74 @@ def process(raw, header_get):
         res = call(messages, system, tools)
     except AgentError as e:
         reason = str(e)
+        log(error=reason)
         return (503 if reason in ("not_configured", "unreachable") else 502,
                 {"error": reason})
 
+    content = res.get("content") or []
+    log(reply=content)
     return 200, {
-        "content": res.get("content") or [],
+        "content": content,
         "stop_reason": res.get("stop_reason") or "end_turn",
     }
+
+
+def _log_only(body, header_get):
+    """POST {log_only: true, chat, agent, said, reply} → record, no model call.
+
+    The cashier's upsell chips are answered by the PAGE, not the model (an
+    option on a known order needs no model to be right, and must work with
+    the agents off) — so without this they would be the one exchange missing
+    from the transcript. It spends no money, but it is public and writes to a
+    store, so it counts against the same per-client allowance as a real turn.
+    The reply is the page's own line and is recorded as such (`name: page`),
+    never as something the model said.
+    """
+    cid = _client_id(header_get)
+    if _too_many(cid):
+        return 429, {"error": "rate_limited"}
+    _note_turn(cid)
+    agent = chats.clean_agent(body.get("agent"))
+    chat_id = chats.clean_id(body.get("chat")) or chats.fallback_id(cid, agent)
+    evs = []
+    greet = _s(body.get("greeting"), 1000)
+    if greet:
+        evs.append(chats.event("greeting", greet))
+    said, reply = _s(body.get("said"), 600), _s(body.get("reply"), 1000)
+    if said:
+        evs.append(chats.event("user", said))
+    if reply:
+        evs.append(chats.event("assistant", reply, name="page"))
+    ok = chats.record(chat_id, agent, [e for e in evs if e], meta={
+        "name": body.get("agent_name"), "vid": body.get("vid"),
+        "sid": body.get("sid"), "page": body.get("page"),
+        "country": header_get("x-vercel-ip-country") or "",
+    })
+    return 200, {"ok": bool(ok)}
+
+
+def _chat_logger(body, messages, client_id, header_get):
+    """Returns log(reply=None, error="") that records this turn in chats.py.
+
+    ⚠ Recording is best-effort and must never cost the player their answer:
+    chats.record() never raises, and this wrapper swallows anything around it.
+    The conversation id, agent id, greeting and the anonymous analytics ids
+    come from the page; the reply recorded is the one the API returned.
+    """
+    def log(reply=None, error=""):
+        try:
+            agent = chats.clean_agent(body.get("agent"))
+            chat_id = chats.clean_id(body.get("chat")) or chats.fallback_id(client_id, agent)
+            evs = []
+            greet = _s(body.get("greeting"), 1000)
+            if greet:
+                evs.append(chats.event("greeting", greet))
+            evs += chats.events_from_turn(messages, reply=reply, error=error)
+            chats.record(chat_id, agent, evs, meta={
+                "name": body.get("agent_name"), "vid": body.get("vid"),
+                "sid": body.get("sid"), "page": body.get("page"),
+                "country": header_get("x-vercel-ip-country") or "",
+            })
+        except Exception:                                       # noqa: BLE001
+            pass
+    return log
