@@ -177,6 +177,13 @@ browser ──beacon──► /api/collect ──► analytics.py (store) ──
 
 ### The pricing formula lives in one Python module + one JS mirror — keep them identical
 
+⚠ **EVERY PRICE WAS RAISED 25% ON 2026-12-10** (the owner's call), on top of everything below:
+`PER_DIVISION` 20.08 → 25.10, `PER_STEP` 5.41 → 6.76, every row of League's and Valorant's three
+tables, the coaches' `rate`s, `BUNDLES` (floored, same invariant as below) and — unlike the cut —
+**the accounts price list too**, rounded to the nearest `.90` so the endings survive. The arena's
+`arena.json` is a precomputed copy and was regenerated with `gen_data.py`; it goes stale on every
+re-price otherwise. The cut below is history; its figures are the pre-raise ones.
+
 ⚠ **ALL BOOSTING PRICES WERE CUT 15% ON 2026-09-09** (the owner's call), on top of the 21% cut of
 2026-08-30. What moved: `PER_DIVISION` (23.62 → 20.08), `PER_STEP` (6.36 → 5.41), and every value in
 League's and Valorant's `prices` / `win_prices` / `placement_prices` tables — those two are the only

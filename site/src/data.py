@@ -99,8 +99,16 @@ def company_registration():
     return "Registered in %s, company number %s" % (c["registry"], c["number"])
 
 
-PER_DIVISION = 20.08  # per-win / per-placement base; belongs in server-side pricing config
-PER_STEP = 5.41       # per single division rung on the ladder (see subdivide() below)
+# ⚠ EVERY PRICE WAS RAISED 25% ON 2026-12-10 (the owner's call): PER_DIVISION
+# (20.08 → 25.10), PER_STEP (5.41 → 6.76), every row of League's and Valorant's
+# prices / win_prices / placement_prices tables, the coaches' hourly rates, the
+# BUNDLES flat prices (floored, so a bundle still never costs more than the plain
+# order) and the account price list (rounded to the nearest .90 to keep its
+# endings). Dollar figures in comments elsewhere in this file predate it. The arena
+# keeps a precomputed copy — `python3 -I site/proto/arena/gen_data.py` after any
+# re-price — and a running serve.py must be RESTARTED (see CLAUDE.md).
+PER_DIVISION = 25.10  # per-win / per-placement base; belongs in server-side pricing config
+PER_STEP = 6.76       # per single division rung on the ladder (see subdivide() below)
 
 
 class Ladder(list):
@@ -252,9 +260,9 @@ GAMES = [
         #   of the table they buy a cutoff rather than a rank: Challenger is the region's
         #   top ~200 and it moves daily, so `note` says those orders are re-quoted before
         #   payment and the advertised figure is the floor, never the contract.
-        prices={"Iron": 4.63, "Bronze": 6.18, "Silver": 6.95, "Gold": 9.27,
-                "Platinum": 14.67, "Emerald": 23.17, "Diamond": 37.07, "Master": 46.33,
-                "Grandmaster": 399.00, "Challenger": 749.00},
+        prices={"Iron": 5.79, "Bronze": 7.72, "Silver": 8.69, "Gold": 11.59,
+                "Platinum": 18.34, "Emerald": 28.96, "Diamond": 46.34, "Master": 57.91,
+                "Grandmaster": 498.75, "Challenger": 936.25},
         # ⚠ The two apex rungs need a DAY floor as much as a price, and for the same
         # reason: they are tier spans, not divisions. `DAYS_PER_RUNG` quotes one rung at
         # about a day, which on a $637 Grandmaster → Challenger order is a promise the
@@ -275,14 +283,14 @@ GAMES = [
         # sheet: Master $15, Grandmaster $20, Challenger $25, i.e. 1 : 1.33 : 1.67. That
         # ratio is applied to this table's own Master figure rather than the seller's, so
         # the shape is the market's and the price level stays ours.
-        win_prices={"Iron": 2.32, "Bronze": 2.32, "Silver": 3.09, "Gold": 3.86,
-                    "Platinum": 6.18, "Emerald": 10.04, "Diamond": 15.44, "Master": 30.89,
-                    "Grandmaster": 41.08, "Challenger": 51.59},
+        win_prices={"Iron": 2.90, "Bronze": 2.90, "Silver": 3.86, "Gold": 4.83,
+                    "Platinum": 7.72, "Emerald": 12.55, "Diamond": 19.30, "Master": 38.61,
+                    "Grandmaster": 51.35, "Challenger": 64.49},
         # Per-tier price of one placement game, same shape as win_prices. Unranked
         # has no rank to read, so it prices at the ladder floor (Iron → 3).
-        placement_prices={"Iron": 2.32, "Bronze": 2.32, "Silver": 3.09, "Gold": 3.86,
-                          "Platinum": 6.18, "Emerald": 10.04, "Diamond": 15.44, "Master": 30.89,
-                          "Grandmaster": 41.08, "Challenger": 51.59},
+        placement_prices={"Iron": 2.90, "Bronze": 2.90, "Silver": 3.86, "Gold": 4.83,
+                          "Platinum": 7.72, "Emerald": 12.55, "Diamond": 19.30, "Master": 38.61,
+                          "Grandmaster": 51.35, "Challenger": 64.49},
         services="Elo boost · placements · net wins · duo · coaching",
         regions=["North America", "Europe West", "EU Nordic & East", "Oceania"],
         blurb="Solo/duo and flex, across NA and EU. Your booster plays your account inside your "
@@ -328,9 +336,9 @@ GAMES = [
         #   ⚠ A BUSINESS CALL, not arithmetic, and it buys a cutoff rather than a rank:
         #   Radiant is the top ~500 per region and moves daily, so `note` says the order
         #   is re-quoted before payment and this figure is the floor, never the contract.
-        prices={"Iron": 3.09, "Bronze": 3.09, "Silver": 3.86, "Gold": 5.41,
-                "Platinum": 6.95, "Diamond": 13.9, "Ascendant": 27.03, "Immortal": 77.22,
-                "Radiant": 499.00},
+        prices={"Iron": 3.86, "Bronze": 3.86, "Silver": 4.83, "Gold": 6.76,
+                "Platinum": 8.69, "Diamond": 17.38, "Ascendant": 33.79, "Immortal": 96.53,
+                "Radiant": 623.75},
         # ⚠ Same reasoning as League's: Radiant is a tier span, so the per-rung day rate
         # would quote a $424 order at about a day. The one seller publishing a delivery
         # time for Immortal 3 → Radiant quotes 10 days; this is set at 21 because that
@@ -343,13 +351,13 @@ GAMES = [
         # sheet charges $11 at Immortal 3 and $22 at Radiant — a clean doubling, applied
         # to this table's own Immortal figure so the shape is the market's and the price
         # level stays ours.
-        win_prices={"Iron": 2.32, "Bronze": 2.32, "Silver": 3.09, "Gold": 3.86,
-                    "Platinum": 4.63, "Diamond": 7.73, "Ascendant": 11.59, "Immortal": 16.99,
-                    "Radiant": 33.98},
+        win_prices={"Iron": 2.90, "Bronze": 2.90, "Silver": 3.86, "Gold": 4.83,
+                    "Platinum": 5.79, "Diamond": 9.66, "Ascendant": 14.49, "Immortal": 21.24,
+                    "Radiant": 42.47},
         # Placements share the win table; unranked prices at the floor (Iron → 3).
-        placement_prices={"Iron": 2.32, "Bronze": 2.32, "Silver": 3.09, "Gold": 3.86,
-                          "Platinum": 4.63, "Diamond": 7.73, "Ascendant": 11.59, "Immortal": 16.99,
-                          "Radiant": 33.98},
+        placement_prices={"Iron": 2.90, "Bronze": 2.90, "Silver": 3.86, "Gold": 4.83,
+                          "Platinum": 5.79, "Diamond": 9.66, "Ascendant": 14.49, "Immortal": 21.24,
+                          "Radiant": 42.47},
         services="Rank boost · placements · unrated wins · duo · coaching",
         regions=["North America", "Europe", "Asia", "Latin America"],
         # Same shape as League's: what is covered, then what actually happens to
@@ -1137,13 +1145,13 @@ _ADDON_BY_ID = {a["id"]: a for a in ADDONS}
 # it. Calendar and payment integration are unbuilt — see CLAUDE.md / the handoff.
 COACHES = [
     dict(handle="renata", name="Renata", rating="5.0", role="Support main",
-         rank="Challenger", rate=32),
+         rank="Challenger", rate=40),
     dict(handle="kpossan", name="Kossan", rating="4.9", role="Jungle · macro",
-         rank="Grandmaster", rate=28),
+         rank="Grandmaster", rate=35),
     dict(handle="mireille", name="Mireille", rating="4.9", role="Mid · roams",
-         rank="Master", rate=24),
+         rank="Master", rate=30),
     dict(handle="tavi", name="Tavi", rating="4.8", role="Top · matchups",
-         rank="Master", rate=22),
+         rank="Master", rate=27.5),
 ]
 
 # Hour packs: the only discount coaching ever carries. `disc` is a real, chosen
@@ -1385,12 +1393,12 @@ ACCOUNT_DELIVERY = [
 # sheet before this page takes traffic.
 ACCOUNTS = [
     dict(id="lol-unranked-basic", name="Unranked · Basic", tier="Unranked",
-         shape="ring1", price=dict(usd=49.90, eur=24.90, gbp=24.90),
+         shape="ring1", price=dict(usd=61.90, eur=30.90, gbp=30.90),
          champs=20, be=0, hours=100, stock=34,
          badge="", season=False,
          note="Ranked ready",),
     dict(id="lol-unranked-premium", name="Unranked · Premium", tier="Unranked",
-         shape="ring2", price=dict(usd=59.90, eur=34.90, gbp=34.90),
+         shape="ring2", price=dict(usd=74.90, eur=43.90, gbp=43.90),
          champs=50, be=0, hours=150, stock=24,
          badge="Best seller", season=False,
          note="Ranked ready",),
@@ -1404,7 +1412,7 @@ ACCOUNTS = [
          # shards are ACCOUNT_EU_CUT (5) cheaper — so the euro ROW is 34.90 and
          # renders as €29.90 where it was asked for. GBP mirrors EUR, the
          # standing rule. Re-derive both from the shard price if the cut moves.
-         shape="ring3", price=dict(usd=62.90, eur=34.90, gbp=34.90),
+         shape="ring3", price=dict(usd=78.90, eur=43.90, gbp=43.90),
          be=(30000, 60000), hours=150, stock=14,
          badge="", season=False,
          # ⚠ "Ranked ready" on a listing that unlocks NO champions, which is
@@ -1417,17 +1425,17 @@ ACCOUNTS = [
          # support ticket it produces is "I cannot queue ranked".
          note="Ranked ready",),
     dict(id="lol-iron", name="Iron", tier="Iron",
-         shape="diamond", price=dict(usd=84.90, eur=49.90, gbp=49.90),
+         shape="diamond", price=dict(usd=105.90, eur=61.90, gbp=61.90),
          be=0, hours=120, stock=18,
          badge="", season=True,
          note="Previous season rewards",),
     dict(id="lol-bronze", name="Bronze", tier="Bronze",
-         shape="triangle", price=dict(usd=69.90, eur=49.90, gbp=49.90),
+         shape="triangle", price=dict(usd=86.90, eur=61.90, gbp=61.90),
          be=0, hours=200, stock=16,
          badge="", season=True,
          note="Previous season rewards",),
     dict(id="lol-silver", name="Silver", tier="Silver",
-         shape="pentagon", price=dict(usd=72.90, eur=52.90, gbp=52.90),
+         shape="pentagon", price=dict(usd=90.90, eur=65.90, gbp=65.90),
          be=0, hours=300, stock=15,
          badge="", season=True,
          note="Previous season rewards",),
@@ -1438,12 +1446,12 @@ ACCOUNTS = [
          # one and `test_account_prices_climb_with_rank()` reports it. 54.90
          # clears Silver and stays under Platinum's 59.90. Re-check both
          # neighbours if any of the three moves.
-         shape="hexagon", price=dict(usd=84.90, eur=54.90, gbp=54.90),
+         shape="hexagon", price=dict(usd=105.90, eur=68.90, gbp=68.90),
          be=0, hours=450, stock=13,
          badge="", season=True,
          note="Previous season rewards",),
     dict(id="lol-platinum", name="Platinum", tier="Platinum",
-         shape="octagon", price=dict(usd=109.90, eur=59.90, gbp=59.90),
+         shape="octagon", price=dict(usd=136.90, eur=74.90, gbp=74.90),
          be=0,
          hours=650, stock=11, badge="", season=True,
          note="Previous season rewards",),
@@ -1451,17 +1459,17 @@ ACCOUNTS = [
     # figure nobody chose. €74.90 sits in the Platinum→Diamond gap so the ladder
     # stays ordered; replace it with the real number.
     dict(id="lol-emerald", name="Emerald", tier="Emerald",
-         shape="kite", price=dict(usd=149.90, eur=74.90, gbp=74.90),
+         shape="kite", price=dict(usd=186.90, eur=93.90, gbp=93.90),
          be=0, hours=900, stock=12,
          badge="", season=True,
          note="Previous season rewards",),
     dict(id="lol-diamond", name="Diamond", tier="Diamond",
-         shape="facet", price=dict(usd=219.90, eur=89.90, gbp=89.90),
+         shape="facet", price=dict(usd=274.90, eur=111.90, gbp=111.90),
          be=0, hours=1300, stock=11,
          badge="", season=True,
          note="Previous season rewards",),
     dict(id="lol-master", name="Master", tier="Master",
-         shape="star", price=dict(usd=309.90, eur=189.90, gbp=189.90),
+         shape="star", price=dict(usd=386.90, eur=236.90, gbp=236.90),
          be=0, hours=2500, stock=10,
          badge="", season=True,
          note="Previous season rewards",),
@@ -2051,50 +2059,50 @@ BUNDLES = {
     # expensive order and a three-tier one would land on Master. None targets
     # Master (LP/leaderboard-gated — the top-rank rule above).
     "League of Legends": [
-        ("Iron", "Gold", 51),         # 3 tiers · full $89  · cheapest normal $62
-        ("Bronze", "Platinum", 67),   # 3 tiers · full $115 · cheapest normal $80
-        ("Silver", "Emerald", 100),   # 3 tiers · full $164 · cheapest normal $119
-        ("Platinum", "Diamond", 109),  # 2 tiers · full $204 · cheapest normal $130
-        ("Bronze", "Diamond", 211),   # 5 tiers · full $320 · cheapest normal $253
-        ("Iron", "Diamond", 235),     # 6 tiers · full $343 · cheapest normal $278
+        ("Iron", "Gold", 63),         # 3 tiers · full $89  · cheapest normal $62
+        ("Bronze", "Platinum", 83),   # 3 tiers · full $115 · cheapest normal $80
+        ("Silver", "Emerald", 125),   # 3 tiers · full $164 · cheapest normal $119
+        ("Platinum", "Diamond", 136),  # 2 tiers · full $204 · cheapest normal $130
+        ("Bronze", "Diamond", 263),   # 5 tiers · full $320 · cheapest normal $253
+        ("Iron", "Diamond", 293),     # 6 tiers · full $343 · cheapest normal $278
     ],
     "Valorant": [
-        ("Iron", "Silver", 15), ("Bronze", "Gold", 17), ("Silver", "Platinum", 22),
-        ("Gold", "Platinum", 11), ("Platinum", "Diamond", 18), ("Diamond", "Ascendant", 35),
+        ("Iron", "Silver", 18), ("Bronze", "Gold", 21), ("Silver", "Platinum", 27),
+        ("Gold", "Platinum", 13), ("Platinum", "Diamond", 22), ("Diamond", "Ascendant", 43),
     ],
     "Teamfight Tactics": [
-        ("Iron", "Silver", 28), ("Bronze", "Gold", 29), ("Silver", "Platinum", 32),
-        ("Gold", "Platinum", 17), ("Platinum", "Emerald", 20), ("Emerald", "Diamond", 20),
+        ("Iron", "Silver", 35), ("Bronze", "Gold", 36), ("Silver", "Platinum", 40),
+        ("Gold", "Platinum", 21), ("Platinum", "Emerald", 25), ("Emerald", "Diamond", 25),
     ],
     "Marvel Rivals": [
-        ("Bronze", "Gold", 25), ("Silver", "Platinum", 24), ("Gold", "Diamond", 27),
-        ("Platinum", "Diamond", 14), ("Diamond", "Grandmaster", 15),
-        ("Grandmaster", "Celestial", 16),
+        ("Bronze", "Gold", 31), ("Silver", "Platinum", 30), ("Gold", "Diamond", 33),
+        ("Platinum", "Diamond", 17), ("Diamond", "Grandmaster", 18),
+        ("Grandmaster", "Celestial", 20),
     ],
     "Overwatch 2": [
-        ("Bronze", "Gold", 39), ("Silver", "Platinum", 43), ("Gold", "Diamond", 49),
-        ("Platinum", "Diamond", 27), ("Diamond", "Master", 30),
-        ("Master", "Grandmaster", 33),
+        ("Bronze", "Gold", 48), ("Silver", "Platinum", 53), ("Gold", "Diamond", 61),
+        ("Platinum", "Diamond", 33), ("Diamond", "Master", 37),
+        ("Master", "Grandmaster", 41),
     ],
     "Rocket League": [
-        ("Bronze", "Gold", 24), ("Silver", "Platinum", 25), ("Gold", "Diamond", 28),
-        ("Platinum", "Diamond", 15), ("Diamond", "Champion", 17),
-        ("Champion", "Grand Champion", 17),
+        ("Bronze", "Gold", 30), ("Silver", "Platinum", 31), ("Gold", "Diamond", 35),
+        ("Platinum", "Diamond", 18), ("Diamond", "Champion", 21),
+        ("Champion", "Grand Champion", 21),
     ],
     "Dota 2": [
-        ("Herald", "Crusader", 55), ("Guardian", "Archon", 59), ("Crusader", "Legend", 68),
-        ("Archon", "Legend", 38), ("Legend", "Ancient", 42), ("Ancient", "Divine", 45),
+        ("Herald", "Crusader", 68), ("Guardian", "Archon", 73), ("Crusader", "Legend", 85),
+        ("Archon", "Legend", 47), ("Legend", "Ancient", 52), ("Ancient", "Divine", 56),
     ],
     "Apex Legends": [
-        ("Rookie", "Silver", 38), ("Bronze", "Gold", 40), ("Silver", "Platinum", 45),
-        ("Gold", "Platinum", 24), ("Platinum", "Diamond", 27), ("Diamond", "Master", 28),
+        ("Rookie", "Silver", 47), ("Bronze", "Gold", 50), ("Silver", "Platinum", 56),
+        ("Gold", "Platinum", 30), ("Platinum", "Diamond", 33), ("Diamond", "Master", 35),
     ],
     # Flat rating ladder — every rung is its own tier, so a bundle names two exact
     # CS Rating checkpoints rather than "any division of". bundle_strip() reads the
     # divmap and drops the "from any division" line for exactly this case.
     "Counter-Strike 2": [
-        ("5k", "13k", 11), ("10k", "15k", 11), ("13k", "17k", 11),
-        ("15k", "19k", 11), ("17k", "21k", 11), ("19k", "25k", 11),
+        ("5k", "13k", 13), ("10k", "15k", 13), ("13k", "17k", 13),
+        ("15k", "19k", 13), ("17k", "21k", 13), ("19k", "25k", 13),
     ],
 }
 
