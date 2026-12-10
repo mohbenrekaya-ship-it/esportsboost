@@ -5,7 +5,7 @@ export function createAudio(onState) {
   const ctx = new AC();
   const master = ctx.createGain(); master.gain.value = 0.8; master.connect(ctx.destination);
   const sfx = ctx.createGain(); sfx.gain.value = 0.62; sfx.connect(master);
-  const AMB = 0.42;   // the bed's resting level — see the note on startAmbient
+  const AMB = 0.294;  // the bed's resting level (0.42 until 2026-12-10, cut 30% on the owner's call) — see startAmbient
   const amb = ctx.createGain(); amb.gain.value = 0; amb.connect(master);
   /* ── getting the context to actually run ───────────────────────────────
      Three things silence Web Audio that have nothing to do with this file,
