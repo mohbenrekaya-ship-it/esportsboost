@@ -196,6 +196,10 @@ def _log_write(what):
                      % (what, time.strftime("%Y-%m-%d %H:%M UTC", time.gmtime())))
 
 
+# The phrase the Reset stats button makes you type. See the reset_stats action.
+RESET_PHRASE = "RESET"
+
+
 def process_ops(raw):
     """POST /api/ops → (status, payload).
 
@@ -256,6 +260,30 @@ def process_ops(raw):
 
     if not check_token(body.get("token")):
         return 401, {"error": "expired"}
+
+    if action == "reset_stats":
+        # ⚠ THE ONE DESTRUCTIVE ACTION ON THE CONSOLE, and it is permanent.
+        # It wipes the analytics events (every session, funnel step and
+        # behaviour figure on the dashboard) and the agent chat log — the
+        # owner's call (2026-12-10, "start from scratch"). Deliberately NOT
+        # orders, carts, mystery cards, the outbox, demand or accounts: those
+        # are records of real people and real money, not statistics.
+        # Behind the same token as everything else PLUS a typed phrase, so a
+        # stray click or a replayed request cannot fire it.
+        if body.get("confirm") != RESET_PHRASE:
+            return 400, {"error": "confirm",
+                         "message": "Type %s to confirm." % RESET_PHRASE}
+        before = {"events": analytics.count(),
+                  "chats": chats.summary(365)["total"]}
+        ok_ev, ok_ch = analytics.clear(), chats.clear()
+        _log_write("RESET STATS — wiped %(events)d analytics events and "
+                   "%(chats)d agent chats" % before)
+        if not (ok_ev and ok_ch):
+            return 502, {"error": "store",
+                         "message": "The store refused part of the reset — "
+                                    "check the function log and try again.",
+                         "events": ok_ev, "chats": ok_ch}
+        return 200, {"wiped": before}
 
     if action == "session":
         # One session's full timeline, fetched on click. Kept off the main

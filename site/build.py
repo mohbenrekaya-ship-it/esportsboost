@@ -11494,6 +11494,8 @@ def page_ops():
     <div class="side-foot">
       <span class="store-chip" data-meta></span>
       <button class="btn btn-sm" type="button" data-signout>Sign out</button>
+      <button class="btn btn-sm" type="button" data-reset-stats
+              title="Permanently delete every analytics event and agent chat">Reset stats</button>
     </div>
   </aside>
 

@@ -5566,6 +5566,34 @@
     if (state.live) { startLive(); refresh(); } else { stopLive(); }
   });
 
+  /* ⚠ Reset stats — the one destructive control on the console. Permanently
+     wipes the analytics events and the agent chat log (never orders, carts,
+     mystery cards, the outbox or accounts; see ops.py's reset_stats). The
+     server refuses it without the typed phrase, so a stray click cannot fire
+     it, and every reset leaves a line in the function log. */
+  var resetBtn = document.querySelector("[data-reset-stats]");
+  if (resetBtn) resetBtn.addEventListener("click", function () {
+    var typed = window.prompt(
+      "This PERMANENTLY deletes every analytics event (visits, sessions, funnel, " +
+      "behaviour) and every agent chat. Orders, carts, mystery cards and the " +
+      "outbox are kept.\n\nType RESET to confirm.");
+    if (typed === null) return;
+    api({ action: "reset_stats", token: state.token, confirm: typed.trim() })
+      .then(function (res) {
+        if (res.status === 200) {
+          var w = res.body.wiped || {};
+          window.alert("Done — deleted " + num(w.events || 0) + " analytics events and " +
+                       num(w.chats || 0) + " agent chats. Everything starts from 0.");
+          state.ch = null; state.chOpen = null;
+          refresh();
+        } else if (res.status === 401) { toGate(); }
+        else {
+          window.alert((res.body && res.body.message) ||
+                       ("Reset failed — the server returned " + res.status + "."));
+        }
+      });
+  });
+
   document.querySelector("[data-signout]").addEventListener("click", function () {
     stopLive();
     state.token = null;

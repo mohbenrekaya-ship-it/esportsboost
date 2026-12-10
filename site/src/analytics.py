@@ -292,7 +292,8 @@ def read(limit=MAX_EVENTS):
 
 
 def clear():
-    """Wipe the store. Used by the seeder; never exposed over HTTP."""
+    """Wipe the store. Used by the seeder, and by /ops's Reset stats action —
+    the one HTTP path to it, behind the console's token and a typed phrase."""
     if upstash_config()[0]:
         try:
             _upstash([["DEL", LIST_KEY]])
