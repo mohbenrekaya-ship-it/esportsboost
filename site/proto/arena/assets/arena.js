@@ -295,7 +295,7 @@ async function boot() {
      the sheet that does publish it. */
   $("[data-trust]").innerHTML = '<span class="tp-stars" aria-hidden="true">'
     + star.repeat(5) + "</span><b>" + esc(D.stats.rating.split("/")[0].trim())
-    + '</b><i class="tp-name">Trustpilot</i>';
+    + '</b><i class="tp-name"><span class="tp-on">on</span> Trustpilot</i>';
   S.region = G().regions[0];
   S.to = Math.min(G().ladder.length - 1, 12);
   drawDockHint();
@@ -1457,11 +1457,12 @@ function renderReviews() {
    of them), so swap before launch; and a mark shown is a method promised, so
    this row must stay in step with what the Stripe session actually offers. */
 const PAY_MARK = {
-  visa: '<svg style="display:inline-block;vertical-align:-2px;flex:none" width="21" height="14" viewBox="0 0 21 14" aria-hidden="true" focusable="false"><rect width="21" height="14" rx="2.5" fill="#1434CB"/><rect y="3" width="21" height="2.6" fill="#fff" opacity=".92"/></svg>',
-  mastercard: '<svg style="display:inline-block;vertical-align:-2px;flex:none" width="18" height="12" viewBox="0 0 18 12" aria-hidden="true" focusable="false"><circle cx="6" cy="6" r="5" fill="#EB001B"/><circle cx="12" cy="6" r="5" fill="#F79E1B"/><path d="M9 2.2A5 5 0 0 1 9 9.8 5 5 0 0 1 9 2.2Z" fill="#FF5F00"/></svg>',
-  amex: '<svg style="display:inline-block;vertical-align:-2px;flex:none" width="21" height="14" viewBox="0 0 21 14" aria-hidden="true" focusable="false"><rect width="21" height="14" rx="2.5" fill="#1F72CF"/><rect y="3" width="21" height="2.6" fill="#fff" opacity=".92"/></svg>',
-  apple: '<svg style="display:inline-block;vertical-align:-2px;flex:none" width="13" height="15" viewBox="0 0 13 15" aria-hidden="true" focusable="false"><path fill="#fff" d="M10.94 7.9c-.01-1.4 1.14-2.06 1.19-2.1-.65-.94-1.65-1.07-2.01-1.08-.86-.09-1.68.5-2.11.5-.43 0-1.1-.49-1.81-.47-.94.01-1.8.54-2.28 1.37-.97 1.68-.25 4.17.7 5.53.46.67 1.01 1.42 1.73 1.39.69-.03.96-.45 1.79-.45.83 0 1.08.45 1.81.44.75-.01 1.22-.68 1.68-1.35.53-.78.74-1.52.76-1.56-.02-.01-1.46-.56-1.47-2.21ZM9.55 3.36c.38-.46.64-1.1.57-1.74-.55.02-1.21.37-1.61.83-.35.4-.66 1.06-.58 1.69.61.05 1.24-.31 1.62-.78Z"/></svg>',
-  google: '<svg style="display:inline-block;vertical-align:-2px;flex:none" width="14" height="14" viewBox="0 0 18 18" aria-hidden="true" focusable="false"><path fill="#4285F4" d="M17.64 9.2c0-.64-.06-1.25-.16-1.84H9v3.48h4.84a4.14 4.14 0 0 1-1.8 2.72v2.26h2.92c1.7-1.57 2.68-3.88 2.68-6.62Z"/><path fill="#34A853" d="M9 18c2.43 0 4.47-.8 5.96-2.18l-2.92-2.26c-.81.54-1.84.86-3.04.86-2.34 0-4.32-1.58-5.03-3.7H.96v2.33A9 9 0 0 0 9 18Z"/><path fill="#FBBC05" d="M3.97 10.71a5.4 5.4 0 0 1 0-3.42V4.96H.96a9 9 0 0 0 0 8.08l3.01-2.33Z"/><path fill="#EA4335" d="M9 3.58c1.32 0 2.5.45 3.44 1.35l2.58-2.58C13.46.89 11.43 0 9 0A9 9 0 0 0 .96 4.96l3.01 2.33C4.68 5.17 6.66 3.58 9 3.58Z"/></svg>',
+  visa: '<svg style="display:inline-block;vertical-align:-3px;flex:none" width="26" height="17" viewBox="0 0 26 17" aria-hidden="true" focusable="false"><rect width="26" height="17" rx="3" fill="#fff"/><text x="13" y="12.3" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="8.6" font-weight="700" font-style="italic" fill="#1434CB" textLength="19" lengthAdjust="spacingAndGlyphs">VISA</text></svg>',
+  mastercard: '<svg style="display:inline-block;vertical-align:-3px;flex:none" width="26" height="17" viewBox="0 0 26 17" aria-hidden="true" focusable="false"><rect width="26" height="17" rx="3" fill="#fff"/><circle cx="10.4" cy="8.5" r="5" fill="#EB001B"/><circle cx="15.6" cy="8.5" r="5" fill="#F79E1B"/><path d="M13 4.45A5 5 0 0 1 13 12.55 5 5 0 0 1 13 4.45Z" fill="#FF5F00"/></svg>',
+  amex: '<svg style="display:inline-block;vertical-align:-3px;flex:none" width="26" height="17" viewBox="0 0 26 17" aria-hidden="true" focusable="false"><rect width="26" height="17" rx="3" fill="#006FCF"/><text x="13" y="11.4" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="6.4" font-weight="700" fill="#fff" textLength="18" lengthAdjust="spacingAndGlyphs">AMEX</text></svg>',
+  discover: '<svg style="display:inline-block;vertical-align:-3px;flex:none" width="26" height="17" viewBox="0 0 26 17" aria-hidden="true" focusable="false"><rect width="26" height="17" rx="3" fill="#fff"/><text x="11" y="10.2" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="4.6" font-weight="700" fill="#231F20" textLength="16" lengthAdjust="spacingAndGlyphs">DISCOVER</text><circle cx="21.4" cy="8.5" r="2.7" fill="#F76B1C"/></svg>',
+  apple: '<svg style="display:inline-block;vertical-align:-3px;flex:none" width="13" height="15" viewBox="0 0 13 15" aria-hidden="true" focusable="false"><path fill="#fff" d="M10.94 7.9c-.01-1.4 1.14-2.06 1.19-2.1-.65-.94-1.65-1.07-2.01-1.08-.86-.09-1.68.5-2.11.5-.43 0-1.1-.49-1.81-.47-.94.01-1.8.54-2.28 1.37-.97 1.68-.25 4.17.7 5.53.46.67 1.01 1.42 1.73 1.39.69-.03.96-.45 1.79-.45.83 0 1.08.45 1.81.44.75-.01 1.22-.68 1.68-1.35.53-.78.74-1.52.76-1.56-.02-.01-1.46-.56-1.47-2.21ZM9.55 3.36c.38-.46.64-1.1.57-1.74-.55.02-1.21.37-1.61.83-.35.4-.66 1.06-.58 1.69.61.05 1.24-.31 1.62-.78Z"/></svg>',
+  google: '<svg style="display:inline-block;vertical-align:-3px;flex:none" width="14" height="14" viewBox="0 0 18 18" aria-hidden="true" focusable="false"><path fill="#4285F4" d="M17.64 9.2c0-.64-.06-1.25-.16-1.84H9v3.48h4.84a4.14 4.14 0 0 1-1.8 2.72v2.26h2.92c1.7-1.57 2.68-3.88 2.68-6.62Z"/><path fill="#34A853" d="M9 18c2.43 0 4.47-.8 5.96-2.18l-2.92-2.26c-.81.54-1.84.86-3.04.86-2.34 0-4.32-1.58-5.03-3.7H.96v2.33A9 9 0 0 0 9 18Z"/><path fill="#FBBC05" d="M3.97 10.71a5.4 5.4 0 0 1 0-3.42V4.96H.96a9 9 0 0 0 0 8.08l3.01-2.33Z"/><path fill="#EA4335" d="M9 3.58c1.32 0 2.5.45 3.44 1.35l2.58-2.58C13.46.89 11.43 0 9 0A9 9 0 0 0 .96 4.96l3.01 2.33C4.68 5.17 6.66 3.58 9 3.58Z"/></svg>',
 };
 
 /* The row. Card leads with the three networks behind one label, because the
@@ -1472,7 +1473,8 @@ function payChips() {
     '<span class="chip" style="display:inline-flex;align-items:center;gap:6px">'
     + inner + '<span>' + label + '</span></span>';
   return '<div class="chips mf">'
-    + chip(PAY_MARK.visa + PAY_MARK.mastercard + PAY_MARK.amex, "Card")
+    + chip(PAY_MARK.visa + PAY_MARK.mastercard + PAY_MARK.amex + PAY_MARK.discover,
+           "Card")
     + chip(PAY_MARK.apple, "Apple&nbsp;Pay")
     + chip(PAY_MARK.google, "Google&nbsp;Pay")
     + "</div>";
@@ -2065,7 +2067,7 @@ function renderCheckout() {
       + (S.mounting ? '<p class="note">Loading the payment form…</p>' : "")
       + '<div class="mrow"><button class="btn btn-2" data-back>Back</button></div>'
       + '<p class="note">Card details are entered on Stripe and never reach '
-      + "this page. Refunded in full until a booster claims the order.</p>";
+      + "this page.</p>";
   } else if (step === 2) {
     const row = payRow();
     const rp = row ? rowPrice(row) : null;
@@ -2101,9 +2103,16 @@ function renderCheckout() {
       + (S.paying ? "Taking you to payment…" : "Pay " + esc(money(rp ? rp.total : t.total)))
       + "</button></div>"
       + (LIVE
+        /* ⚠ The refund promise is deliberately NOT repeated here (the owner's
+           call): "Refunded in full until a booster claims the order" used to
+           close this note, one line above the Pay button. The claim is still
+           made where it belongs — the guarantee page, the game pages' close
+           and `/checkout.html`'s own refund line, which words it differently
+           and carries the link to the policy. What is left is the sentence
+           that answers the question actually being asked at this moment,
+           which is where the card number goes. */
         ? '<p class="note">Card, Apple Pay and Google Pay are on the next screen — '
-          + "card details are entered on Stripe's secure checkout, never here. "
-          + "Refunded in full until a booster claims the order.</p>"
+          + "card details are entered on Stripe's secure checkout, never here.</p>"
         : '<p class="note">Demo checkout — no payment is taken and no order is created.</p>');
   } else if (S.confirming) {
     /* The round trip to /api/session. Says what is happening, and offers no
@@ -2589,10 +2598,19 @@ function paintTop() {
     : S.muted ? "SOUND OFF" : "SOUND ON";
   const box = $("[data-open-box]");
   box.classList.toggle("is-won", !!S.mystery);
-  $("[data-box-label]").textContent = S.mystery
-    ? S.mystery.pct + "% off won"
-    : FLAT ? DECK[0] + "% off"
-    : MYSTERY_LOW + "\u2013" + MYSTERY_HIGH + "% off";
+  /* The pill NAMES the thing in every state — "20% off box" — rather than
+     changing its noun once the box is open. It used to read "20% off" before
+     and "20% off won" after, so the control had no name until you had already
+     used it: a bare "20% off" in a row of pills reads as a banner, not as
+     something to click, which is the one thing this pill has to say.
+     The state it is in is carried by the green treatment (`is-won`) and by the
+     title below, which says outright that the code is applied to the cart —
+     and by the cart's own total, which is where a discount is actually
+     checked. */
+  const boxPct = S.mystery ? S.mystery.pct : FLAT ? DECK[0] : null;
+  $("[data-box-label]").textContent = (boxPct !== null
+    ? boxPct + ""
+    : MYSTERY_LOW + "\u2013" + MYSTERY_HIGH) + "% off box";
   box.title = S.mystery
     ? "Your " + S.mystery.pct + "% code is applied to the cart"
     : "Open the mystery box in the arena";

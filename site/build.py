@@ -4275,25 +4275,63 @@ def pay_marks():
     Stripe" badge opposite the chips, so the reassurance is not read as a sixth
     payment method.
     """
-    # A colour card in the network's blue — the magstripe band keeps it reading
-    # as a card, not a plain rectangle. Visa and Amex differ only by hue, which
-    # the label beside them resolves.
-    def card_glyph(fill):
-        return ('<svg class="co-pico" width="21" height="14" viewBox="0 0 21 14" '
+    # ⚠ THE NETWORKS ARE DRAWN AS THEIR OWN MARKS, NOT AS COLOURED RECTANGLES.
+    # They used to be one `card_glyph(fill)` with a magstripe band, so Visa and
+    # Amex differed only by hue — defensible on THIS page, where each chip
+    # carries its own label, and wrong in the arena, where all three sit behind
+    # one "Card" label with nothing to resolve them. Three near-identical blue
+    # rectangles say "some cards"; the point of the row is to say WHICH.
+    #
+    # Each is a 26x17 tile at the proportions of a real card, so they line up
+    # as a row of cards rather than as mixed-size glyphs.
+    #
+    # ⚠ The wordmarks are set in the PLATFORM's bold sans and pinned with
+    # `textLength`, which is what makes them safe to ship: the rendered width
+    # is identical whatever face the machine resolves, so a tile can never
+    # outgrow its box or leave a gap. Do not drop `lengthAdjust` — without it
+    # a narrow fallback face letter-spaces the word instead of fitting it.
+    #
+    # ⚠ Still simplified marks, not the networks' released artwork — the
+    # schemes require their logos unmodified from the brand kit, which Stripe
+    # ships. Swap before launch. The rule that matters more day to day: a mark
+    # here is a CLAIM that the buyer can pay that way, so this row must stay in
+    # step with `payments.PAYMENT_METHODS`.
+    def _tile(body, bg="#fff"):
+        return ('<svg class="co-pico" width="26" height="17" viewBox="0 0 26 17" '
                 'aria-hidden="true" focusable="false">'
-                f'<rect width="21" height="14" rx="2.5" fill="{fill}"/>'
-                '<rect y="3" width="21" height="2.6" fill="#fff" opacity=".92"/></svg>')
+                f'<rect width="26" height="17" rx="3" fill="{bg}"/>{body}</svg>')
 
-    visa = card_glyph("#1434CB")
-    amex = card_glyph("#1F72CF")
+    _FACE = "Arial,Helvetica,sans-serif"
 
-    # The interlock. r=5, centres 6 apart → intersections at x=9, y=5.5±4, so the
-    # overlap lens spans (9,1.5)–(9,9.5).
-    mastercard = ('<svg class="co-pico" width="18" height="12" viewBox="0 0 18 12" '
-                  'aria-hidden="true" focusable="false">'
-                  '<circle cx="6" cy="6" r="5" fill="#EB001B"/>'
-                  '<circle cx="12" cy="6" r="5" fill="#F79E1B"/>'
-                  '<path d="M9 2.2A5 5 0 0 1 9 9.8 5 5 0 0 1 9 2.2Z" fill="#FF5F00"/></svg>')
+    visa = _tile(
+        f'<text x="13" y="12.3" text-anchor="middle" font-family="{_FACE}" '
+        'font-size="8.6" font-weight="700" font-style="italic" fill="#1434CB" '
+        'textLength="19" lengthAdjust="spacingAndGlyphs">VISA</text>')
+
+    # The interlock, on the tile. r=5, centres 5.2 apart → the overlap lens
+    # spans x=13, y=8.5±sqrt(25-2.6²)=±4.27.
+    mastercard = _tile(
+        '<circle cx="10.4" cy="8.5" r="5" fill="#EB001B"/>'
+        '<circle cx="15.6" cy="8.5" r="5" fill="#F79E1B"/>'
+        '<path d="M13 4.45A5 5 0 0 1 13 12.55 5 5 0 0 1 13 4.45Z" fill="#FF5F00"/>')
+
+    # Amex is the one mark whose GROUND is the brand colour — a white Amex tile
+    # reads as a blank card, because the blue is the whole identity.
+    amex = _tile(
+        f'<text x="13" y="11.4" text-anchor="middle" font-family="{_FACE}" '
+        'font-size="6.4" font-weight="700" fill="#fff" '
+        'textLength="18" lengthAdjust="spacingAndGlyphs">AMEX</text>', bg="#006FCF")
+
+    # Discover: the wordmark is unreadable at this size and is not what anyone
+    # recognises anyway — the orange sphere is. It is drawn INSIDE the tile
+    # rather than bled off the corner, which would need a clipPath, and a
+    # clipPath needs an id: two of these on one page would then share the first
+    # one's clip, the bug the inlined game logos hit with gradient ids.
+    discover = _tile(
+        f'<text x="11" y="10.2" text-anchor="middle" font-family="{_FACE}" '
+        'font-size="4.6" font-weight="700" fill="#231F20" '
+        'textLength="16" lengthAdjust="spacingAndGlyphs">DISCOVER</text>'
+        '<circle cx="21.4" cy="8.5" r="2.7" fill="#F76B1C"/>')
 
     apple = ('<svg class="co-pico" width="13" height="15" viewBox="0 0 13 15" '
              'aria-hidden="true" focusable="false"><path fill="#fff" '
@@ -4317,6 +4355,7 @@ def pay_marks():
               '9 0A9 9 0 0 0 .96 4.96l3.01 2.33C4.68 5.17 6.66 3.58 9 3.58Z"/></svg>')
 
     rows = [(visa, "Visa"), (mastercard, "Mastercard"), (amex, "Amex"),
+            (discover, "Discover"),
             (apple, "Apple&nbsp;Pay"), (google, "Google&nbsp;Pay")]
     chips = "".join('<li class="co-chip">%s%s</li>' % (g, n) for g, n in rows)
     badge = ('<span class="co-stripe">%s<span>Secured by Stripe</span></span>'

@@ -3143,6 +3143,30 @@ checkout.html  ──POST /api/checkout──►  serve.py  ──►  Stripe Ch
 - **The amount is never trusted from the client.** The browser POSTs only the *config* (game, ranks,
   mode, addons, region); the server recomputes the price. A tampered `wins`/`placements` is clamped
   (`pricing.UNIT_MIN..UNIT_MAX`); an invalid rank pair is refused before any Stripe call.
+- ⚠ **THE METHOD LIST IS EXPLICIT (`payments.PAYMENT_METHODS`), AND LEAVING IT TO THE DASHBOARD GAVE
+  THE PAGE TO LINK.** With no list, Stripe uses the set enabled in the dashboard — Link was in it, and
+  since `build_session()` sends `customer_email`, a buyer Link already knew did not reach a card form
+  at all: they got **"Confirm it's you"** and a six-box one-time code, with the card form demoted to a
+  "Pay without Link" link underneath. An account challenge standing where the payment form should be,
+  on the one page where every extra step is paid for in abandoned orders. The session now sends
+  `allowed_payment_method_types[0]=card`.
+  ⚠ **It is `allowed_payment_method_types`, and the obvious name is a hard error**:
+  `payment_method_types` was REMOVED from Checkout Sessions in this account's API version (endive,
+  2026-09-30). `excluded_payment_method_types` is the other half (keep the dashboard set, drop named
+  ones) and is the smaller change if Amazon Pay is ever wanted back. **Apple Pay and Google Pay are
+  not missing from the list — they ride on `card`**; adding them as entries is an error. A new method
+  is one entry there, one chip in `pay_marks()`, and its mirror in the arena's `PAY_MARK`.
+  ⚠ This is the SECOND version-dependent Checkout parameter here after `ui_mode`. Both say the same
+  thing: a parameter read from memory, or from a doc page not pinned to the account's own API
+  version, is a guess — make the call and read the error.
+- **The network marks are drawn per network, not as coloured rectangles.** `pay_marks()` used to emit
+  one `card_glyph(fill)` for both Visa and Amex, so they differed only in hue — fine on `/checkout`,
+  where each chip carries its own label, and wrong in the arena, where they sit behind a single
+  "Card" label with nothing to resolve them. They are 26×17 tiles now (Visa wordmark, the Mastercard
+  interlock, a blue Amex tile, Discover's wordmark and orange sphere), with the wordmarks pinned by
+  `textLength` + `lengthAdjust` so the rendered width is the same whatever face the machine resolves.
+  **The arena's `PAY_MARK` is GENERATED from `pay_marks()`**, not hand-copied, so the two cannot
+  drift. They are still simplified marks and still want the brand-kit artwork before launch.
 - ⚠ **THE WEBHOOK'S PAYLOAD STYLE MUST BE `Snapshot`, AND STRIPE DEFAULTS IT TO
   `Thin`.** A thin payload carries ids and no object, so `process_webhook()`'s
   `evt["data"]["object"]` is empty and **every paid order fulfils nothing** —

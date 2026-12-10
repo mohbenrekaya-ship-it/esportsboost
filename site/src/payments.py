@@ -161,6 +161,13 @@ def return_pair(key):
     return RETURN_PAIRS.get(str(key or "")[:16], RETURN_PAIRS[""])
 
 
+# What the buyer may pay with, in the order Stripe should offer it. "card"
+# carries Visa / Mastercard / Amex / Discover AND the Apple Pay and Google Pay
+# wallets, which ride on top of it rather than beside it. Deliberately NOT
+# "link": see the ⚠ in build_session().
+PAYMENT_METHODS = ("card",)
+
+
 def build_session(order, base_url, client=None):
     """Turn a validated order into Stripe Checkout Session params. The amount
     comes from pricing.quote() — the client-supplied total is ignored."""
@@ -310,6 +317,38 @@ def build_session(order, base_url, client=None):
     params = {
         "mode": "payment",
         **_mode,
+        # ⚠ THE METHOD LIST IS EXPLICIT, AND NOT SAYING SO HANDED THE PAGE TO
+        # LINK. With no `payment_method_types` Stripe uses the set enabled in
+        # the DASHBOARD, and Link was in it — so a buyer whose address Link
+        # already knows (we send `customer_email`, which is exactly how it
+        # recognises them) did not land on a card form at all. They landed on
+        # "Confirm it's you" and a six-box one-time code, with the card form
+        # behind a "Pay without Link" link under it. That is an account
+        # challenge standing where the payment form should be, on the one page
+        # where any extra step is paid for in abandoned orders.
+        #
+        # Naming the methods here also makes the chips honest: `pay_marks()`
+        # may only draw a mark for something the buyer can actually pick, and
+        # while this set lived in the dashboard the two could drift with
+        # nothing in the repo recording it.
+        #
+        # ⚠ IT IS `allowed_payment_method_types`, AND THE OBVIOUS NAME IS A
+        # HARD ERROR. `payment_method_types` was REMOVED from Checkout Sessions
+        # in the API version this account is on (endive, 2026-09-30); sending it
+        # fails the call outright, which at least is loud. The replacements are
+        # `allowed_payment_method_types` (an allowlist, what we want) and
+        # `excluded_payment_method_types` (keep the dashboard set, drop named
+        # ones). This is the second version-dependent parameter in this file
+        # after `ui_mode` — see the ⚠ there. Both say the same thing: a
+        # Checkout parameter read from memory or from a doc page that is not
+        # pinned to THIS account's API version is a guess, so try the call.
+        #
+        # ⚠ Apple Pay and Google Pay are NOT missing from this list — they are
+        # delivered THROUGH "card" and still appear on a device that offers
+        # them. Adding them as their own entries is an error. A new method
+        # (PayPal, Klarna) is one entry here plus a chip in `pay_marks()` and
+        # its mirror in the arena's `PAY_MARK`, in that order.
+        **{"allowed_payment_method_types[%d]" % i: m for i, m in enumerate(PAYMENT_METHODS)},
         "client_reference_id": order_id,
         "line_items[0][quantity]": 1,
         "line_items[0][price_data][currency]": charge_cur,
