@@ -820,7 +820,7 @@ which is the only way to exercise the webhook — point the Stripe CLI at it.
 
 ## Entering the arena is a navigation, and Back walks out of it
 
-The intro ("Walk the arena · Enter the arena") and the arena itself are one document, and entering
+The intro ("Walk the arena · Configure my boost") and the arena itself are one document, and entering
 used to be a pure state flip: `intro.hidden = true`, no URL change. So the browser's **Back button
 left the site** from the first thing anybody clicks — and on the homepage, where that intro carries
 the headline, the copy, the rating and the legal links, there was no way back to any of it.

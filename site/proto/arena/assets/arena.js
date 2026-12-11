@@ -269,7 +269,65 @@ const sheetEl = $("[data-sheet]");
 const modalEl = $("[data-modal]");
 const scrim = $("[data-scrim]");
 
+/* The intro's loader. Each call marks a REAL stage finished (the data, the
+   3D engine, the fonts, the scene, the shaders) — the bar never moves on a
+   timer, so a load that stalls shows as a bar that stopped. Only ever
+   forwards, and a no-op once the button is live. */
+function progress(pct) {
+  const sp = $("[data-splash]");
+  if (sp && !sp.classList.contains("is-done")) {
+    const was = parseFloat(sp.style.getPropertyValue("--sp")) || 0;
+    if (pct > was) {
+      sp.style.setProperty("--sp", pct + "%");
+      const b = sp.querySelector("[data-splash-pct]");
+      if (b) b.textContent = Math.round(pct) + "%";
+    }
+  }
+  const go = $("[data-enter]");
+  if (!go || !go.disabled) return;
+  const now = parseFloat(go.style.getPropertyValue("--p")) || 0;
+  if (pct <= now) return;
+  go.style.setProperty("--p", pct + "%");
+  const n = go.querySelector("[data-load-pct]");
+  if (n) n.textContent = Math.round(pct) + "%";
+}
+
+/* The intro's "Supported games" row — one mark per game in the catalogue,
+   the same files the dock's pills wear. The name is the accessible label
+   always, and is DRAWN only where the file is a symbol rather than a
+   wordmark (near-square: Dota 2's today) or is missing — the same rule
+   fitLogos() applies to the dock, so the two rows cannot disagree. */
+function introGames() {
+  const box = $("[data-intro-games]"), row = $("[data-intro-games-row]");
+  if (!box || !row) return;
+  row.innerHTML = S.data.games.map((g) =>
+    '<span class="intro-game" title="' + esc(g.name) + '"><img alt="' + esc(g.name)
+    + '" src="./assets/logos/' + esc(g.slug) + '.svg"></span>').join("");
+  row.querySelectorAll("img").forEach((img) => {
+    const label = img.alt;
+    const name = () => { const b = document.createElement("b"); b.textContent = label; return b; };
+    img.addEventListener("error", () => img.replaceWith(name()));
+    const fit = () => {
+      if (img.naturalHeight && img.naturalWidth / img.naturalHeight < 1.6
+          && !img.nextSibling) { img.alt = ""; img.after(name()); }
+    };
+    if (img.complete) fit(); else img.addEventListener("load", fit);
+  });
+  box.hidden = false;
+}
+
+/* Lift the loading screen. Called on BOTH ways out of boot() — ready and
+   failed — because a splash left up over the error is a page with no way
+   forward. Removed from the tree after the fade so it can never take a tap. */
+function splashDone() {
+  const sp = $("[data-splash]");
+  if (!sp || sp.classList.contains("is-done")) return;
+  sp.classList.add("is-done");
+  setTimeout(() => sp.remove(), 700);
+}
+
 async function boot() {
+  progress(10);
   try {
     const r = await fetch("./assets/arena.json", { cache: "no-cache" });
     if (!r.ok) throw new Error("arena.json " + r.status);
@@ -300,9 +358,12 @@ async function boot() {
   S.to = Math.min(G().ladder.length - 1, 12);
   drawDockHint();
   paintTop();
+  introGames();
+  progress(22);
 
   try {
     S.scene = await createShop({
+      onProgress: progress,
       container: stage,
       minimap: $("[data-minimap]"),
       accent: D.accent,
@@ -350,7 +411,9 @@ async function boot() {
   S.loading = false;
   const go = $("[data-enter]");
   go.disabled = false;
-  go.textContent = "Enter the arena";
+  go.removeAttribute("aria-busy");
+  go.textContent = "Configure my boost";
+  splashDone();
   paintDock();
   restoreBox();
   /* ⚠ BEFORE the return is read, and in this order. A cancel reopens the pay
@@ -448,12 +511,14 @@ function jumboReviews() {
 
 function fail(msg) {
   S.error = msg;
+  splashDone();
   S.loading = false;
   const e = $("[data-intro-err]");
   e.textContent = "The 3D arena couldn't load: " + msg;
   e.hidden = false;
   const go = $("[data-enter]");
   go.textContent = "Use the classic shop";
+  go.removeAttribute("aria-busy");
   go.disabled = false;
   go.onclick = () => (location.href = S.data ? S.data.classic : "/games/");
 }
@@ -484,7 +549,7 @@ $("[data-enter]").addEventListener("click", () => enterArena(false));
 
 /* ⚠ ONE definition of "the arena was entered", because the return from
    Stripe enters it too — a buyer who has just paid may not be dropped back
-   on "Walk the arena · Enter the arena" with their receipt behind it.
+   on "Walk the arena · Configure my boost" with their receipt behind it.
 
    `returning` suppresses two things and only two. The `arena_enter` event,
    because that is a render receipt for the INTRO being dismissed and

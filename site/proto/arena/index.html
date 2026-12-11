@@ -35,6 +35,33 @@
 <!-- the WebGL canvas goes here -->
 <div class="stage" data-stage></div>
 
+<!-- ── the loading screen ─────────────────────────────────────────────────
+     Until the 3D scene exists the stage is an empty black rectangle, and on
+     a phone that is the whole top half of the first screen — a visitor on a
+     slow connection saw a page with nothing on it. This covers the page with
+     the brand and a bar that tracks the REAL load stages (progress() in
+     arena.js), and lifts when the scene is ready or has failed.
+     ⚠ It must never be a trap. With scripting off it is not drawn at all
+     (.no-js), and if the arena's own script never arrives the inline timer
+     below offers the classic shop instead of spinning for ever. -->
+<div class="splash" data-splash role="status" aria-live="polite">
+  <div class="splash-in">
+    <div class="splash-brand">
+      <svg width="22" height="48" viewBox="0 0 11 24" aria-hidden="true"><path d="M1 0 L11 5 L6 24 Z" fill="currentColor"/></svg>
+      <span>ESPORTS <b>BOOST</b></span>
+    </div>
+    <div class="splash-bar" aria-hidden="true"><i data-splash-bar></i></div>
+    <p class="splash-note">Loading the arena… <b data-splash-pct>6%</b></p>
+    <a class="splash-out" data-splash-out href="/games/" hidden>Taking a while? Use the classic shop</a>
+  </div>
+</div>
+<script>
+setTimeout(function () {
+  var o = document.querySelector("[data-splash] [data-splash-out]");
+  if (o) o.hidden = false;
+}, 9000);
+</script>
+
 <!-- ── intro ─────────────────────────────────────────────────────────────
      Over the slowly orbiting arena. Everything the player needs to know
      before they take control, and the way back to the shop that works. -->
@@ -51,11 +78,21 @@
     <p class="intro-b">Six game booths with live pricing, and a cashier booth on
       the ring. Every order is refundable until a booster claims it.</p>
     <div class="intro-cta">
-      <button class="btn btn-go" data-enter disabled>Loading arena…</button>
+      <!-- The button IS the loader: while it is disabled its fill tracks the
+           real load stages (--p, set by progress() in arena.js), so a visitor
+           on a slow phone sees the wait moving instead of a dead button. -->
+      <button class="btn btn-go" data-enter disabled aria-busy="true" style="--p:6%">Loading arena… <span data-load-pct>6%</span></button>
     </div>
     <!-- filled from the catalogue, never typed: the score, and the count that
          is actually ON Trustpilot rather than the whole corpus -->
     <p class="intro-trust" data-trust></p>
+    <!-- The supported games, as their own marks. Built by boot() from the
+         catalogue in arena.json — never typed, so a seventh booth arrives
+         with its logo and a removed one takes its logo with it. -->
+    <div class="intro-games" data-intro-games hidden>
+      <span class="intro-games-h">Supported games</span>
+      <div class="intro-games-row" data-intro-games-row></div>
+    </div>
     <p class="intro-err" data-intro-err hidden></p>
     <!-- ⚠ The legal row. The arena is the HOMEPAGE, and it carried no route to
          the terms, the privacy policy or the refund policy at all — the only
@@ -105,7 +142,6 @@
 
   <div class="mapwrap" data-mapwrap>
     <canvas class="minimap" data-minimap width="300" height="300" aria-label="Arena map"></canvas>
-    <p class="maphint">ARROWS move · SHIFT run · SPACE jump<br>DRAG look · CLICK walk · ENTER use</p>
   </div>
 
   <div class="dock" data-dock>

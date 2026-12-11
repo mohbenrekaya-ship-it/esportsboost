@@ -21,7 +21,10 @@ const PP_DIR = './vendor/postprocessing/';
 export const SOFT_GL = /swiftshader|llvmpipe|softpipe|software|basic render/i;
 
 export async function createShop(o) {
+  // the intro's loader: one call per stage that has actually finished
+  const step = (p) => { try { o.onProgress && o.onProgress(p); } catch (e) {} };
   const THREE = await import(THREE_URL);
+  step(50);
   let PP = null;
   if (o.bloom) {
     try {
@@ -33,6 +36,7 @@ export async function createShop(o) {
   try {
     await Promise.all(['800 80px "Barlow Condensed"', '600 30px "Barlow"', '500 30px "JetBrains Mono"'].map(f => document.fonts.load(f)));
   } catch (e) {}
+  step(64);
 
   const { container, minimap, games } = o;
   // Every string the scene paints into a texture. Defaults are shapes, not
@@ -1265,12 +1269,22 @@ export async function createShop(o) {
      KHR_parallel_shader_compile where the driver has it, so the page stays
      responsive while the GPU works; the first frame then finds every program
      ready. A failure here only means the first frame compiles them itself. */
+  step(88);
   try { if (renderer.compileAsync) await renderer.compileAsync(scene, camera); } catch (e) {}
+  step(100);
   tick();
   dom.style.cursor = 'grab';
 
   return {
-    start() { if (started) return; started = true; startT = elapsed; },
+    /* ⚠ Re-read whether the map is on screen HERE. `mapShown` is measured by
+       resize(), which first runs while the HUD is still `hidden` behind the
+       intro — so the map measured 0 wide, was marked not shown, and stayed
+       an empty circle for the whole visit unless the window happened to be
+       resized. The HUD is unhidden just before start() is called. */
+    start() {
+      if (started) return; started = true; startT = elapsed;
+      if (minimap) mapShown = minimap.clientWidth > 0;
+    },
     setInputEnabled(b) { inputEnabled = !!b; if (!b) { keys = {}; joy = { x: 0, y: 0 }; joyEl.style.display = 'none'; ptrs.clear(); } },
     setCart(n, t) { cartN = n; cartT = t; redraw(kTex, drawKiosk); },
     setBoothClimb(id, data) {
