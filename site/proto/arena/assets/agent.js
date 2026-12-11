@@ -20,7 +20,7 @@
    and arena.js puts them on a button: one spelling, one file. */
 export const EXPERTS = {
   "league-of-legends": "Kai", "valorant": "Rin", "marvel-rivals": "Max",
-  "teamfight-tactics": "Juno", "overwatch-2": "Theo", "dota-2": "Ivo",
+  "teamfight-tactics": "Juno", "overwatch-2": "Theo", "rocket-league": "Ivo",
 };
 
 export function createAgent(api) {

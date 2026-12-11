@@ -30,10 +30,11 @@ import data as D          # noqa: E402
 import pricing as P       # noqa: E402
 import build as B         # noqa: E402  (for the product gates and the floors)
 
-# The handoff's six booths, in its own entry order (OW2, Dota, LoL, Valorant,
-# Rivals, TFT reading round the ring). Kept as the catalogue's slugs.
+# The six booths, as the catalogue's slugs. The handoff's own six carried
+# Dota 2 in the last slot; the owner swapped it for Rocket League
+# (2026-12-11). Still six of `D.ORIGINAL_SLUGS`.
 SLUGS = ["league-of-legends", "valorant", "marvel-rivals",
-         "teamfight-tactics", "overwatch-2", "dota-2"]
+         "teamfight-tactics", "overwatch-2", "rocket-league"]
 BY = {g["slug"]: g for g in D.GAMES}
 
 # The two paid add-ons a given queue offers: `priority` always, plus one of the

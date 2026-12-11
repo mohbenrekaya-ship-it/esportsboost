@@ -131,22 +131,23 @@ input::placeholder{color:var(--off)}
   50%{box-shadow:0 0 0 1px rgba(255,255,255,.18) inset,0 16px 56px rgba(255,90,31,.7),0 0 0 12px rgba(255,90,31,0)}}
 @media (prefers-reduced-motion:reduce){.intro-cta .btn-go:not([disabled]){animation:none;transition:none}}
 .intro-err{margin:0;font:600 15px var(--ui);color:var(--bad)}
-/* the supported-games row: the same files the dock's pills wear */
+/* the supported-games row: one abbreviation chip per game */
 .intro-games{display:flex;flex-direction:column;gap:10px}
 .intro-games-h{font:500 11px var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--text-2)}
-.intro-games-row{display:flex;flex-wrap:wrap;align-items:center;gap:12px 26px}
-.intro-game{display:inline-flex;align-items:center;gap:8px;font:700 13px var(--disp);
-  letter-spacing:.06em;text-transform:uppercase;color:var(--text);opacity:.85}
-/* Whitened exactly as the dock whitens them (.gpill .glogo): two of the
-   files are dark artwork and vanish on this ground in their own colours. */
-.intro-game img{height:24px;max-width:112px;width:auto;object-fit:contain;display:block;
-  filter:brightness(0) invert(1);opacity:.93}
+.intro-games-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.intro-game{display:inline-flex;align-items:center;gap:8px;height:32px;padding:0 13px;border-radius:999px;
+  background:rgba(14,12,10,.7);border:1px solid var(--hair);
+  font:700 15px var(--disp);letter-spacing:.08em;text-transform:uppercase;color:var(--text)}
+.intro-game i{width:7px;height:7px;border-radius:50%;background:var(--gc,var(--acc));
+  box-shadow:0 0 8px var(--gc,var(--acc));flex:none}
 @media (max-width:760px){
   .intro-games{align-items:center;gap:7px}
-  .intro-games-row{justify-content:center;gap:8px 16px}
-  .intro-game img{height:16px;max-width:76px}
-  .intro-game{font-size:11px}
+  .intro-games-row{justify-content:center;gap:4px;flex-wrap:nowrap}
+  .intro-game{height:25px;padding:0 7px;gap:5px;font-size:11.5px;letter-spacing:.04em;white-space:nowrap}
+  .intro-game i{width:6px;height:6px}
 }
+/* the smallest phones: six chips are a hair wider than the column, so wrap */
+@media (max-width:359px){.intro-games-row{flex-wrap:wrap}}
 .fallback{position:fixed;inset:0;display:grid;place-items:center;text-align:center;padding:24px}
 
 /* ── HUD ───────────────────────────────────────────────────────────────── */
@@ -668,12 +669,18 @@ select{background-image:linear-gradient(45deg,transparent 50%,var(--muted) 50%),
   .sheet-body{padding-bottom:max(20px,env(safe-area-inset-bottom))}
   .dock{left:0;right:0;bottom:0;gap:8px;padding:10px 10px max(10px,env(safe-area-inset-bottom));
     background:linear-gradient(0deg,rgba(6,5,5,.92),rgba(6,5,5,0))}
-  .dock-row{flex-wrap:nowrap;overflow-x:auto;justify-content:flex-start;width:100%;
-    padding:2px;scrollbar-width:none;scroll-snap-type:x proximity}
-  .dock-row::-webkit-scrollbar{display:none}
-  .gpill{height:52px;scroll-snap-align:start}
-  .gpill .glogo{height:26px;max-width:104px}
-  .gpill.is-mark .glogo{height:24px}
+  /* ⚠ A GRID, NOT A SCROLL RAIL (the owner's call, 2026-12-11). The rail
+     showed three and a half pills and hid the rest behind a swipe nothing
+     advertised, so half the catalogue was invisible on the device most of
+     the traffic uses. Four columns puts all six games and the reviews pill
+     on screen in two rows. The dot is dropped here: each pill is ~85px wide
+     and the logo needs every one of them. */
+  .dock-row{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;width:100%;padding:2px}
+  .gpill{height:40px;padding:0 7px;gap:5px;justify-content:center;min-width:0;font-size:13px}
+  .gpill i{display:none}
+  .gpill .glogo{height:19px;max-width:100%;min-width:0;flex:0 1 auto}
+  .gpill.is-mark .glogo{height:18px;flex:none}
+  .gpill-rev{font-size:12px;letter-spacing:.02em}
   .dock-hint{font-size:12px}
   .dock-hint kbd{display:none}
   /* A sheet takes 70% of a phone; the top bar then competes with it over

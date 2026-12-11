@@ -292,27 +292,22 @@ function progress(pct) {
   if (n) n.textContent = Math.round(pct) + "%";
 }
 
-/* The intro's "Supported games" row — one mark per game in the catalogue,
-   the same files the dock's pills wear. The name is the accessible label
-   always, and is DRAWN only where the file is a symbol rather than a
-   wordmark (near-square: Dota 2's today) or is missing — the same rule
-   fitLogos() applies to the dock, so the two rows cannot disagree. */
+/* The intro's "Supported games" row — one chip per game in the catalogue,
+   wearing the game's ABBREVIATION (`short`: LoL, VAL, TFT…) and its own
+   colour as a dot, the owner's call over the full wordmarks: six short
+   codes read in one line on a phone where six logos took two. The full name
+   is still the accessible label and the tooltip. */
+/* What players actually call them, where that differs from the catalogue's
+   three-letter `short` (the owner's wording: "LOL, VALO, TFT"). Anything not
+   listed falls back to `short`, so a new game is never blank. */
+const INTRO_ABBR = { "valorant": "VALO", "marvel-rivals": "RIVALS" };
 function introGames() {
   const box = $("[data-intro-games]"), row = $("[data-intro-games-row]");
   if (!box || !row) return;
   row.innerHTML = S.data.games.map((g) =>
-    '<span class="intro-game" title="' + esc(g.name) + '"><img alt="' + esc(g.name)
-    + '" src="./assets/logos/' + esc(g.slug) + '.svg"></span>').join("");
-  row.querySelectorAll("img").forEach((img) => {
-    const label = img.alt;
-    const name = () => { const b = document.createElement("b"); b.textContent = label; return b; };
-    img.addEventListener("error", () => img.replaceWith(name()));
-    const fit = () => {
-      if (img.naturalHeight && img.naturalWidth / img.naturalHeight < 1.6
-          && !img.nextSibling) { img.alt = ""; img.after(name()); }
-    };
-    if (img.complete) fit(); else img.addEventListener("load", fit);
-  });
+    '<span class="intro-game" title="' + esc(g.name) + '" aria-label="' + esc(g.name)
+    + '" style="--gc:' + esc(g.color) + '"><i aria-hidden="true"></i>' + esc(INTRO_ABBR[g.slug] || g.short)
+    + "</span>").join("");
   box.hidden = false;
 }
 
