@@ -675,12 +675,24 @@ select{background-image:linear-gradient(45deg,transparent 50%,var(--muted) 50%),
      the traffic uses. Four columns puts all six games and the reviews pill
      on screen in two rows. The dot is dropped here: each pill is ~85px wide
      and the logo needs every one of them. */
-  .dock-row{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;width:100%;padding:2px}
-  .gpill{height:40px;padding:0 7px;gap:5px;justify-content:center;min-width:0;font-size:13px}
+  .dock-row{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;width:100%;
+    max-width:520px;margin:0 auto;padding:2px}
+  /* Tiles, not pills: in a grid a 999px radius reads as seven loose lozenges.
+     Each tile takes its game's colour on its edge (the dot's job, which has
+     no room here), and every logo sits in ONE box — 82% of the tile wide,
+     22px tall — so Valorant's wide wordmark and League's stacked one read as
+     the same size instead of one shouting over the other. */
+  .gpill{height:46px;padding:0 6px;gap:5px;justify-content:center;min-width:0;font-size:13px;
+    border-radius:12px;background:rgba(20,17,15,.92);
+    border-color:color-mix(in srgb,var(--gc,var(--acc)) 42%,transparent);
+    box-shadow:inset 0 -2px 0 color-mix(in srgb,var(--gc,var(--acc)) 70%,transparent)}
+  .gpill[aria-current=true]{background:color-mix(in srgb,var(--gc,var(--acc)) 22%,rgba(20,17,15,.92))}
   .gpill i{display:none}
-  .gpill .glogo{height:19px;max-width:100%;min-width:0;flex:0 1 auto}
-  .gpill.is-mark .glogo{height:18px;flex:none}
-  .gpill-rev{font-size:12px;letter-spacing:.02em}
+  .gpill .glogo{height:22px;width:82%;max-width:82%;min-width:0;flex:none;object-fit:contain}
+  .gpill.is-mark .glogo{height:20px;width:auto;flex:none}
+  /* the reviews tile takes the two slots the six games leave, so row two is
+     as full as row one */
+  .gpill-rev{grid-column:span 2;font-size:14px;letter-spacing:.04em}
   .dock-hint{font-size:12px}
   .dock-hint kbd{display:none}
   /* A sheet takes 70% of a phone; the top bar then competes with it over

@@ -846,6 +846,14 @@ export async function createShop(o) {
       return;
     }
     const dx = e.clientX - p.x, dy = e.clientY - p.y; p.x = e.clientX; p.y = e.clientY; p.moved += Math.abs(dx) + Math.abs(dy);
+    /* ⚠ ON A PHONE THE CAMERA IS LOCKED (the owner's call, 2026-12-11). A
+       finger drag used to orbit it, so one stray swipe left a visitor facing
+       a wall with no idea where the booths went — and a phone has no walking
+       controls to recover with, only the dock. The drag is still tracked
+       (`moved` is what tells a tap from a swipe, so a swipe never fires a
+       booth), it just turns nothing. The camera still swings to a booth on
+       its own when a game is tapped: that is `yawGoal`, untouched here. */
+    if (p.mode === 'look' && phone()) return;
     if (p.mode === 'look') { yawGoal = null; if (p.moved > 6) lastLook = elapsed; yaw -= dx * 0.006; pitch = Math.min(1.15, Math.max(0.05, pitch + dy * 0.004)); if (p.moved > 6) dom.style.cursor = 'grabbing'; }
     else {
       let jx = (e.clientX - p.sx) / 50, jy = (e.clientY - p.sy) / 50; const l = Math.hypot(jx, jy); if (l > 1) { jx /= l; jy /= l; }
