@@ -414,10 +414,10 @@ export async function createShop(o) {
     const lf = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 1.1), letterMat); lf.position.z = 0.085; pivot.add(lf);
     const lb = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 1.1), letterMat); lb.position.z = -0.085; lb.rotation.y = Math.PI; pivot.add(lb);
     const light = new THREE.PointLight(C(col), 30, 14, 2); light.position.set(0, 4.6, 2.2); grp.add(light);
-    const nameTex = tex(1024, 128, (g, w, h) => { g.font = '700 84px "Barlow Condensed"'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#fff'; g.fillText(gm.name.toUpperCase(), w / 2, h / 2 + 4); });
-    const name = new THREE.Sprite(new THREE.SpriteMaterial({ map: nameTex, color: C(col).multiplyScalar(1.4), transparent: true, depthWrite: false }));
-    name.raycast = () => {};
-    name.position.set(0, 7.55, -2.35); name.scale.set(6.4, 0.8, 1); grp.add(name);
+    /* ⚠ NO NAME SPRITE OVER THE BOOTH (the owner's call, 2026-12-11). A
+       6.4-unit game name used to float above each one, directly over a
+       screen that already opens on that same name — the booth said it twice,
+       and on a phone the upper copy was cropped by the top of the view. */
     const ring = new THREE.Mesh(new THREE.RingGeometry(0.85, 1.0, 48), new THREE.MeshBasicMaterial({ color: C(col).multiplyScalar(2), transparent: true, opacity: 0.35, side: THREE.DoubleSide }));
     ring.rotation.x = -Math.PI / 2; ring.position.set(0, 0.015, 3.6); grp.add(ring);
     const bb = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 3.2, 11, 32, 1, true), new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.045, blending: ADD, depthWrite: false, side: THREE.DoubleSide }));
