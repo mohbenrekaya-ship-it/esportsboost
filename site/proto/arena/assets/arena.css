@@ -295,6 +295,8 @@ select{background-image:linear-gradient(45deg,transparent 50%,var(--muted) 50%),
    ends keep their own labels, so nothing about the controls moved. */
 .climb{display:flex;flex-direction:column;gap:12px;padding:13px;
   border:1px solid var(--hair);border-radius:13px;background:rgba(255,255,255,.022)}
+.ranknote{margin:0 0 10px;padding:9px 12px;border-radius:9px;font:500 13px/1.4 var(--ui);
+  color:#ffd9a8;background:rgba(255,150,40,.1);border:1px solid rgba(255,150,40,.38)}
 .climbsum{display:flex;align-items:baseline;justify-content:space-between;gap:10px;
   padding:11px 13px;border-radius:10px;background:rgba(255,255,255,.04);
   border:1px solid var(--hair)}

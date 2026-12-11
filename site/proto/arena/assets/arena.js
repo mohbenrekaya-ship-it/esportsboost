@@ -665,6 +665,7 @@ function openBooth(i) {
   S.boothSeen = true;           // from here on the state is a chosen order
   const was = S.gi;
   S.gi = i;
+  S.rankNote = "";
   if (was !== i || S.sheet !== "booth") resetOrder();
   openSheet("booth");
   const q0 = quote();
@@ -908,6 +909,7 @@ function renderBooth() {
          leaving it read as a range, with the eye landing on whichever came
          first. The target takes the accent; the start is stepped back to
          muted. Same call the site's own card makes with `.ob-rank-target`. */
+      + (S.rankNote ? '<p class="ranknote" role="status">' + esc(S.rankNote) + "</p>" : "")
       + '<div class="climbsum"><b><span class="cs-from">' + esc(g.ladder[S.from])
       + '</span><i class="climb-arr">→</i><span class="cs-to">' + esc(g.ladder[S.to])
       + "</span>"
@@ -1118,15 +1120,30 @@ function ladderBar() {
     + "</div>";
 }
 
-/* Clamp the end the customer touched; never move the other one. The handoff's
-   headline fix on the real configurator, and the reason Bronze IV → Bronze III
-   is orderable there. */
+/* The target is clamped above the current rank and never moves it. The
+   CURRENT rank is the opposite case, and it used to be clamped under the
+   target too: a Platinum player opening the panel on Iron IV → Gold IV picked
+   "Platinum II" and was silently snapped back to Silver I, with no way to say
+   where they are without first moving the other control (the owner's report,
+   2026-12-11). Where somebody IS is a fact, so it is taken as given and the
+   target follows it up by one tier's worth of rungs. */
 function setEnd(end, idx) {
   const g = G(), last = g.ladder.length - 1;
   idx = Math.max(0, Math.min(last, idx));
+  S.rankNote = "";
   if (S.svc !== "division") { S.from = idx; return; }
-  if (end === "to") S.to = Math.max(S.from + 1, idx);
-  else S.from = Math.min(S.to - 1, idx);
+  if (end === "to") {
+    S.to = Math.max(S.from + 1, idx);
+    if (S.to !== idx) S.rankNote = "Your desired rank must be higher than your current rank.";
+    return;
+  }
+  S.from = Math.min(last - 1, idx);
+  if (S.from !== idx) S.rankNote = g.ladder[last] + " is the top of the ladder, so we set your current rank to " + g.ladder[S.from] + ".";
+  if (S.to <= S.from) {
+    const tier = (g.tiers || []).find((t) => t.rungs.indexOf(S.from) >= 0);
+    S.to = Math.min(last, S.from + (tier ? tier.rungs.length : 1));
+    if (!S.rankNote) S.rankNote = "Your desired rank must be higher than your current rank.";
+  }
 }
 
 function wireBooth() {
@@ -1135,6 +1152,7 @@ function wireBooth() {
 
   on("[data-svc]", "click", (e) => {
     S.svc = e.currentTarget.dataset.svc;
+    S.rankNote = "";
     if (S.svc === "division" && S.to <= S.from) S.to = Math.min(G().ladder.length - 1, S.from + 1);
     blip(); renderSheet();
   });

@@ -151,15 +151,18 @@ for (let f = 0; f < last; f++) for (let t = f + 1; t <= last; t++)
     S.svc = "division"; S.from = f; S.to = t;
     setEnd(end, i);
     const ok = S.from >= 0 && S.to <= last && S.from < S.to
-      && (end === "from" ? S.to === t : S.from === f);
+      && (end === "to" ? S.from === f
+          // the current rank is a fact: it lands where it was put (bar the top
+          // rung) and the target only moves when it would be at or under it
+          : S.from === Math.max(0, Math.min(last - 1, i)) && (i < t ? S.to === t : S.to > S.from));
     if (!ok) bad.push([f, t, end, i, S.from, S.to]);
   }
 out.setEndBad = bad.slice(0, 5); out.setEndBadN = bad.length;
 
 S.svc = "division"; S.from = 4; S.to = 12; setEnd("to", 5);
-out.adjacent = [S.from, S.to];
-S.from = 4; S.to = 12; setEnd("to", 2); out.toBelow = [S.from, S.to];
-S.from = 4; S.to = 12; setEnd("from", 20); out.fromAbove = [S.from, S.to];
+out.adjacent = [S.from, S.to]; out.noteOk = S.rankNote;
+S.from = 4; S.to = 12; setEnd("to", 2); out.toBelow = [S.from, S.to]; out.noteBelow = S.rankNote;
+S.from = 4; S.to = 12; setEnd("from", 20); out.fromAbove = [S.from, S.to]; out.noteAbove = S.rankNote;
 S.from = 4; S.to = 12; setEnd("to", 999); out.toHuge = [S.from, S.to];
 S.from = 4; S.to = 12; setEnd("from", -5); out.fromNeg = [S.from, S.to];
 S.svc = "wins"; S.from = 4; S.to = 12; setEnd("from", 30); out.wins = [S.from, S.to];
@@ -242,15 +245,18 @@ def test_ctlkey(o):
 
 
 def test_set_end(o):
-    print("setEnd: clamp the end touched, never move the other")
+    print("setEnd: the target is clamped; the current rank is taken as given")
     check(o["setEndBadN"] == 0,
           "every from/to/index on a %d-rung ladder stays orderable (bad: %s)"
           % (len(LADDER), o["setEndBad"]))
     check(o["adjacent"] == [4, 5], "Bronze IV -> Bronze III is orderable")
     check(o["toBelow"] == [4, 5], "target below current clamps to one above it")
-    check(o["fromAbove"] == [11, 12], "current above target clamps to one below it")
+    check(o["fromAbove"] == [20, 21], "current above target is kept, and the target follows it up")
     check(o["toHuge"] == [4, len(LADDER) - 1], "target past the top clamps to the top")
     check(o["fromNeg"] == [0, 12], "current below the bottom clamps to the bottom")
+    check("must be higher" in o["noteBelow"], "a target under the current rank says why it moved")
+    check("must be higher" in o["noteAbove"], "a current rank over the target says the target moved")
+    check(o["noteOk"] == "", "an ordinary pick carries no note")
     check(o["wins"] == [30, 12], "unit services set the rank only, target untouched")
     check(o["winsClamp"] == len(LADDER) - 1, "unit services still clamp to the ladder")
 
@@ -259,7 +265,7 @@ def test_rank_picker(o):
     print("rankPicker")
     for end, idx, html, label in [("from", 4, o["pickFrom"], "Current rank"),
                                   ("to", 12, o["pickTo"], "Target rank")]:
-        opts = re.findall(r'<option value="(\d+)"( selected)?>([^<]*)</option>', html)
+        opts = re.findall(r'<option value="(\d+)"( selected)?(?: disabled)?>([^<]*)</option>', html)
         check(len(opts) == len(LADDER), "%s: one option per rung" % end)
         check([int(v) for v, _, _ in opts] == list(range(len(LADDER))),
               "%s: values are the rung indexes in order" % end)
