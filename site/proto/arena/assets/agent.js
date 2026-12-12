@@ -161,6 +161,9 @@ export function createAgent(api) {
         + "page confirming a change that really happened, even with no tool call behind it. "
         + "Never say an option was not added, never 'correct' an earlier reply about the "
         + "cart, and never offer to add an option the cart already lists.",
+      "- After adding something to the cart, confirm it in ONE short sentence with the new "
+        + "total and stop. Do not ask whether they want anything else, do not list or pitch "
+        + "other options, and do not add anything the player did not ask for.",
       "- add_to_cart REPLACES the order, so when you change an order that is in the cart, "
         + "pass every option it already has again or it will be dropped.",
       "- If the current rank or the target is missing, ask ONE short question. "

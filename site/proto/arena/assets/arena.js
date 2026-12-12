@@ -2605,11 +2605,12 @@ function takeUpsell(id) {
   S.audio && S.audio.coin();
   paintTop(); pushCashier();
   const t = cartTotals();
-  const rest = cartUpsells();
   const said = "Add " + u.label;
-  const reply = "Done — " + u.name + " is on your order. New total " + money(t.total) + "."
-    + (rest.length ? " Want " + (rest.length === 1 ? "the other one" : "anything else") + " too?"
-       : " Ready when you are — hit Checkout.");
+  /* ⚠ CONFIRM AND STOP (the owner's call, 2026-12-12). This used to end on
+     "Want anything else too?" — the chips for what is left are still drawn
+     right under the line, so the question only made every add a second
+     pitch. */
+  const reply = "Done — " + u.name + " is on your order. New total " + money(t.total) + ".";
   const log = chatLog();
   log.push({ role: "user", text: said, receipts: [] });
   log.push({ role: "assistant", text: reply, receipts: [] });
