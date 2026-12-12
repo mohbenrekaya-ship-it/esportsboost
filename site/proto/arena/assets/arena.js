@@ -1073,20 +1073,9 @@ function renderBooth() {
       + "</ul></div>";
   }
 
-  // the ladder's own reviews, never another ladder's
-  if (g.reviews.length) {
-    /* The handoff's header: the label on the left, the score and the count on
-       the right. ⚠ The figures stay OURS — 4.7 and the 3,140-review corpus,
-       not the 4.9 · 3,120 drawn there — and the count beside a bare star row
-       is the corpus, which is what the average is computed over. */
-    b += '<div class="proof"><div class="proof-top"><h3>Player reviews</h3>'
-      + '<span><i>★★★★★</i><b>' + esc(S.data.stats.rating.split("/")[0].trim())
-      + "</b> · " + esc(S.data.stats.reviews) + "</span></div>"
-      + g.reviews.slice(0, 2).map((r) => '<div class="rv"><p>"' + esc(r.text) + '"</p>'
-        + '<span class="rv-m"><s>' + esc(r.by) + " · verified order</s>"
-        + "<b>" + esc(r.rank) + "</b></span></div>").join("")
-      + "</div>";
-  }
+  /* The two review cards that sat here are gone (the owner's call,
+     2026-12-12): the form is for configuring, and the rating is already in
+     the line under the button and on the Reviews wall one tap away. */
   /* Two label cells over two value cells, sharing one baseline. It was two
      stacked columns bottom-aligned against each other, which left the ETA
      floating opposite nothing and — with no margin reset on a 34px <p> — put
