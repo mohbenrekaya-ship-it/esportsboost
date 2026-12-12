@@ -3063,6 +3063,10 @@ function paintDock() {
       S.heading = id;
       S.audio && S.audio.blip();
       sayPick(id);
+      /* An open panel freezes the avatar, so a game picked from the dock with
+         another game's form open played its sound and went nowhere. The pick
+         closes the panel, which is what lets the walk start. */
+      if (S.sheet && S.near !== id) closeSheet();
       walkTo(id);
       paintDock();
     }));
@@ -3151,6 +3155,7 @@ $("[data-open-box]").addEventListener("click", () => {
   const id = S.scene.nearestBox([]) || "mystery";
   if (S.near === id) return openMystery();
   clearTimeout(S.goT);          // same race as the dock pills
+  if (S.sheet) closeSheet();    // an open panel freezes the walk
   S.heading = id;
   walkTo(id);
   paintDock();
