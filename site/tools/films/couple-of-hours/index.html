@@ -1,0 +1,482 @@
+<!doctype html>
+<html lang="en" data-resolution="portrait">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1080, height=1920" />
+    <!-- eSports Boost film "Two ways out". Timing: assets/timing.js.
+         THE PLACE: two lanes. Above them the queue that got you stuck; below them the
+         one handset both lanes share. No .call(): the renderer seeks, so every state
+         ships in the DOM and is flipped or slid. SAFE ZONE: y 180-1550. -->
+    <script src="assets/vendor/gsap.min.js"></script>
+    <script src="assets/timing.js"></script>
+    <script src="assets/fx.js"></script>
+    <script>
+      window.__hf = window.__hf || {};
+      window.__hf.buildReady = window.__hf.buildReady || {};
+      const norm = (s) => s.toLowerCase().replace(/[^\p{L}\p{N}']/gu, "");
+      window.W = (w, after = 0, end = false) => {
+        for (const x of VO.words) if (x.s >= after - 1e-6 && norm(x.w) === w) return end ? x.e : x.s;
+        throw new Error("word not found: " + w);
+      };
+    </script>
+    <style>
+      @font-face { font-family: "Inter"; src: url("assets/fonts/inter-400-latin.woff2") format("woff2"); font-weight: 400; font-display: block; }
+      @font-face { font-family: "Inter"; src: url("assets/fonts/inter-500-latin.woff2") format("woff2"); font-weight: 500; font-display: block; }
+      @font-face { font-family: "Inter"; src: url("assets/fonts/inter-600-latin.woff2") format("woff2"); font-weight: 600; font-display: block; }
+      @font-face { font-family: "Inter"; src: url("assets/fonts/inter-700-latin.woff2") format("woff2"); font-weight: 700; font-display: block; }
+      :root {
+        --bg: #06060a; --panel: #0e0e16; --panel2: #13131d; --hair: #262632;
+        --ink: #f4f1ec; --muted: #a8a5b2; --dim: #8b8b99;
+        --ember: #ff4a1f; --green: #34c77b; --red: #e0574f; --master: #a56fd0; --night: #8fa3e6;
+        --grad-h: linear-gradient(90deg, #ff6a3d 0%, #ff4a1f 100%);
+      }
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { width: 1080px; height: 1920px; overflow: hidden; background: var(--bg); }
+      #root { position: relative; width: 1080px; height: 1920px; overflow: hidden; font-family: "Inter", sans-serif; color: var(--ink); }
+      .layer { position: absolute; inset: 0; }
+      .abs { position: absolute; }
+      .m { overflow: hidden; padding: 14px 0 6px; margin: -14px 0 -6px; }
+      #haze { background: radial-gradient(880px 660px at 50% 24%, rgba(255,74,31,.15), transparent 70%),
+                          radial-gradient(760px 560px at 50% 90%, rgba(143,163,230,.10), transparent 70%), var(--bg); }
+
+      #title { left: 60px; top: 190px; width: 960px; text-align: center; z-index: 9; }
+      #t1 { font-size: 56px; font-weight: 600; }
+      /* ⚠ FOUR TILES, NOT FOUR LINES OF TYPE. A stacked ember list reads as a
+         list — the hook is the whole targeting argument of the film and it was
+         doing it in the voice of a table of contents. These are a 2×2 of real
+         objects, each with the short code players actually use set in a plate
+         and the full name beside it.
+
+         ⚠ THE PLATE IS OUR OWN ABBREVIATION, NEVER A PUBLISHER MARK (the
+         owner's call, 2026-12-12). VAL / LoL / RIV / RL are data.py's own
+         `short` values, the ones the catalogue chips and the roster rows
+         already print.
+
+         ⚠ THE HUES ARE EACH GAME'S OWN, off data.py — the same number its key
+         art, its catalogue card wash and its hover edge are generated from, so
+         a re-tint there reaches this and no second colour table exists. They
+         are carried on the PLATE and the tile edge only, never on the name:
+         Valorant (352) and Marvel Rivals (8) are both reds and would read as
+         one colour across a whole tile.
+
+         ⚠ ALL FOUR ARE ON SCREEN FROM FRAME 0, dim, and LIGHT as they are
+         spoken. Frame 0 is the thumbnail, and an empty grid under "Do you
+         play" is the worst frame in the film to be shown as a still. */
+      #gtiles { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 16px; }
+      .gtile { display: flex; align-items: center; gap: 18px; text-align: left; opacity: .18;
+               background: var(--panel); border: 2px solid var(--hair); border-radius: 26px; padding: 20px 22px; }
+      .gplate { flex: none; width: 84px; height: 84px; border-radius: 22px; display: flex;
+                align-items: center; justify-content: center; font-size: 29px; font-weight: 700; }
+      .gname { font-size: 30px; font-weight: 700; color: var(--ink); line-height: 1.14; }
+      #g1 { border-color: hsl(352 62% 54% / .45); }
+      #g1 .gplate { background: hsl(352 62% 50% / .18); border: 2px solid hsl(352 62% 58% / .55); color: hsl(352 88% 74%); }
+      #g2 { border-color: hsl(262 62% 54% / .45); }
+      #g2 .gplate { background: hsl(262 62% 50% / .18); border: 2px solid hsl(262 62% 58% / .55); color: hsl(262 88% 74%); }
+      #g3 { border-color: hsl(8 62% 54% / .45); }
+      #g3 .gplate { background: hsl(8 62% 50% / .18); border: 2px solid hsl(8 62% 58% / .55); color: hsl(8 88% 74%); }
+      #g4 { border-color: hsl(222 62% 54% / .45); }
+      #g4 .gplate { background: hsl(222 62% 50% / .18); border: 2px solid hsl(222 62% 58% / .55); color: hsl(222 88% 74%); }
+      #t3 { font-size: 44px; font-weight: 500; color: var(--muted); margin-top: 8px; }
+
+      /* --- The queue that got you stuck --- */
+      #queue { left: 90px; top: 680px; width: 900px; z-index: 5;
+               background: var(--panel); border: 1px solid var(--hair); border-radius: 34px; padding: 30px 32px 34px; }
+      #qHead { font-size: 32px; font-weight: 600; color: var(--dim); letter-spacing: .1em; text-transform: uppercase; }
+      #qRow { display: flex; gap: 14px; margin-top: 22px; }
+      .slot { flex: 1; height: 170px; border-radius: 24px; background: var(--panel2); border: 2px solid var(--hair);
+              display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; opacity: .16; }
+      .slot .f { width: 58px; height: 58px; border-radius: 50%; background: #2a2a3a; }
+      .slot .n { font-size: 32px; font-weight: 600; color: var(--dim); }
+      #sYou { border-color: rgba(255,74,31,.5); background: rgba(30,16,12,.85); }
+      #sYou .f { background: rgba(255,74,31,.4); } #sYou .n { color: var(--ink); font-weight: 700; }
+      /* ⚠ one cell may be the thing that is wrong — the one who left, the
+         dodge, the slide back, the week the season runs out. Red, not dimmed:
+         a dimmed cell reads as "not yet", which is the opposite. */
+      .slot.bad { border-color: rgba(224,87,79,.55); background: rgba(34,14,13,.85); }
+      .slot.bad .f { background: rgba(224,87,79,.38); }
+      .slot.bad .n { color: #ffd9d3; }
+      #sYou.bad { border-color: rgba(224,87,79,.6); background: rgba(34,14,13,.9); }
+      #sYou.bad .f { background: rgba(224,87,79,.45); }
+      #sYou.bad .n { color: #ffd9d3; }
+      #qFoot { margin-top: 24px; text-align: center; font-size: 33px; font-weight: 700; color: #ffd9d3; opacity: 0; }
+
+      /* --- The two lanes --- */
+      #lanes { left: 90px; top: 790px; width: 900px; z-index: 6; opacity: 0; display: flex; gap: 22px; }
+      .lane { flex: 1; background: var(--panel); border: 2px solid var(--hair); border-radius: 34px;
+              padding: 30px 24px 32px; text-align: center; opacity: 0; }
+      .lIco { width: 96px; height: 96px; border-radius: 50%; margin: 0 auto;
+              display: flex; align-items: center; justify-content: center; }
+      .lTag { margin-top: 20px; font-size: 32px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; }
+      .lTxt { margin-top: 14px; font-size: 31px; font-weight: 600; color: var(--muted); line-height: 1.35;
+              white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .lBul { margin-top: 20px; text-align: left; }
+      .bul { display: flex; align-items: flex-start; gap: 12px; font-size: 32px; font-weight: 500;
+             color: var(--dim); margin-top: 12px; line-height: 1.3; }
+      .bul b { width: 28px; height: 28px; border-radius: 50%; flex: none; margin-top: 2px; display: flex;
+               align-items: center; justify-content: center; font-size: 17px; font-weight: 700;
+               color: #06060a; background: var(--green); }
+      #lDuo .lIco { background: rgba(255,74,31,.15); border: 3px solid rgba(255,74,31,.7); }
+      #lDuo .lTag { color: var(--ember); }
+      #lSolo .lIco { background: rgba(143,163,230,.15); border: 3px solid rgba(143,163,230,.7); }
+      #lSolo .lTag { color: var(--night); }
+      .pair { display: flex; gap: 8px; }
+      .dot { width: 28px; height: 28px; border-radius: 50%; background: #ff6a3d; }
+      .dot.b { background: #a56fd0; }
+      #moon { width: 56px; height: 56px; border-radius: 50%;
+              background: radial-gradient(circle at 34% 32%, #cfd8f5, #8b9ad6); }
+
+      /* --- The one handset both lanes share --- */
+      #phone { left: 340px; top: 1030px; width: 400px; z-index: 8; opacity: 0; }
+      #handset { position: relative; border-radius: 46px; background: #0b0b12; border: 5px solid #2b2b38;
+                 padding: 20px 16px; box-shadow: 0 30px 70px rgba(0,0,0,.6); }
+      #notch { width: 120px; height: 10px; border-radius: 999px; background: #22222e; margin: 0 auto 14px; }
+      #screen { border-radius: 28px; background: linear-gradient(180deg, #141420, #0d0d15);
+                border: 2px solid #23232f; padding: 18px 16px 20px; }
+      #live { display: inline-flex; align-items: center; gap: 10px; font-size: 29px; font-weight: 700;
+              letter-spacing: .1em; color: #c8f6dd; background: rgba(12,42,28,.95);
+              border: 2px solid rgba(52,199,123,.6); border-radius: 999px; padding: 8px 18px; }
+      #liveDot { width: 12px; height: 12px; border-radius: 50%; background: var(--green); }
+      #view { margin-top: 16px; height: 168px; border-radius: 20px; border: 2px solid #23232f;
+              background: radial-gradient(230px 145px at 40% 30%, rgba(165,111,208,.28), transparent 70%),
+                          linear-gradient(180deg, #16161f, #101018); position: relative; overflow: hidden; }
+      .blob { position: absolute; border-radius: 50%; }
+      #bName { margin-top: 16px; font-size: 30px; font-weight: 700; color: var(--master); }
+      #bLine { margin-top: 6px; font-size: 29px; font-weight: 600; color: var(--dim); font-variant-numeric: tabular-nums; }
+      #cap { margin-top: 18px; text-align: center; font-size: 34px; font-weight: 700; opacity: 0; }
+      #cap i { font-style: normal; color: var(--green); }
+
+      /* --- The close --- */
+      #endLogo { left: 0; right: 0; top: 690px; text-align: center; z-index: 9; opacity: 0; }
+      #lockup { display: inline-flex; align-items: center; gap: 22px; }
+      #shard { width: 46px; height: 102px; flex: none; background: linear-gradient(#ffb046, #ff3d0f);
+               clip-path: polygon(0 0, 100% 18%, 62% 100%, 18% 62%); }
+      #wordmark { font-size: 78px; font-weight: 700; letter-spacing: .02em; text-transform: uppercase; color: #f2efec; }
+      #wordmark b { font-weight: 700; color: #ff5a1f; }
+      .logo-sub { display: inline-flex; margin-top: 16px; font-size: 30px; font-weight: 600; letter-spacing: 0.15em; color: var(--muted); }
+      #cta { left: 120px; top: 1110px; width: 840px; height: 140px; z-index: 9; opacity: 0; }
+      .btn { position: relative; width: 100%; height: 100%; border-radius: 70px; background: var(--grad-h); overflow: hidden;
+        color: #06060a; font-size: 46px; font-weight: 700; display: flex; align-items: center; justify-content: center;
+        box-shadow: 0 20px 44px rgba(255,74,31,.38); }
+      #ctaShine { position: absolute; top: -30%; left: 0; width: 150px; height: 160%;
+        background: linear-gradient(90deg, rgba(255,255,255,0), rgba(255,255,255,.55), rgba(255,255,255,0)); }
+      #endNote { left: 0; right: 0; top: 1278px; text-align: center; z-index: 9; opacity: 0; }
+      #enSub { font-size: 30px; font-weight: 600; color: var(--dim); }
+      #enMain { margin-top: 14px; font-size: 38px; font-weight: 700; color: var(--ink); opacity: 0; }
+      #chev { left: 490px; top: 1400px; width: 100px; height: 90px; z-index: 9; opacity: 0; }
+
+      /* ── Subtitles ───────────────────────────────────────────────────────
+         ⚠ EVERY GROUP IS STACKED AT top:0 INSIDE #subs AND ABSOLUTELY
+         POSITIONED. They are built from the take, so there are twenty-odd of
+         them; in flow each would occupy its own height and the band would be
+         two thousand pixels tall. Stacked, exactly one is ever visible and the
+         band is the height of the tallest single group.
+         ⚠ THE BAND SITS AT 1640, UNDER EVERYTHING THE FILM DRAWS. The middle
+         is full from 680 (the panel) to about 1550 (the handset and its
+         caption), and the close runs 690 to 1490 — so the only clear strip in
+         a 1920-tall frame is the bottom one, which is also where a viewer
+         expects captions. 1640 + two lines clears the frame with 140px left. */
+      #subs { left: 40px; right: 40px; top: 1545px; z-index: 11; text-align: center; }
+      .sub { position: absolute; left: 0; right: 0; top: 0; opacity: 0; }
+      /* ⚠ THE PLATE IS WHAT MAKES THEM READABLE, not the text shadow. These
+         films are near-black with an ember wash, so white type on a shadow
+         sat IN the picture instead of on top of it. The plate hugs the words
+         (inline-block, not the full band) so it reads as a caption rather
+         than as a bar across the frame. */
+      .sub b { display: inline-block; font-weight: 700; font-size: 58px; line-height: 1.16;
+               color: #fff; text-transform: uppercase; letter-spacing: .01em;
+               background: rgba(7,7,11,.82); border: 2px solid rgba(255,255,255,.07);
+               border-radius: 20px; padding: 12px 26px;
+               box-shadow: 0 10px 34px rgba(0,0,0,.55); }
+      .sub i { font-style: normal; color: var(--ember); }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="38.44" data-film data-width="1080" data-height="1920">
+      <div id="haze" class="layer"></div>
+
+      <div id="title" class="abs">
+        <div class="m" data-layout-allow-overflow data-layout-allow-occlusion><div id="t1">Do you play</div></div>
+      <div id="gtiles">
+        <div class="gtile" id="g1"><span class="gplate">VAL</span><span class="gname">VALORANT</span></div>
+        <div class="gtile" id="g2"><span class="gplate">LoL</span><span class="gname">LEAGUE OF LEGENDS</span></div>
+        <div class="gtile" id="g3"><span class="gplate">RIV</span><span class="gname">MARVEL RIVALS</span></div>
+        <div class="gtile" id="g4"><span class="gplate">RL</span><span class="gname">ROCKET LEAGUE</span></div>
+      </div>
+        <div class="m" data-layout-allow-overflow data-layout-allow-occlusion><div id="t3">or any other ranked game?</div></div>
+      </div>
+
+      <div id="queue" class="abs" data-layout-allow-overlap>
+        <div id="qHead">Your night</div>
+        <div id="qRow">
+          <div class="slot" id="sYou"><span class="f"></span><span class="n">You</span></div>
+          <div class="slot" id="s2"><span class="f"></span><span class="n">Queue</span></div>
+          <div class="slot" id="s3"><span class="f"></span><span class="n">Queue</span></div>
+          <div class="slot bad" id="s4"><span class="f"></span><span class="n">Dodge</span></div>
+          <div class="slot" id="s5"><span class="f"></span><span class="n">1 game</span></div>
+        </div>
+        <div id="qFoot">A couple of hours, one game played</div>
+      </div>
+
+      <div id="lanes" class="abs" data-layout-allow-overlap>
+        <div class="lane" id="lDuo">
+          <div class="lIco"><span id="moon"></span></div>
+          <div class="lTag">Solo</div>
+          <div class="lTxt">You close the laptop</div>
+          <div class="lBul">
+            <div class="bul" id="d1"><b>&#10003;</b>We climb it</div>
+            <div class="bul" id="d2"><b>&#10003;</b>While you sleep</div>
+          </div>
+        </div>
+        <div class="lane" id="lSolo">
+          <div class="lIco"><span class="pair"><span class="dot"></span><span class="dot b"></span></span></div>
+          <div class="lTag">Net wins</div>
+          <div class="lTxt">The games you drop</div>
+          <div class="lBul">
+            <div class="bul" id="s1b"><b>&#10003;</b>Wins only</div>
+            <div class="bul" id="s2b"><b>&#10003;</b>Nothing else</div>
+          </div>
+        </div>
+      </div>
+
+      <div id="phone" class="abs" data-layout-allow-overlap>
+        <div id="handset">
+          <div id="notch"></div>
+          <div id="screen">
+            <span id="live"><i id="liveDot"></i>LIVE</span>
+            <div id="view">
+              <span class="blob" style="left:38px;top:30px;width:54px;height:54px;background:rgba(165,111,208,.55)"></span>
+              <span class="blob" style="left:140px;top:88px;width:38px;height:38px;background:rgba(255,74,31,.5)"></span>
+              <span class="blob" style="left:224px;top:38px;width:30px;height:30px;background:rgba(52,199,123,.5)"></span>
+              <span class="blob" style="left:258px;top:106px;width:46px;height:46px;background:rgba(79,176,170,.45)"></span>
+            </div>
+            <div id="bName">Your booster, in game</div>
+            <div id="bLine">15 / 3 / 6 &middot; 31 min</div>
+          </div>
+        </div>
+        <div id="cap">Either lane, <i>watch it live</i></div>
+      </div>
+
+      <div id="endLogo" class="abs">
+        <div id="lockup"><span id="shard"></span><span id="wordmark">esports<b>boost</b></span></div>
+        <div class="m"><div id="endSub" class="logo-sub">PICK YOUR RANK</div></div>
+      </div>
+      <div id="cta" class="abs"><div class="btn"><span>Get your rank today</span><div id="ctaShine" data-layout-allow-overflow></div></div></div>
+      <div id="endNote" class="abs"><div id="enSub">Money back until a booster takes it</div><div id="enMain">Click the link below</div></div>
+      <div id="subs" class="abs"></div>
+      <div id="chev" class="abs"><svg id="chevIn" width="100" height="90" viewBox="0 0 60 54"><path d="M14 10l16 13 16-13M14 27l16 13 16-13" stroke="#ff4a1f" stroke-width="6" fill="none" stroke-linecap="round" stroke-linejoin="round" /></svg></div>
+
+      <audio id="bande-son" class="clip" data-start="0" data-duration="38.44" data-track-index="9" data-volume="1" src="assets/bande-son.wav"></audio>
+    </div>
+
+    <script>
+      window.__timelines = window.__timelines || {};
+      /* ⚠ BUILT AT PARSE TIME, NOT INSIDE THE FONTS PROMISE. The layout checker
+         and the first rendered frame both read the DOM as it stands when the
+         document finishes parsing; a caption assembled later is a caption the
+         frame does not have and the checker never sees. Same rule fx.js states
+         for its own markers.
+         ⚠ DETERMINISTIC: every group comes out of VO, which is the recorded
+         take. No clock, no random — two renders are the same film. */
+      window.__subs = (function () {
+        var box = document.getElementById("subs");
+        /* the words that may not take the highlight: a caption whose ember word
+           is "the" points at nothing */
+        var STOP = " a an and are as at be been but by do does for from get go had has have he her him his how i if in into is it its just me my no not of on one or our out so than that the their them then there they this to up us was we what when who will with you your ".split(" ");
+        var out = [];
+        /* ⚠ A CAPTION IS NOT DRAWN FOR A LINE THE SCREEN IS ALREADY SAYING.
+           The owner's rule (2026-12-12), and it is the right one: while the
+           two lane cards are up they carry the tag, the promise and both
+           bullets in type, so a caption repeating the voice is a third copy of
+           the same sentence competing with the thing it describes. Same for
+           the close, where the lockup, the button and the note under it
+           already read "eSports Boost", "Pick your rank", "Get your rank
+           today" and "Click the link below".
+             line 0  the hook     — the four tiles ARE the line
+             lines 4, 8, 9        — the lanes' second card, and the whole close
+             lines 4 and 5        — dropped from the word that names the lane,
+                                    which keeps the bridge ("eSports Boost
+                                    gives you two ways out") captioned on
+                                    106-111, where it shares the line with it.
+           LANE_HEAD is matched against a GROUP, not a line, which is what lets
+           one rule serve both shapes: the set that gives the bridge a line of
+           its own and the set that puts it at the head of line 4. */
+        var SKIP_LINE = { 0: 1, 7: 1, 8: 1 };
+        var LANE_HEAD = /^(duo|solo|net|or)\b/i;
+        for (var li = 1; li < VO.lines.length; li++) {
+          if (SKIP_LINE[li]) continue;
+          var ln = VO.lines[li], ws = [];
+          for (var k = 0; k < VO.words.length; k++) {
+            var w = VO.words[k];
+            /* ⚠ A WORD BELONGS TO THE LINE ITS START FALLS IN, NEVER ITS END.
+               A line's `end` is not the end of its last word — the take puts
+               it around that word's START, so testing `w.e <= ln.end` dropped
+               the last word of EVERY line, silently. "…live, from your phone"
+               was captioned "LIVE FROM YOUR" and "…until a booster takes it"
+               as "UNTIL A BOOSTER TAKES". The owner caught it on those two;
+               it was happening on all nine lines of all eleven films. */
+            if (w.s >= ln.start - 1e-6 && w.s <= ln.end + 1e-6) ws.push(w);
+          }
+          /* and it must never go quiet again: the take gives one timing per
+             spoken word, so a count that disagrees is a dropped word */
+          if (ws.length !== ln.text.split(/\s+/).filter(Boolean).length) {
+            throw new Error("subtitle words lost on line " + li + ": kept "
+              + ws.length + " of " + ln.text.split(/\s+/).filter(Boolean).length);
+          }
+          for (var i = 0; i < ws.length; ) {
+            /* ⚠ A GROUP ENDS AT A FULL STOP, never across one. Four words at a
+               time alone produced "TWO WAYS OUT. DUO" — the end of one sentence
+               and the start of the next on one card, which reads as a sentence
+               that is not a sentence. A word ending in . ! ? or : closes the
+               group wherever it falls. */
+            var n = 0, hard = false;
+            while (n < 4 && i + n < ws.length) {
+              n++;
+              if (/[.!?:]$/.test(ws[i + n - 1].w)) { hard = true; break; }
+            }
+            /* a trailing single word is pulled back into the group before it —
+               one word alone on screen reads as a glitch, not as emphasis */
+            if (!hard && ws.length - i - n === 1) n = Math.min(5, ws.length - i);
+            var g = ws.slice(i, i + n), best = -1, bl = 0;
+            for (var j = 0; j < g.length; j++) {
+              var t = g[j].w.toLowerCase().replace(/[^a-z']/g, "");
+              if (STOP.indexOf(t) >= 0) continue;
+              if (t.length >= bl) { bl = t.length; best = j; }
+            }
+            if (best < 0) best = g.length - 1;
+            /* the lanes are on screen from here to the end of this line */
+            if ((li === 3 || li === 4) && LANE_HEAD.test(g[0].w)) break;
+            var el = document.createElement("div");
+            el.className = "sub";
+            var plate = document.createElement("b");
+            for (var j2 = 0; j2 < g.length; j2++) {
+              var sp = document.createElement(j2 === best ? "i" : "span");
+              /* a caption that ends on a comma looks like a dropped line; the
+                 full stops stay, they are what the grouping breaks on */
+              var txt = g[j2].w;
+              if (j2 === g.length - 1) txt = txt.replace(/[,;]$/, "");
+              sp.textContent = (j2 ? " " : "") + txt;
+              plate.appendChild(sp);
+            }
+            el.appendChild(plate);
+            box.appendChild(el);
+            out.push({ el: el, t0: g[0].s, t1: g[g.length - 1].e });
+            i += n;
+          }
+        }
+        return out;
+      })();
+      Promise.all(["700 100px Inter", "400 40px Inter"].map((f) => document.fonts.load(f))).then(() => {
+        const tl = gsap.timeline({ paused: true });
+        const Ls = VO.lines.map((l) => l.start), T = VO.total;
+        const IN = (sel, t, d = 0.42) => tl.fromTo(sel, { yPercent: 165 }, { yPercent: 0, duration: d, ease: "power3.out" }, t);
+        const LIT = (sel, t) => tl.fromTo(sel, { opacity: 0.16, y: 16 }, { opacity: 1, y: 0, duration: 0.45, ease: "power3.out" }, t);
+        const BUL = (sel, t) => tl.fromTo(sel, { opacity: 0, x: -18 }, { opacity: 1, x: 0, duration: 0.4, ease: "power3.out" }, t);
+        /* a game tile lights rather than arrives: it is already on screen at 0 */
+        const F = FX.bind(tl);
+        /* ⚠ A GAME TILE LIGHTS, IT DOES NOT ARRIVE. All four are on screen from
+           frame 0 — that frame is the thumbnail, and an empty grid under "Do you
+           play" is the worst still in the film to be shown. So the hook's motion
+           is light, kick and jolt rather than entrances: the tile overshoots up
+           from dim, its plate takes a harder kick a frame later, and the whole
+           block jolts, which is what makes four tiles read as four HITS rather
+           than as a list fading in. */
+        const GT = (sel, t, seed) => {
+          tl.fromTo(sel, { opacity: 0.18, scale: 0.88 },
+            { opacity: 1, scale: 1, duration: 0.46, ease: "back.out(2.4)",
+              immediateRender: false }, t);
+          F.punch(sel + " .gplate", t + 0.04, { to: 1.22, d: 0.42 });
+          F.shake("#title", t, 7, 0.16, seed);
+        };
+
+        gsap.set("#queue", { opacity: 0.3, y: 44, scale: 0.97 });
+        gsap.set(["#lanes", "#phone", "#cap"], { opacity: 0 });
+        gsap.set([".bul"], { opacity: 0 });
+        /* the headline is UP at frame 0 and kicks, rather than sliding in over
+           the first 20 frames with the thumbnail caught mid-slide */
+        tl.set("#t1", { yPercent: 0 }, 0);
+        F.punch("#t1", 0.1, { to: 1.07, d: 0.4 });
+        GT("#g1", W("valorant") - 0.12, 41); GT("#g2", W("league") - 0.12, 43);
+        GT("#g3", W("marvel") - 0.12, 47);   GT("#g4", W("rocket") - 0.12, 53);
+        /* the grid breathes once as the question closes, so the four tiles read
+           as one answer rather than four separate ones */
+        F.punch("#gtiles", W("or") - 0.05, { to: 1.035, d: 0.5 });
+        IN("#t3", W("or") + 0.05, 0.5);
+
+        /* --- the problem, and the panel that shows it --- */
+        tl.to("#title", { opacity: 0, y: -46, duration: 0.5, ease: "power2.in" }, Ls[1] - 0.25);
+        tl.to("#queue", { opacity: 1, y: 0, scale: 1, duration: 0.8, ease: "power3.out" }, Ls[1] - 0.2);
+        LIT("#sYou", W("stuck") - 0.15);
+        LIT("#s2", W("hours") - 0.05);
+        LIT("#s3", W("hours") + 0.22);
+        LIT("#s4", W("hours") + 0.44);
+        LIT("#s5", W("hours") + 0.66);
+        tl.fromTo("#qFoot", { opacity: 0, y: 20 }, { opacity: 1, y: 0, duration: 0.45, ease: "power3.out" }, W("eats") - 0.15);
+
+        /* --- the queue lifts, the two lanes take the middle --- */
+        /* the pivot: the word that lifts the panel and brings the lanes in */
+        tl.to("#queue", { y: -400, scale: 0.88, opacity: 0.4, duration: 0.85, ease: "power2.inOut" }, W("two", Ls[2]) - 0.4);
+        tl.to("#lanes", { opacity: 1, duration: 0.01 }, W("two", Ls[2]) - 0.2);
+        tl.fromTo("#lDuo", { opacity: 0, y: 56 }, { opacity: 1, y: 0, duration: 0.55, ease: "power3.out" }, W("solo") - 0.3);
+        tl.fromTo("#lDuo .lIco", { scale: 1 }, { scale: 1.12, duration: 0.3, ease: "power2.out", yoyo: true, repeat: 1 }, W("laptop") - 0.1);
+        BUL("#d1", W("climb", Ls[3]) - 0.1);
+        BUL("#d2", W("sleep") - 0.1);
+        tl.fromTo("#lSolo", { opacity: 0, y: 56 }, { opacity: 1, y: 0, duration: 0.55, ease: "power3.out" }, W("net") - 0.3);
+        BUL("#s1b", W("dropping") - 0.1);
+        BUL("#s2b", W("nothing") - 0.1);
+        tl.fromTo("#moon", { scale: 0.6, opacity: 0.4 }, { scale: 1, opacity: 1, duration: 0.5, ease: "back.out(1.8)" }, W("sleep") + 0.05);
+
+
+        /* --- the one handset both lanes share --- */
+        /* the queue has done its job by now, and leaving it up puts its foot
+           underneath the Duo lane once both blocks lift for the handset */
+        tl.to("#queue", { opacity: 0, duration: 0.5, ease: "power2.in" }, W("part") - 0.4);
+        tl.to("#lanes", { y: -300, scale: 0.9, duration: 0.85, ease: "power2.inOut" }, W("part") - 0.3);
+        tl.fromTo("#phone", { opacity: 0, y: 70, scale: 0.94 },
+          { opacity: 1, y: 0, scale: 1, duration: 0.6, ease: "power3.out" }, W("watch", Ls[5]) - 0.35);
+        tl.fromTo("#liveDot", { opacity: 1 }, { opacity: 0.25, duration: 0.5, ease: "sine.inOut", yoyo: true, repeat: 9 }, W("watch", Ls[5]) - 0.1);
+        tl.fromTo("#cap", { opacity: 0, y: 22 }, { opacity: 1, y: 0, duration: 0.5, ease: "power3.out" }, W("live", Ls[5]) - 0.2);
+
+        /* --- the close --- */
+        const tEnd = Ls[7], tCta = Ls[8];
+        tl.to(["#queue", "#lanes", "#phone"], { opacity: 0, duration: 0.5, ease: "power2.in" }, tEnd - 0.25);
+        tl.fromTo("#endLogo", { opacity: 0, scale: 0.88 }, { opacity: 1, scale: 1, duration: 0.5, ease: "back.out(1.8)" }, tEnd);
+        IN("#endSub", tEnd + 0.15);
+        tl.fromTo("#cta", { opacity: 0, y: 40, scale: 0.9 }, { opacity: 1, y: 0, scale: 1, duration: 0.5, ease: "back.out(1.8)" }, tCta - 0.3);
+        tl.fromTo("#ctaShine", { x: -220 }, { x: 1000, duration: 0.8, ease: "power2.inOut" }, tCta + 0.55);
+        tl.fromTo("#endNote", { opacity: 0 }, { opacity: 1, duration: 0.45 }, tEnd + 1.25);
+        tl.fromTo("#enMain", { opacity: 0, y: 18 }, { opacity: 1, y: 0, duration: 0.45, ease: "power3.out" }, tCta + 0.15);
+        tl.fromTo("#chev", { opacity: 0 }, { opacity: 1, duration: 0.3 }, tCta + 0.45);
+        tl.fromTo("#chevIn", { y: -6 }, { y: 10, duration: 0.32, ease: "sine.inOut", yoyo: true,
+          repeat: Math.max(1, 2 * Math.floor((T - tCta - 1.0) / 0.64) - 1) }, tCta + 0.75);
+
+        /* ⚠ A GROUP LEAVES WHEN THE NEXT ONE ARRIVES, NOT WHEN ITS OWN WORDS
+           END. Fading out at the last word's end and in at the next word's
+           start put the two on screen together whenever the voice ran the
+           sentences on — two captions stacked at the same 1545px, which is
+           the one thing a caption may not do. The out is timed to FINISH at
+           the moment the next one starts, so they can never coexist and there
+           is no hole between them either. */
+        window.__subs.forEach(function (g, i) {
+          var nxt = window.__subs[i + 1];
+          var tIn = Math.max(0, g.t0 - 0.05);
+          /* ⚠ AND IT LEAVES SOON AFTER ITS OWN WORDS IF THE NEXT ONE IS FAR.
+             Holding until the next caption was right while they ran back to
+             back; once the lanes' captions were dropped the gap became eight
+             seconds, so the bridge sat under the two cards for the whole of
+             their section. 0.55s past the last word is the cap. */
+          var tOut = nxt ? Math.max(tIn + 0.16, Math.min(nxt.t0 - 0.13, g.t1 + 0.55))
+                         : g.t1 + 0.32;
+          tl.fromTo(g.el, { opacity: 0, scale: 0.9, y: 18 },
+            { opacity: 1, scale: 1, y: 0, duration: 0.2, ease: "back.out(2.6)",
+              immediateRender: false }, tIn);
+          tl.to(g.el, { opacity: 0, duration: 0.08, ease: "none",
+            immediateRender: false }, tOut);
+        });
+
+        const film = gsap.timeline({ paused: true });
+        film.add(tl.paused(false).timeScale(VO.speed || 1), 0);
+        window.__timelines["main"] = film;
+      });
+    </script>
+  </body>
+</html>

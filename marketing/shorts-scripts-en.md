@@ -263,3 +263,307 @@ promotion series, the loss-streak counter, the friends list and the before/after
 pair. Each is one screen in `_batch8/make8.py`; the shared ones (defeat,
 victory, queue, rank up, the end card) are already there.
 
+---
+
+# Three on the angle that sold — films 99, 100, 101
+
+⚠ **Script 2 above ("four randoms") is the one that made sales.** All three of
+these are that angle — *your rank is decided by other people* — one per
+framework, so the angle is held and the framework is the variable.
+
+Two things are deliberately different from the film that sold:
+
+- **The hook names four games, and Marvel Rivals and Rocket League come first.**
+  Those two are the ones that have converted. This runs on Meta, where the
+  audience is broad by construction, so the buyer who is already there has to
+  hear his own game in the first second rather than the fourth. It is the
+  longest hook in the batch — five beats, about six seconds — which is the point:
+  the hook *is* the logo wall, and the instruction was to hold the games on
+  screen for several seconds.
+- **Nothing says "four".** Four teammates is true of a 5v5 and false of Rocket
+  League's 3v3 and Marvel Rivals' 6v6 — the two games selling. The copy says
+  "random", "them", "that seat". The screens follow: a new neutral set that
+  never prints "LP" and names only Gold III and Platinum III, which are real
+  rungs on all four ladders. Every screen built before this one says "Gold IV",
+  which exists in League and in neither of the games making the money.
+
+⚠ **The reassurance line from the winner is not reused.** Its line 5 is "Your
+account, your region, your own hours" — the exact wording ruled out afterwards.
+Each of these three closes on the outcome instead.
+
+The hook, word for word in all three:
+
+> Do you play Marvel Rivals, Rocket League, Valorant, League of Legends, or any other ranked game below?
+
+### 99 · The coin flip — AIDA
+
+**Angle:** attention on the thing he already believes — the result is not his to decide — then the player who takes the randomness out of it. *Lead: a spinning coin.*
+
+> 1. Do you play Marvel Rivals, Rocket League, Valorant, League of Legends, or any other ranked game below?
+> 2. Then your rank is a coin flip.
+> 3. You play well. Someone else decides the game.
+> 4. Heads, you climb. Tails, one of them stops playing.
+> 5. There are players who do not leave it to the flip.
+> 6. They queue until the rank is yours.
+> 7. Marvel Rivals, Rocket League, every game below.
+> 8. You pick the rank. They go and get it.
+> 9. eSports Boost. Link below.
+
+*79 words, about 30 seconds, 27 shots.*
+
+### 100 · Someone else's game — PAS
+
+**Angle:** the problem is other people, agitated into a whole season of them, then one player who does not give the games away. *Lead: a team slot greying out mid match.*
+
+> 1. Do you play Marvel Rivals, Rocket League, Valorant, League of Legends, or any other ranked game below?
+> 2. You do not lose your games. You lose theirs.
+> 3. One of them stops playing and the hour is gone.
+> 4. Now count a whole season of that.
+> 5. Three hundred hours, and the rank has not moved.
+> 6. A top player does not hand your games away.
+> 7. He queues cold until it is done.
+> 8. Rocket League, Marvel Rivals, any game below.
+> 9. eSports Boost. Link below.
+
+*79 words, about 30 seconds, 27 shots.*
+
+### 101 · That seat — BAB
+
+**Angle:** before, the seat is whoever the queue hands him; after, a verified player is in it; the bridge is a few days. *Lead: the seat itself.*
+
+> 1. Do you play Marvel Rivals, Rocket League, Valorant, League of Legends, or any other ranked game below?
+> 2. Right now that seat is whoever queue gives you.
+> 3. A stranger, half the time.
+> 4. And he decides your night.
+> 5. Now put a top player in it instead.
+> 6. Same games. The result stops being a flip.
+> 7. A few days, and the rank is the one you picked.
+> 8. Marvel Rivals, Rocket League, every game below.
+> 9. eSports Boost. Link below.
+
+*74 words, about 28 seconds, 27 shots.*
+
+## What to test first, of these three
+
+Run all three against each other with the hook held constant — it is identical
+word for word and shot for shot, so the only variable is the framework. **100**
+is the closest relative of the film that sold (same problem, same agitation, a
+longer middle), so it is the control. **99** is the biggest swing: the coin is
+the only new object in the batch and it is the owner's own word for the angle.
+**101** is the softest and should be read against a warmer audience.
+
+---
+
+## The two-ways set — 13 re-cut, plus 102, 103, 104, 105
+
+⚠ **`two-ways` (13) IS THE FILM THAT MADE THE SALES**, confirmed by the owner on
+2026-12-12. Films 99–101 above were built on a *line* of it — "four strangers and a
+coin flip" — before that was known, and they argue the problem well without ever
+offering the choice. The choice is the part that sold. This set keeps the whole shape:
+
+> the four-game hook → **one line** of problem → **two named ways out** →
+> the live screen share → the reassurance → the CTA
+
+⚠ **THE HOOK IS BYTE-IDENTICAL IN ALL FIVE** and `scripts.py` asserts it. These are
+meant to be run against each other, and a difference in scroll-stop is unattributable
+if the opening also differs. The game order is the owner's:
+
+> Do you play Valorant, League of Legends, Marvel Rivals, Rocket League, or any other ranked game?
+
+⚠ **NO PUBLISHER LOGOS.** The owner's call, same day. The four names are set in type,
+one row each, landing as spoken and held to the end of the hook — about five seconds
+on screen. Eighteen earlier films inline the real marks; none of these do.
+
+⚠ **Two lines had to move when the games widened, and neither was a style choice.**
+"Four strangers" is a 5v5 shape and is false on Rocket League's 3v3 and Marvel Rivals'
+6v6, so it is "a team of strangers". "Master" is a rank League and Valorant have and
+the other two do not, so it is "a top player".
+
+### 13 · `two-ways` — Two ways out
+
+1. Do you play Valorant, League of Legends, Marvel Rivals, Rocket League, or any other ranked game?
+2. And you're stuck, because ranked is a team of strangers and a coin flip.
+3. eSports Boost gives you two ways out of it.
+4. Duo queue: a top player on your team every game, your hands on the keyboard.
+5. Or solo: you close the laptop, and the climb happens while you sleep.
+6. And the part that changes it: watch your booster play, live, from your phone.
+7. Same account, money back until a booster takes it.
+8. eSports Boost. Pick your rank, we climb it.
+9. Click the link below and get your desired rank today.
+
+### 102 · `the-leaver` — The leaver
+
+1. Do you play Valorant, League of Legends, Marvel Rivals, Rocket League, or any other ranked game?
+2. And you're stuck, because one of them leaves at minute four and takes the game with him.
+3. eSports Boost gives you two ways out of it.
+4. Duo queue: a top player on your team every game, who does not leave.
+5. Or solo: you're not in the lobby at all, and the climb happens anyway.
+6. And the part that changes it: watch your booster play, live, from your phone.
+7. Same account, money back until a booster takes it.
+8. eSports Boost. Pick your rank, we climb it.
+9. Click the link below and get your desired rank today.
+
+### 103 · `couple-of-hours` — A couple of hours
+
+1. Do you play Valorant, League of Legends, Marvel Rivals, Rocket League, or any other ranked game?
+2. And you're stuck, because you get a couple of hours a night and the queue eats them.
+3. eSports Boost gives you two ways out of it.
+4. Solo: you close the laptop, and the climb happens while you sleep.
+5. Or net wins: just the games you keep dropping, and nothing else.
+6. And the part that changes it: watch your booster play, live, from your phone.
+7. Same account, money back until a booster takes it.
+8. eSports Boost. Pick your rank, we climb it.
+9. Click the link below and get your desired rank today.
+
+### 104 · `the-wall` — The wall
+
+1. Do you play Valorant, League of Legends, Marvel Rivals, Rocket League, or any other ranked game?
+2. And you're stuck, because every time you get close, you slide straight back down.
+3. eSports Boost gives you two ways out of it.
+4. Duo queue: a top player on your team until you're through it, your hands on the keyboard.
+5. Or solo: you close the laptop, and you wake up past it.
+6. And the part that changes it: watch your booster play, live, from your phone.
+7. Same account, money back until a booster takes it.
+8. eSports Boost. Pick your rank, we climb it.
+9. Click the link below and get your desired rank today.
+
+### 105 · `before-the-season-ends` — Before the season ends
+
+1. Do you play Valorant, League of Legends, Marvel Rivals, Rocket League, or any other ranked game?
+2. And you're stuck, because at this rate the season ends before you get there.
+3. eSports Boost gives you two ways out of it.
+4. Solo: you close the laptop tonight, and the climb runs without you.
+5. Or duo: a top player on your team, starting tonight, your hands on the keyboard.
+6. And the part that changes it: watch your booster play, live, from your phone.
+7. Same account, money back until a booster takes it.
+8. eSports Boost. Pick your rank, we climb it.
+9. Click the link below and get your desired rank today.
+
+### What varies, and what to test
+
+Only **line 2** — the problem — and, where the problem demands it, which two ways are
+offered against it. Three of the four answer with **duo / solo**, the pair the winner
+sold. **103** is the one structural variant: duo is the option that costs the viewer
+the evening he has just said he has not got, so its second lane is **net wins**.
+
+**13 is the control** — it is the film with the sales behind it, now carrying four games
+instead of two. Read each new one against it, not against each other. **102** is the
+nearest relative (the same coin-flip problem, named concretely). **105** is the only one
+with a deadline in it. **103** is the one that would tell you whether the second lane
+matters at all, since it is the only film in the set where that lane is a different
+product.
+
+⚠ **All five still close on "Same account, money back until a booster takes it."** That
+is the wording the owner asked to drop from new scripts; it is kept here because it is
+in the version that converted, and removing it from the control would make the set
+untestable. Flagged, not decided.
+
+⚠ **All five sell the live screen share**, which `streams.py` does not implement — see
+the Watch live section of CLAUDE.md. Every order they win is a promise ops keeps by hand.
+
+---
+
+## The frameworks on the same spine — 106 to 111
+
+Six more on the hook and the tile opening above: **two AIDA, two PAS, two BAB**.
+The hook and the last four lines are byte-identical to the five before them, so
+**the framework is lines 2 to 5 and nothing else**. That is the only stretch where
+AIDA, PAS and BAB actually do different work — everything around it is the offer,
+the reassurance and the CTA, which do not change with the method.
+
+### 106 · `one-seat` — One seat *(AIDA)*
+
+1. Do you play Valorant, League of Legends, Marvel Rivals, Rocket League, or any other ranked game?
+2. Your rank is not a skill problem. It is a queue problem.
+3. You control one seat. The rest is whoever shows up.
+4. eSports Boost gives you two ways out. Duo queue: a top player in the seat beside yours, every game.
+5. Or solo: you close the laptop and the climb runs without you.
+6. And the part that changes it: watch your booster play, live, from your phone.
+7. Same account, money back until a booster takes it.
+8. eSports Boost. Pick your rank, we climb it.
+9. Click the link below and get your desired rank today.
+
+### 107 · `first-four-minutes` — The first four minutes *(AIDA)*
+
+1. Do you play Valorant, League of Legends, Marvel Rivals, Rocket League, or any other ranked game?
+2. Most of your losses are decided in the first four minutes.
+3. You play the other thirty anyway.
+4. eSports Boost gives you two ways out. Duo queue: a top player on your team from minute one.
+5. Or solo: you do not play them at all, and the rank still arrives.
+6. And the part that changes it: watch your booster play, live, from your phone.
+7. Same account, money back until a booster takes it.
+8. eSports Boost. Pick your rank, we climb it.
+9. Click the link below and get your desired rank today.
+
+### 108 · `the-smurf` — The smurf *(PAS)*
+
+1. Do you play Valorant, League of Legends, Marvel Rivals, Rocket League, or any other ranked game?
+2. Every lobby has someone in it who should not be there.
+3. He is three ranks above you, and he is on the other team.
+4. eSports Boost gives you two ways out. Duo queue: put one on your side instead, every game.
+5. Or solo: he plays it for you and you are not in the lobby.
+6. And the part that changes it: watch your booster play, live, from your phone.
+7. Same account, money back until a booster takes it.
+8. eSports Boost. Pick your rank, we climb it.
+9. Click the link below and get your desired rank today.
+
+### 109 · `the-invite` — The invite *(BAB)*
+
+1. Do you play Valorant, League of Legends, Marvel Rivals, Rocket League, or any other ranked game?
+2. Your friends moved up, and the invites stopped.
+3. Now picture being the one in that lobby.
+4. eSports Boost gives you two ways out. Duo queue: a top player on your team until you are in it.
+5. Or solo: you close the laptop and get there without playing.
+6. And the part that changes it: watch your booster play, live, from your phone.
+7. Same account, money back until a booster takes it.
+8. eSports Boost. Pick your rank, we climb it.
+9. Click the link below and get your desired rank today.
+
+### 110 · `one-more-game` — One more game *(PAS)*
+
+1. Do you play Valorant, League of Legends, Marvel Rivals, Rocket League, or any other ranked game?
+2. You lose two, so you queue one more to fix it.
+3. Three hours later you are lower than when you started.
+4. eSports Boost gives you two ways out. Duo queue: a top player on your team, and the losses stop.
+5. Or solo: you stop queueing and the rank goes up anyway.
+6. And the part that changes it: watch your booster play, live, from your phone.
+7. Same account, money back until a booster takes it.
+8. eSports Boost. Pick your rank, we climb it.
+9. Click the link below and get your desired rank today.
+
+### 111 · `your-week` — Your week *(BAB)*
+
+1. Do you play Valorant, League of Legends, Marvel Rivals, Rocket League, or any other ranked game?
+2. Right now a week of ranked ends exactly where it started.
+3. Picture one that ends somewhere above it.
+4. eSports Boost gives you two ways out. Duo queue: a top player on your team every night of it.
+5. Or solo: you get the week back and the rank moves anyway.
+6. And the part that changes it: watch your booster play, live, from your phone.
+7. Same account, money back until a booster takes it.
+8. eSports Boost. Pick your rank, we climb it.
+9. Click the link below and get your desired rank today.
+
+### Reading the set
+
+Each film's panel is built from its own line 2 — a lobby of randoms, a game clock
+with minute four in red, a lobby with a smurf in it, four friends and you outside,
+three losses and "one more", a week that ends on Sunday where it started.
+**109 is the only one whose first cell is red rather than ember**: being the person
+outside the lobby is the before-state the whole film rests on.
+
+⚠ **The hook is shared with 13 and 102-105 and is asserted identical in `scripts.py`.**
+Eleven films now open on the same six seconds, which is what makes the problem and the
+framework the only variables anyone is reading. Do not reword it for one film.
+
+⚠ **All eleven still close on "Same account, money back until a booster takes it"**, and
+all eleven sell the live screen share that `streams.py` does not implement.
+
+⚠ **LINE 4 OPENS ON THE BRIDGE AND THAT IS NOT OPTIONAL.** 106-111 shipped once
+without *"eSports Boost gives you two ways out"*, on the reasoning that six films
+reciting `two-ways`' own pivot line stop being six different arguments. What it
+actually produced was a cut from the problem panel straight to two cards labelled
+DUO and SOLO that the voice had never mentioned — an answer to a question nobody
+asked out loud. The owner caught it (2026-12-12). It rides at the HEAD of line 4
+rather than on a line of its own, so the films gained about two seconds rather
+than four and the word "two" sits in the same spoken line as "Duo", which is what
+keeps the panel lifting before the first card fades in.

@@ -70,6 +70,21 @@ HOOK_SHOTS = [
     ("competitive", 2, "logos"),
 ]
 
+# ⚠ 99-101 NAME FOUR GAMES, AND THE ORDER IS THE SALES RECORD. Marvel Rivals and
+# Rocket League are the two that have actually converted, so they are spoken
+# first — on Meta the audience is broad by construction and the buyer who is
+# already there has to hear HIS game in the first second, not the fourth. It is
+# also the longest hook in the batch at five beats (~6s), which is deliberate:
+# the owner's instruction was to hold the games on screen for several seconds,
+# and the hook IS the logo wall.
+HOOK_WIDE = [
+    ("marvel",   2, "logos"),   # MARVEL RIVALS
+    ("rocket",   2, "logos"),   # ROCKET LEAGUE
+    ("valorant", 1, "logos"),   # VALORANT
+    ("league",   3, "logos"),   # LEAGUE OF LEGENDS  (scanned AFTER "Rocket League")
+    ("ranked",   3, "logos"),   # RANKED GAME BELOW
+]
+
 SHOTS = {
     "hardstuck": HOOK_SHOTS + [
         ("four",    2, "defeat1"),
@@ -216,6 +231,50 @@ SHOTS = {
         ("a",         3, "win1"),    ("instead",   3, "rankup"),
         ("esports",   2, "brand"),   ("click",     3, "cta"),
         ("desired",   3, "cta"),
+    ],
+    # ── 99-101: the angle that sold, across the games that sold ──────────────
+    # ⚠ Script 2 of the batch ("four randoms") is the one that made sales, so
+    # all three of these are that angle — the rank is decided by other people —
+    # one per framework. What changed is the SCOPE: nothing here says "four",
+    # because four teammates is true of a 5v5 and false of Rocket League's 3v3
+    # and Marvel Rivals' 6v6, and those two are the games converting. The
+    # screens are the neutral ones below for the same reason: no "LP", and every
+    # rank named is a real rung on all four ladders.
+    "coin-flip": HOOK_WIDE + [
+        ("then",    3, "coin"),    ("is",      4, "coin"),
+        ("you",     3, "nwin1"),   ("someone", 3, "coin2"),  ("the",   2, "coin2"),
+        ("heads",   3, "nwin2"),   ("tails",   3, "nafk"),   ("them",  3, "nafk"),
+        ("there",   3, "nturn"),   ("who",     4, "nturn"),  ("it",    4, "coin"),
+        ("they",    2, "nwin3"),   ("until",   5, "nrank"),
+        ("marvel",  2, "logos"),   ("rocket",  2, "logos"),  ("every", 3, "logos"),
+        ("you",     4, "npath"),
+        ("they",    4, "nrank"),   ("it",      1, "nrank"),
+        ("esports", 2, "brand"),   ("link",    2, "cta"),
+    ],
+    "someone-elses-game": HOOK_WIDE + [
+        ("you",     4, "nlobby"),  ("your",    2, "nlobby"), ("you",   3, "nafk"),
+        ("one",     5, "nafk"),
+        ("and",     4, "ndef1"),   ("gone",    1, "ndef2"),
+        ("now",     3, "nhours"),  ("whole",   4, "nhours"),
+        ("three",   3, "nhours"),  ("and",     3, "nstuck"), ("has",   3, "nstuck"),
+        ("a",       3, "nturn"),   ("does",    3, "nturn"),  ("your",  3, "nwin1"),
+        ("he",      3, "nwin2"),   ("until",   4, "nrank"),
+        ("rocket",  2, "logos"),   ("marvel",  2, "logos"),  ("any",   3, "logos"),
+        ("esports", 2, "brand"),   ("link",    2, "cta"),
+    ],
+    "that-seat": HOOK_WIDE + [
+        ("right",   2, "nlobby"),  ("that",    2, "nlobby"),
+        ("is",      3, "queue"),   ("gives",   2, "nlobby"),
+        ("a",       2, "nafk"),    ("half",    3, "nafk"),
+        ("and",     3, "ndef1"),   ("your",    2, "ndef2"),
+        # ⚠ The after, at line 4 — the inversion that IS this framework. Three
+        # beats on one screen is above the batch's cadence on purpose: it is the
+        # picture the whole film exists to land.
+        ("now",     5, "nseat"),   ("in",      3, "nseat"),
+        ("same",    2, "nwin1"),   ("the",     3, "nwin2"),  ("being", 3, "nwin3"),
+        ("a",       3, "npath"),   ("and",     4, "nrank"),  ("the",   4, "nrank"),
+        ("marvel",  2, "logos"),   ("rocket",  2, "logos"),  ("every", 3, "logos"),
+        ("esports", 2, "brand"),   ("link",    2, "cta"),
     ],
 }
 
@@ -424,6 +483,25 @@ STYLE = """
                   background: linear-gradient(90deg, rgba(255,255,255,0), rgba(255,255,255,.55), rgba(255,255,255,0)); }
       #endNote { left: 0; right: 0; top: 1192px; text-align: center; z-index: 50; opacity: 0;
                  font-size: 34px; font-weight: 600; color: rgba(244,241,236,.85); }
+      /* ── the coin ────────────────────────────────────────────────────────
+         The owner's own word for the angle. It is a drawn disc, not a prop
+         photograph, and its colours are values already proven against these
+         grounds by .pnode.g and .lp.l. */
+      .coin { margin: 30px auto 0; width: 380px; height: 380px; border-radius: 999px;
+              border: 8px solid rgba(224,172,62,.85); background: rgba(224,172,62,.10);
+              display: flex; align-items: center; justify-content: center; }
+      .coin b { font-size: 205px; font-weight: 700; color: #e0ac3e; line-height: 1; }
+      .coin.bad { border-color: rgba(255,142,130,.9); background: rgba(255,142,130,.10); }
+      .coin.bad b { color: #ff8e82; }
+      /* ⚠ THE NEUTRAL SET IS SIZED FOR ITS OWN SHOT COUNT. .slot and .pnode were
+         measured against a five-slot lobby and a row that shared the frame with
+         other copy; at three slots and on their own they read as thumbnails of
+         a screen rather than the screen. Scoped by id so the films already
+         built against the originals are untouched. */
+      #s-nlobby .slot, #s-nafk .slot, #s-nseat .slot { width: 232px; height: 292px; }
+      #s-nlobby .slot b, #s-nafk .slot b, #s-nseat .slot b { font-size: 36px; }
+      #s-npath .pnode { font-size: 58px; padding: 32px 40px; }
+      #s-npath .parrow { font-size: 58px; }
       #chev { display: none; }
 """
 
@@ -631,6 +709,96 @@ SCREENS = """        <div class="scr scr-dark" id="s-logos"><div class="wash"></
           %(embP)s<div class="rname p">Platinum IV</div>
           <div class="stamp" style="border-color:#ff6a3d;color:#ffb046">Rank up</div>
         </div></div>
+
+        <!-- ⚠ THE NEUTRAL SET, for 99-101. Every screen above this line is
+             League's: it says "LP" and it names "Gold IV", a rung that exists
+             in League and in neither Rocket League nor Marvel Rivals, which are
+             the two games actually selling. These say the same things without
+             committing to one publisher's vocabulary: a bare signed number
+             (true in all four), and Gold III / Platinum III, which ARE real
+             rungs on all four ladders. -->
+        <div class="scr scr-dark" id="s-coin"><div class="wash"></div><div class="mid">
+          <div class="qlab">Who you get</div>
+          <div class="coin" id="coinA"><b>?</b></div>
+        </div></div>
+
+        <div class="scr scr-red" id="s-coin2"><div class="wash"></div><div class="mid">
+          <div class="coin bad" id="coinB"><b>&times;</b></div>
+          <div class="verdict l" style="margin-top:26px">Tails</div>
+        </div></div>
+
+        <div class="scr scr-red" id="s-ndef1"><div class="wash"></div><div class="mid">
+          <div class="verdict l">Defeat</div><div class="lp l">&minus;18</div>
+        </div></div>
+
+        <div class="scr scr-red" id="s-ndef2"><div class="wash"></div><div class="mid">
+          <div class="verdict l">Defeat</div><div class="lp l">&minus;22</div>
+        </div></div>
+
+        <div class="scr scr-green" id="s-nwin1"><div class="wash"></div><div class="mid">
+          <div class="verdict w">Victory</div><div class="lp w">+24</div>
+        </div></div>
+
+        <div class="scr scr-green" id="s-nwin2"><div class="wash"></div><div class="mid">
+          <div class="verdict w">Victory</div><div class="lp w">+21</div>
+        </div></div>
+
+        <div class="scr scr-green" id="s-nwin3"><div class="wash"></div><div class="mid">
+          <div class="verdict w">Victory</div><div class="lp w">+26</div>
+        </div></div>
+
+        <div class="scr scr-dark" id="s-nlobby"><div class="wash"></div><div class="mid">
+          <div class="slab">Your team</div>
+          <div class="slots">
+            <span class="slot you"><b>You</b></span>
+            <span class="slot"><b>Random</b></span><span class="slot"><b>Random</b></span>
+          </div>
+        </div></div>
+
+        <div class="scr scr-red" id="s-nafk"><div class="wash"></div><div class="mid">
+          <div class="slots">
+            <span class="slot you"><b>You</b></span>
+            <span class="slot dead"><b>Random</b></span><span class="slot"><b>Random</b></span>
+          </div>
+          <div class="afkw">AFK</div>
+        </div></div>
+
+        <div class="scr scr-ember" id="s-nseat"><div class="wash"></div><div class="mid">
+          <div class="slab">Your team</div>
+          <div class="slots">
+            <span class="slot you"><b>You</b></span>
+            <span class="slot master"><b>Booster</b></span><span class="slot"><b>Random</b></span>
+          </div>
+        </div></div>
+
+        <div class="scr scr-ember" id="s-nturn"><div class="wash"></div><div class="mid">
+          %(embM)s<div class="rname m">Verified</div>
+        </div></div>
+
+        <div class="scr scr-dark" id="s-nstuck"><div class="wash"></div><div class="mid">
+          %(embG3)s<div class="rname g">Gold III</div>
+          <div class="lpbar"><i id="lp5"></i></div>
+          <div class="stamp">Same rank</div>
+        </div></div>
+
+        <div class="scr scr-ember" id="s-nrank"><div class="wash"></div><div class="mid">
+          %(embP)s<div class="rname p">Platinum III</div>
+          <div class="stamp" style="border-color:#ff6a3d;color:#ffb046">Rank up</div>
+        </div></div>
+
+        <div class="scr scr-dark" id="s-npath"><div class="wash"></div><div class="mid">
+          <div class="prow">
+            <span class="pnode g">Gold III</span>
+            <span class="parrow">&rarr;</span>
+            <span class="pnode t">The rank you pick</span>
+          </div>
+        </div></div>
+
+        <div class="scr scr-red" id="s-nhours"><div class="wash"></div><div class="mid">
+          <div class="qlab">Hours this season</div><div class="qtime">300</div>
+          <div class="qlab" style="margin-top:22px">Same rank</div>
+        </div></div>
+
         <div class="fx-burst" id="burst" data-fx-burst="30" data-layout-ignore></div>"""
 
 
@@ -694,30 +862,76 @@ def score(groups, total):
         out.append('        F.fill("#lp2", %.2f, 0.72, { d: 0.5 });' % at("fill", 0.05))
     if "fill2" in scr:
         out.append('        F.fill("#lp3", %.2f, 1, { d: 0.45 });' % at("fill2", 0.05))
+    if "nstuck" in scr:
+        out += ['        F.fill("#lp5", %.2f, 0.84, { d: 0.3 });' % at("nstuck", 0.05),
+                '        F.fill("#lp5", %.2f, 0.16, { from: 0.84, d: 0.14, ease: "power3.in" });'
+                % at("nstuck", 0.42)]
+    # ⚠ The coin SPINS and lands; it is never cut to mid-spin. The disc is a
+    # circle, so a rotationY squash reads as a flip with no perspective to set.
+    if "coin" in scr:
+        out.append('        tl.fromTo("#coinA", { rotationY: 0 },\n'
+                   '          { rotationY: 1440, duration: 1.1, ease: "power1.out",\n'
+                   '            immediateRender: false }, %.2f);' % at("coin"))
+    if "coin2" in scr:
+        out.append('        F.slam("#coinB", %.2f, { from: 2.4, d: 0.28 });' % at("coin2"))
     for k, seed, amp in (("defeat1", 3, 16), ("defeat2", 9, 16), ("afk", 13, 18),
-                         ("win1", 21, 10), ("win2", 23, 10), ("win3", 27, 10)):
+                         ("win1", 21, 10), ("win2", 23, 10), ("win3", 27, 10),
+                         ("ndef1", 5, 16), ("ndef2", 11, 16), ("nafk", 15, 18),
+                         ("coin2", 19, 18),
+                         ("nwin1", 31, 10), ("nwin2", 33, 10), ("nwin3", 37, 10)):
         if k in scr:
             out.append('        F.shake("#stage", %.2f, %d, 0.26, %d);' % (at(k), amp, seed))
-    for k in ("turn", "seat", "rankup"):
+    for k in ("turn", "seat", "rankup", "nturn", "nseat", "nrank"):
         if k in scr:
             out += ['        F.flash("#flash", %.2f, { peak: %s, d: 0.2 });'
-                    % (at(k), "0.62" if k == "rankup" else "0.4"),
+                    % (at(k), "0.62" if k in ("rankup", "nrank") else "0.4"),
                     '        F.shake("#stage", %.2f, %d, 0.32, 17);'
-                    % (at(k), 22 if k == "rankup" else 20),
+                    % (at(k), 22 if k in ("rankup", "nrank") else 20),
                     '        F.speed("#speed", %.2f, { d: 0.5, peak: 0.8 });' % at(k),
                     '        F.bars("#bars", %.2f, { hold: 0.14 });' % at(k, -0.08)]
-    if "rankup" in scr:
-        out.append('        F.burst("#burst", %.2f, { dist: 420, d: 0.9 });' % at("rankup", 0.04))
-    # the marks land on their own names, then the rest of the wall fills
-    hook = [g["t"] for g in groups if g["screen"] == "logos"]
+    for k in ("rankup", "nrank"):
+        if k in scr:
+            out.append('        F.burst("#burst", %.2f, { dist: 420, d: 0.9 });' % at(k, 0.04))
+    # ⚠ WHICH MARK POPS ON WHICH BEAT IS READ OFF THE CAPTION, never off LOGOS'
+    # order. The hooks name the games in different orders — 84-86 lead on
+    # Valorant, 89-98 on League, 99-101 on Marvel Rivals — and a fixed
+    # LOGOS[:3] popped league-then-valorant over a voice saying the opposite.
+    # ROCKET is tested before LEAGUE, or "Rocket League" claims League's mark.
+    NAMED = (("MARVEL", "riv"), ("ROCKET", "rl"), ("VALORANT", "val"),
+             ("LEAGUE", "lol"), ("COUNTER", "cs2"), ("DOTA", "dota"),
+             ("APEX", "apex"), ("OVERWATCH", "ow2"), ("TEAMFIGHT", "tft"))
+    # ⚠ Only the LEADING run of logo beats is the hook. 99-101 return to the
+    # wall late to name the games again, and counting those would park the
+    # remaining marks' entrance 25 seconds into the film.
+    hook = []
+    for g in groups:
+        if g["screen"] != "logos":
+            break
+        hook.append(g)
     if len(hook) < 4:
         return "\n".join(out)
-    for k, (gid, _f) in enumerate(LOGOS[:3]):
-        out.append('        F.slam("#g-%s", %.2f, { from: 2.2, d: 0.26 });' % (gid, hook[k]))
-        out.append('        F.shake("#stage", %.2f, 8, 0.16, %d);' % (hook[k], 51 + k))
-    for k, (gid, _f) in enumerate(LOGOS[3:]):
+    lit = []
+    for g in hook:
+        plain = g["html"].replace("<i>", "").replace("</i>", "")
+        gid = next((i for w, i in NAMED if w in plain and i not in lit), None)
+        if gid is None:
+            continue
+        lit.append(gid)
+        if len(lit) == 1:
+            # ⚠ FRAME 0 IS THE THUMBNAIL, and #c0 is already forced visible at 0
+            # for that reason — it NAMES a game, so that game's mark belongs on
+            # screen beside it rather than popping most of a second later over
+            # an empty wall. It is a set, not a slam moved to 0: .lg rests at
+            # opacity 0 and F.slam fades IN from 0, so a slam at t=0 renders an
+            # empty first frame just the same.
+            out.append('        tl.set("#g-%s", { opacity: 1, scale: 1 }, 0);' % gid)
+            continue
+        out.append('        F.slam("#g-%s", %.2f, { from: 2.2, d: 0.26 });' % (gid, g["t"]))
+        out.append('        F.shake("#stage", %.2f, 8, 0.16, %d);' % (g["t"], 50 + len(lit)))
+    last = hook[-1]["t"]
+    for k, gid in enumerate([g for g, _f in LOGOS if g not in lit]):
         out.append('        F.slam("#g-%s", %.2f, { from: 1.8, d: 0.22 });'
-                   % (gid, hook[3] - 0.62 + k * 0.1))
+                   % (gid, last - 0.62 + k * 0.1))
     return "\n".join(out)
 
 

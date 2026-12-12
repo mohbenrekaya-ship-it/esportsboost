@@ -243,10 +243,16 @@ FILMS = {
         n=13, title='Two ways out', mood='pop',
         prices=[],
         lines=[
-            "Do you play League of Legends, Valorant, or any other ranked game?",
-            "And you're stuck, because ranked is four strangers and a coin flip.",
+            # ⚠ FOUR GAMES, IN THE OWNER'S OWN ORDER (2026-12-12), and the two
+            # lines under it changed because the games forced them: "four
+            # strangers" is a 5v5 shape and is false on Rocket League's 3v3 and
+            # Marvel Rivals' 6v6, and "Master" is a rank League and Valorant
+            # have and neither of the other two does. No logo is drawn for any
+            # of them — the names are set in type, the owner's call.
+            "Do you play Valorant, League of Legends, Marvel Rivals, Rocket League, or any other ranked game?",
+            "And you're stuck, because ranked is a team of strangers and a coin flip.",
             "eSports Boost gives you two ways out of it.",
-            "Duo queue: a Master player on your team every game, your hands on the keyboard.",
+            "Duo queue: a top player on your team every game, your hands on the keyboard.",
             "Or solo: you close the laptop, and the climb happens while you sleep.",
             "And the part that changes it: watch your booster play, live, from your phone.",
             "Same account, money back until a booster takes it.",
@@ -1613,6 +1619,264 @@ FILMS = {
             'A Master player plays until it is there.',
             'eSports Boost. Link below.',
         ]),
+
+    # ── 99-101: the angle that SOLD, widened to the games that sold ──────────
+    # ⚠ Script 2 of this batch ("four randoms" — the rank is decided by other
+    # people) is the one that made sales, so all three of these are that angle,
+    # one per framework. Two things are deliberately different from it:
+    #  · THE HOOK NAMES FOUR GAMES, Marvel Rivals and Rocket League FIRST,
+    #    because those two are the ones that converted and this runs on Meta,
+    #    where the buyer has to hear his own game in the first second.
+    #  · NOTHING SAYS "FOUR". Four teammates is true of a 5v5 and false of
+    #    Rocket League's 3v3 and Marvel Rivals' 6v6 — the two games selling —
+    #    so the copy says "random", "them", "that seat".
+    # ⚠ And nothing here says "your account, your region, your own hours". That
+    # line IS in the film that sold, and the owner afterwards ruled the wording
+    # out; the reassurance beat is written another way instead.
+
+    'coin-flip': dict(
+        n=99, title='The coin flip', mood='electro', prices=[],
+        lines=[
+            'Do you play Marvel Rivals, Rocket League, Valorant, League of Legends, or any other ranked game below?',
+            'Then your rank is a coin flip.',
+            'You play well. Someone else decides the game.',
+            'Heads, you climb. Tails, one of them stops playing.',
+            'There are players who do not leave it to the flip.',
+            'They queue until the rank is yours.',
+            'Marvel Rivals, Rocket League, every game below.',
+            'You pick the rank. They go and get it.',
+            'eSports Boost. Link below.',
+        ]),
+
+    'someone-elses-game': dict(
+        n=100, title="Someone else's game", mood='electro', prices=[],
+        lines=[
+            'Do you play Marvel Rivals, Rocket League, Valorant, League of Legends, or any other ranked game below?',
+            'You do not lose your games. You lose theirs.',
+            'One of them stops playing and the hour is gone.',
+            'Now count a whole season of that.',
+            'Three hundred hours, and the rank has not moved.',
+            'A top player does not hand your games away.',
+            'He queues cold until it is done.',
+            'Rocket League, Marvel Rivals, any game below.',
+            'eSports Boost. Link below.',
+        ]),
+
+    'that-seat': dict(
+        n=101, title='That seat', mood='pop', prices=[],
+        lines=[
+            'Do you play Marvel Rivals, Rocket League, Valorant, League of Legends, or any other ranked game below?',
+            'Right now that seat is whoever queue gives you.',
+            'A stranger, half the time.',
+            'And he decides your night.',
+            'Now put a top player in it instead.',
+            'Same games. The result stops being a flip.',
+            'A few days, and the rank is the one you picked.',
+            'Marvel Rivals, Rocket League, every game below.',
+            'eSports Boost. Link below.',
+        ]),
+
+    # ══ BATCH 9 — FOUR ON THE TWO-WAYS SPINE (102-105) ═══════════════════
+    # ⚠ THE SPINE IS THE THING THAT SOLD, NOT THE WORDS. `two-ways` (13) is
+    # the film that made the sales, and its shape is: the four-game hook, ONE
+    # line of problem, then TWO NAMED WAYS OUT, then the live screen share,
+    # then the reassurance, then the CTA. Nine lines. Everything here keeps
+    # that and varies only line 2 — the problem — and, where the problem
+    # demands it, which two ways are offered against it.
+    #
+    # ⚠ LINE 1 IS BYTE-IDENTICAL IN ALL FIVE and an assertion at the foot of
+    # this file holds it that way. It is the only variable a test between
+    # these films must NOT have: if the hooks differ, a difference in
+    # scroll-stop is unattributable to the problem being argued.
+    #
+    # ⚠ NO LOGOS ARE DRAWN FOR THE FOUR GAMES (the owner's call, 2026-12-12).
+    # The names are set in type. Eighteen earlier films inline the publisher
+    # marks; these do not, and neither does the re-cut `two-ways`.
+    #
+    # ⚠ 103 IS THE ONE STRUCTURAL VARIANT. Three of the four offer duo/solo,
+    # which is the pair the winner sold. "No hours" cannot honestly answer
+    # with duo — duo is the option that costs the viewer the evening he has
+    # just said he has not got — so its second lane is net wins instead.
+
+    'the-leaver': dict(
+        n=102, title='The leaver', mood='electro',
+        prices=[],
+        lines=[
+            'Do you play Valorant, League of Legends, Marvel Rivals, Rocket League, or any other ranked game?',
+            "And you're stuck, because one of them leaves at minute four and takes the game with him.",
+            'eSports Boost gives you two ways out of it.',
+            'Duo queue: a top player on your team every game, who does not leave.',
+            "Or solo: you're not in the lobby at all, and the climb happens anyway.",
+            'And the part that changes it: watch your booster play, live, from your phone.',
+            'Same account, money back until a booster takes it.',
+            'eSports Boost. Pick your rank, we climb it.',
+            'Click the link below and get your desired rank today.',
+        ]),
+    # ⚠ RENAMED OFF 'no-hours', WHICH WAS ALREADY FILM 56's KEY. Two entries
+    # with the same key in one dict literal is not an error — Python keeps the
+    # last, so 56 vanished from the table and make9 overwrote its composition on
+    # disk. The duplicate-n guard at the foot of this file could not see it: by
+    # the time it runs there is only one 'no-hours' left to count. The warning
+    # on that guard says exactly this; take a name no project directory uses.
+    'couple-of-hours': dict(
+        n=103, title='A couple of hours', mood='pop',
+        prices=[],
+        lines=[
+            'Do you play Valorant, League of Legends, Marvel Rivals, Rocket League, or any other ranked game?',
+            "And you're stuck, because you get a couple of hours a night and the queue eats them.",
+            'eSports Boost gives you two ways out of it.',
+            'Solo: you close the laptop, and the climb happens while you sleep.',
+            'Or net wins: just the games you keep dropping, and nothing else.',
+            'And the part that changes it: watch your booster play, live, from your phone.',
+            'Same account, money back until a booster takes it.',
+            'eSports Boost. Pick your rank, we climb it.',
+            'Click the link below and get your desired rank today.',
+        ]),
+    'the-wall': dict(
+        n=104, title='The wall', mood='electro',
+        prices=[],
+        lines=[
+            'Do you play Valorant, League of Legends, Marvel Rivals, Rocket League, or any other ranked game?',
+            "And you're stuck, because every time you get close, you slide straight back down.",
+            'eSports Boost gives you two ways out of it.',
+            "Duo queue: a top player on your team until you're through it, your hands on the keyboard.",
+            'Or solo: you close the laptop, and you wake up past it.',
+            'And the part that changes it: watch your booster play, live, from your phone.',
+            'Same account, money back until a booster takes it.',
+            'eSports Boost. Pick your rank, we climb it.',
+            'Click the link below and get your desired rank today.',
+        ]),
+    'before-the-season-ends': dict(
+        n=105, title='Before the season ends', mood='pop',
+        prices=[],
+        lines=[
+            'Do you play Valorant, League of Legends, Marvel Rivals, Rocket League, or any other ranked game?',
+            "And you're stuck, because at this rate the season ends before you get there.",
+            'eSports Boost gives you two ways out of it.',
+            'Solo: you close the laptop tonight, and the climb runs without you.',
+            'Or duo: a top player on your team, starting tonight, your hands on the keyboard.',
+            'And the part that changes it: watch your booster play, live, from your phone.',
+            'Same account, money back until a booster takes it.',
+            'eSports Boost. Pick your rank, we climb it.',
+            'Click the link below and get your desired rank today.',
+        ]),
+
+    # ══ BATCH 9B — THE FRAMEWORKS ON THE TWO-WAYS SPINE (106-109) ════════
+    # ⚠ THE HOOK AND THE LAST FOUR LINES ARE FIXED; THE FRAMEWORK IS LINES
+    # 2-5. The targeting line, the live screen share, the reassurance and the
+    # CTA are the constants the whole set shares — what AIDA, PAS and BAB
+    # actually change is how the middle gets you from "I play that" to "I want
+    # that", so that is the only stretch that varies. Two AIDA (106, 107), one
+    # PAS (108, 110), two BAB (109, 111) — two of each framework.
+    #
+    #   106 AIDA  attention: the hook. interest: your rank is a QUEUE problem,
+    #             not a skill one. desire: fill the seat. action: the CTA.
+    #   107 AIDA  the same arc off a fact instead of a reframe — the game is
+    #             decided early and you sit through the rest of it anyway.
+    #   108 PAS   problem: someone in every lobby who should not be there.
+    #             agitate: he is on the other team, all season. solve: our side.
+    #   109 BAB   before: the invites stopped. after: you are in that lobby.
+    #             bridge: the two ways.
+    #
+    # ⚠ Lines 4 and 5 always NAME THE TWO LANES, because the composition draws
+    # two cards there. A script whose middle does not name them ships a film
+    # with two labelled objects on screen that the voice never accounts for.
+    #
+    # ⚠ AND LINE 4 OPENS ON THE BRIDGE — "eSports Boost gives you two ways out"
+    # — WHICH IS NOT OPTIONAL. These six shipped once without it, on the
+    # reasoning that six films reciting `two-ways`' own pivot line would stop
+    # being six different arguments. What that actually produced was a cut from
+    # the problem panel straight to two cards labelled DUO and SOLO that the
+    # voice had never mentioned: the viewer is shown an answer to a question
+    # nobody asked out loud. The owner called it (2026-12-12) and he is right.
+    # It rides at the HEAD of line 4 rather than on a line of its own so the
+    # films gain about two seconds rather than four, and so the pivot word
+    # "two" sits in the same line as "Duo" — see make9.py's pivot note.
+
+    'one-seat': dict(
+        n=106, title='One seat', mood='electro',
+        prices=[],
+        lines=[
+            'Do you play Valorant, League of Legends, Marvel Rivals, Rocket League, or any other ranked game?',
+            'Your rank is not a skill problem. It is a queue problem.',
+            'You control one seat. The rest is whoever shows up.',
+            'eSports Boost gives you two ways out. Duo queue: a top player in the seat beside yours, every game.',
+            'Or solo: you close the laptop and the climb runs without you.',
+            'And the part that changes it: watch your booster play, live, from your phone.',
+            'Same account, money back until a booster takes it.',
+            'eSports Boost. Pick your rank, we climb it.',
+            'Click the link below and get your desired rank today.',
+        ]),
+    'first-four-minutes': dict(
+        n=107, title='The first four minutes', mood='pop',
+        prices=[],
+        lines=[
+            'Do you play Valorant, League of Legends, Marvel Rivals, Rocket League, or any other ranked game?',
+            'Most of your losses are decided in the first four minutes.',
+            'You play the other thirty anyway.',
+            'eSports Boost gives you two ways out. Duo queue: a top player on your team from minute one.',
+            'Or solo: you do not play them at all, and the rank still arrives.',
+            'And the part that changes it: watch your booster play, live, from your phone.',
+            'Same account, money back until a booster takes it.',
+            'eSports Boost. Pick your rank, we climb it.',
+            'Click the link below and get your desired rank today.',
+        ]),
+    'the-smurf': dict(
+        n=108, title='The smurf', mood='electro',
+        prices=[],
+        lines=[
+            'Do you play Valorant, League of Legends, Marvel Rivals, Rocket League, or any other ranked game?',
+            'Every lobby has someone in it who should not be there.',
+            'He is three ranks above you, and he is on the other team.',
+            'eSports Boost gives you two ways out. Duo queue: put one on your side instead, every game.',
+            'Or solo: he plays it for you and you are not in the lobby.',
+            'And the part that changes it: watch your booster play, live, from your phone.',
+            'Same account, money back until a booster takes it.',
+            'eSports Boost. Pick your rank, we climb it.',
+            'Click the link below and get your desired rank today.',
+        ]),
+    'the-invite': dict(
+        n=109, title='The invite', mood='pop',
+        prices=[],
+        lines=[
+            'Do you play Valorant, League of Legends, Marvel Rivals, Rocket League, or any other ranked game?',
+            'Your friends moved up, and the invites stopped.',
+            'Now picture being the one in that lobby.',
+            'eSports Boost gives you two ways out. Duo queue: a top player on your team until you are in it.',
+            'Or solo: you close the laptop and get there without playing.',
+            'And the part that changes it: watch your booster play, live, from your phone.',
+            'Same account, money back until a booster takes it.',
+            'eSports Boost. Pick your rank, we climb it.',
+            'Click the link below and get your desired rank today.',
+        ]),
+    'one-more-game': dict(
+        n=110, title='One more game', mood='electro',
+        prices=[],
+        lines=[
+            'Do you play Valorant, League of Legends, Marvel Rivals, Rocket League, or any other ranked game?',
+            'You lose two, so you queue one more to fix it.',
+            'Three hours later you are lower than when you started.',
+            'eSports Boost gives you two ways out. Duo queue: a top player on your team, and the losses stop.',
+            'Or solo: you stop queueing and the rank goes up anyway.',
+            'And the part that changes it: watch your booster play, live, from your phone.',
+            'Same account, money back until a booster takes it.',
+            'eSports Boost. Pick your rank, we climb it.',
+            'Click the link below and get your desired rank today.',
+        ]),
+    'your-week': dict(
+        n=111, title='Your week', mood='pop',
+        prices=[],
+        lines=[
+            'Do you play Valorant, League of Legends, Marvel Rivals, Rocket League, or any other ranked game?',
+            'Right now a week of ranked ends exactly where it started.',
+            'Picture one that ends somewhere above it.',
+            'eSports Boost gives you two ways out. Duo queue: a top player on your team every night of it.',
+            'Or solo: you get the week back and the rank moves anyway.',
+            'And the part that changes it: watch your booster play, live, from your phone.',
+            'Same account, money back until a booster takes it.',
+            'eSports Boost. Pick your rank, we climb it.',
+            'Click the link below and get your desired rank today.',
+        ]),
 }
 
 
@@ -1626,3 +1890,15 @@ for _k, _v in FILMS.items():
             % (_v['n'], _seen[_v['n']], _k))
     _seen[_v['n']] = _k
 del _seen, _k, _v
+
+# ⚠ ONE HOOK ACROSS THE TWO-WAYS SET, asserted rather than trusted. These five
+# are meant to be run against each other, so the hook is the one line that must
+# not vary: a film that scroll-stops better on a different opening tells you
+# nothing about the problem it goes on to argue.
+_H4 = FILMS['two-ways']['lines'][0]
+for _n in ('the-leaver', 'couple-of-hours', 'the-wall', 'before-the-season-ends',
+           'one-seat', 'first-four-minutes', 'the-smurf', 'the-invite',
+           'one-more-game', 'your-week'):
+    if FILMS[_n]['lines'][0] != _H4:
+        raise AssertionError("%s opens on a different hook from two-ways" % _n)
+del _H4, _n
