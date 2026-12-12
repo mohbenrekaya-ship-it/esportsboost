@@ -605,6 +605,55 @@ def test_summary_reports_accounts_apart():
           "an account row is named by its listing, not by an empty climb")
 
 
+def test_a_quiet_capture_is_recorded_and_never_mailed():
+    """The arena records the address a buyer gave (so /ops can show it on the
+    session) but its carts cannot be rebuilt by the classic checkout the
+    recovery mail links to — so a quiet row is never due, and it may never
+    take over a row that IS in the mail sequence."""
+    import json, ops, insights
+    reset()
+    now = int(time.time())
+    st, out = carts.process_capture(json.dumps(dict(
+        CFG, email="arena@b.co", quiet=1, session="sessarena0001")).encode(), None)
+    check(st == 200 and out.get("token"), "a quiet capture is stored")
+    carts.mark(out["token"], at=now - carts.DELAY_SECS - 5)
+    check(len(carts.due(now=now)) == 0, "a quiet cart is never due for the recovery mail")
+
+    # the /ops join: the session id finds the address, nothing else does
+    found = ops._session_contact("sessarena0001", {"timeline": []})
+    check([c["email"] for c in found] == ["arena@b.co"],
+          "the session's drill-down is given the address")
+    check(ops._session_contact("someoneelse", {"timeline": []}) == [],
+          "another session is given nothing")
+
+    # a mailable row is not taken over by a quiet capture
+    reset()
+    st, a = carts.process_capture(json.dumps(dict(CFG, email="both@b.co")).encode(), None)
+    st, b = carts.process_capture(json.dumps(dict(
+        CFG, email="both@b.co", quiet=1, session="sessarena0002",
+        **{"to": "Diamond IV"})).encode(), None)
+    row = carts.get(a["token"])
+    check(b["token"] == a["token"] and not row.get("quiet"),
+          "a quiet capture does not switch an open cart's mail off")
+    check(row.get("to") == CFG["to"], "nor overwrite the order the mail is about")
+    check(row.get("session") == "sessarena0002", "it adds the session id only")
+
+    # where a session stopped
+    evs = [{"e": "page_view", "t": 1}, {"e": "arena_cart", "t": 2},
+           {"e": "arena_review", "t": 3}, {"e": "arena_email", "t": 4},
+           {"e": "begin_checkout", "t": 5}, {"e": "page_exit", "t": 6}]
+    stop = insights._stopped_at(evs)
+    check(stop["e"] == "begin_checkout" and "did not pay" in stop["note"],
+          "a session that left for Stripe reads as stopped on the payment page")
+    check(insights._stopped_at(evs[:4])["e"] == "arena_email",
+          "one that left after the email reads as stopped there")
+    check(insights._stopped_at(evs + [{"e": "purchase", "t": 7}])["note"] == "paid",
+          "a paid session reads as paid")
+    import analytics
+    check({"arena_review", "arena_email"} <= set(analytics.ALLOWED_EVENTS),
+          "the two checkout steps are accepted by /api/collect")
+
+
 def main():
     for fn in (test_clean_cart, test_token_shape, test_put_is_in_place,
                test_one_open_cart_per_address, test_capture_keeps_original_clock,
@@ -612,6 +661,7 @@ def main():
                test_recovery_pct_is_never_read_from_the_client, test_token_is_single_use,
                test_token_expires, test_resolve_endpoint,
                test_recovery_never_stacks_and_never_worsens, test_due_respects_the_delay,
+               test_a_quiet_capture_is_recorded_and_never_mailed,
                test_sweep_requires_a_secret,
                test_a_customer_who_bought_is_never_chased,
                test_followup_is_off_unless_switched_on,

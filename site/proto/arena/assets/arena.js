@@ -1635,7 +1635,35 @@ function openCheckout() {
      off to Stripe rather than to another page of ours. */
   S.checkout = 1;
   S.payErr = "";
+  track("arena_review");
   openModal();
+}
+
+/* The anonymous analytics session id, read and never created here. It rides
+   beside an address in the stores that hold one, so /ops can show the email
+   on that session's timeline — the analytics events never carry it. */
+function sessId() {
+  try { return (JSON.parse(localStorage.getItem("esb.sess.v1") || "null") || {}).id || ""; }
+  catch (e) { return ""; }
+}
+
+/* The email step was passed: record the address against the order, QUIETLY.
+   ⚠ `quiet` keeps this row out of the recovery mail — that mail links to the
+   classic checkout, which cannot rebuild an arena cart. Fire-and-forget: a
+   failed capture must never be something the buyer notices. */
+function captureLead() {
+  const it = payRow();
+  if (!LIVE || !it || !it.order) return;
+  try {
+    fetch("/api/cart", {
+      method: "POST", headers: { "Content-Type": "application/json" }, keepalive: true,
+      body: JSON.stringify(Object.assign({}, it.order, {
+        email: S.email.trim(), quiet: 1, session: sessId(), cur: "usd",
+        tz: Intl.DateTimeFormat().resolvedOptions().timeZone || "",
+        lang: navigator.language || "",
+      })),
+    }).catch(() => {});
+  } catch (e) { /* best-effort */ }
 }
 
 /* One order at a time: the site's checkout takes a single CONFIGURATION, and
@@ -1734,7 +1762,7 @@ function mintCode() {
   if (!LIVE || !S.promoOk || S.bingoToken) return Promise.resolve();
   return fetch("/api/bingo", {
     method: "POST", headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ email: S.email.trim() }),
+    body: JSON.stringify({ email: S.email.trim(), session: sessId() }),
   }).then((r) => r.json().then((d) => ({ status: r.status, body: d })))
     .then((res) => {
       const d = res.body || {};
@@ -2327,6 +2355,8 @@ function renderCheckout() {
       return renderCheckout();
     }
     S.emailErr = ""; S.audio && S.audio.blip();
+    track("arena_email");
+    captureLead();
     /* ⚠ The code is minted BEFORE the total is shown, never after. The mint
        can come back "spent" — one card per inbox, ever — and the discount has
        to be gone from the figure on the pay step rather than removed under

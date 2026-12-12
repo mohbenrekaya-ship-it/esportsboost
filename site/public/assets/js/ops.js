@@ -1511,7 +1511,12 @@
         '<td class="num">' + esc(dur(r.duration)) + "</td>" +
         '<td class="num">' + num(r.events) + "</td>" +
         "<td>" + esc(r.step || "—") +
-          (r.paid ? ' <span class="chip good">paid</span>' : "") + "</td>" +
+          (r.paid ? ' <span class="chip good">paid</span>'
+            /* where the visitor stopped — the last thing they did, which the
+               furthest funnel step above cannot say */
+            : (r.stopped && r.stopped.label
+                ? '<br><span class="dim">stopped: ' + esc(r.stopped.label) + "</span>" : "")) +
+          "</td>" +
         '<td class="num">' + (r.value ? esc(usd(r.value)) : "—") + "</td>" +
         "</tr>";
     });
@@ -1649,6 +1654,14 @@
       " · " + num(s.pages) + " page" + (s.pages === 1 ? "" : "s") + " · " +
       num(s.events) + " events</p>" +
       '<div class="facts">' +
+        fact("Stopped at", s.paid ? "Paid" : (s.stopped && s.stopped.label
+          ? s.stopped.label + (s.stopped.note ? " — " + s.stopped.note : "")
+          : "—")) +
+        /* Joined server-side from the stores that hold an address; the
+           analytics events themselves never carry one. */
+        fact("Email", (det.contact || []).length
+          ? det.contact.map(function (c) { return c.email + " (" + c.where + ")"; }).join(", ")
+          : "none given") +
         fact("Came from", s.src + " / " + s.med) +
         fact("Campaign", s.cmp) +
         fact("Device", s.dev) +

@@ -171,7 +171,17 @@ def clean_cart(body, now=None, country=""):
         # European buyer the dollar row.
         "cur": _s(body.get("cur"), 8).lower(),
         "country": _s(country, 4).upper(),
+        # The ANONYMOUS analytics session id the browser minted — what lets
+        # /ops show this address beside that session's timeline. The join runs
+        # this way only: an anonymous id may sit in this (PII) store, an email
+        # may never sit in the analytics one.
         "session": _s(body.get("session"), 40),
+        # ⚠ A QUIET row is a record, not a lead to mail: `due()` and
+        # `due_chase()` skip it. The arena captures this way, because the
+        # recovery mail's link opens the classic checkout, which cannot
+        # rebuild an arena cart — mailing it would send somebody to a page
+        # pricing a different order.
+        "quiet": 1 if body.get("quiet") else 0,
         "stage": "first",
         "mailed_at": 0,
         "chased_at": 0,
@@ -356,7 +366,7 @@ def due(now=None, delay=None, limit=200):
     delay = DELAY_SECS if delay is None else delay
     out = []
     for r in read():
-        if r.get("status") != "pending":
+        if r.get("status") != "pending" or r.get("quiet"):
             continue
         at = _int(r.get("at"))
         if now - at < delay:
@@ -693,6 +703,13 @@ def process_capture(raw, header_get, session_email=""):
         return 204, None
 
     existing = find_pending(row["email"])
+    if existing and row.get("quiet") and not existing.get("quiet"):
+        # A quiet capture may never take over a row that is in the recovery
+        # sequence: it would overwrite the order the mail is about and switch
+        # the mail off. It adds the session id and nothing else.
+        if row.get("session"):
+            mark(existing["token"], session=row["session"])
+        return 200, {"ok": True, "token": existing["token"]}
     if existing:
         # Keep the token (it may already be in an inbox) and the original
         # capture time (the 30-minute clock must not restart on every keystroke),

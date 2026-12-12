@@ -452,6 +452,15 @@
      written, and cannot name an account it isn't signed into.
      Fire-and-forget: a failed capture must never surface or block the UI. */
   var _capT = null, _capLast = "";
+  /* The anonymous analytics session id (analytics.js mints it), read and never
+     created here. Sent beside an address to the stores that hold one, so /ops
+     can show the email on that session — the events themselves never carry it. */
+  function analyticsSid() {
+    try { return (JSON.parse(localStorage.getItem("esb.sess.v1") || "null") || {}).id || ""; }
+    catch (e) { return ""; }
+  }
+  window.esbSid = analyticsSid;
+
   function captureCart() {
     if (!window.fetch) return;
     clearTimeout(_capT);
@@ -481,7 +490,8 @@
             account: state.account || "",
             cur: ((window.ESB_LOCALE && window.ESB_LOCALE.currency) || "").toLowerCase(),
             tz: (Intl.DateTimeFormat().resolvedOptions().timeZone || ""),
-            lang: (navigator.language || "")
+            lang: (navigator.language || ""),
+            session: analyticsSid()
           })
         }).catch(function () {});
       } catch (e) {}
@@ -5152,7 +5162,7 @@
         method: "POST", headers: { "Content-Type": "application/json" },
         credentials: "same-origin",   // a signed-in visitor's verified address wins
         body: JSON.stringify({
-          email: st.email.trim(), pick: st.pick,
+          email: st.email.trim(), pick: st.pick, session: analyticsSid(),
           optin: optin && optin.getAttribute("aria-pressed") === "true" ? 1 : 0,
           game: s.game, service: s.service, from: s.from, to: s.to, mode: s.mode,
           region: s.region, addons: s.addons || [], wins: s.wins,

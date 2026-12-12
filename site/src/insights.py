@@ -102,7 +102,48 @@ EVENT_LABELS = {
     "arena_cart": "Put an order in the cart",
     "arena_extra": "Took an extra at the cashier",
     "arena_cashier": "Reached the cashier",
+    "arena_review": "Opened checkout (order review)",
+    "arena_email": "Gave an email at checkout",
 }
+
+# Events that say nothing about where a visitor GOT to: they fire on every page
+# whatever happened on it. `_stopped_at()` skips them, or every session would
+# "stop" on a scroll or on leaving the page.
+PASSIVE_EVENTS = frozenset(("scroll", "page_exit", "page_view", "session_start",
+                            "js_error"))
+
+# What the last step means when the session ends on it — the label alone
+# ("Started checkout") reads as progress, and the reading that matters is what
+# did NOT happen next.
+STOPPED_NOTE = {
+    "begin_checkout": "left on the payment page, did not pay",
+    "add_payment_info": "left on the payment page, did not pay",
+    "arena_email": "gave an email, did not press Pay",
+    "arena_review": "left on the order review, before the email",
+    "arena_cashier": "left at the cashier, before checkout",
+    "arena_extra": "left at the cashier, before checkout",
+    "arena_cart": "left with an order in the cart",
+    "checkout_error": "checkout refused the order",
+    "purchase": "paid",
+}
+
+
+def _stopped_at(events):
+    """The last thing a session DID, in words — where the visitor stopped.
+
+    Different from `_furthest_step()`, which is the furthest rung of the funnel
+    and cannot tell "left on the order review" from "left on the email field":
+    this is the last non-passive event, in time order, with what it means that
+    nothing followed it. A paid session always reads as paid."""
+    rows = sorted(events, key=lambda e: (e.get("t", 0), e.get("n", 0)))
+    if any(e.get("e") == "purchase" for e in rows):
+        return {"e": "purchase", "label": EVENT_LABELS["purchase"], "note": "paid", "t": 0}
+    for ev in reversed(rows):
+        name = ev.get("e", "")
+        if name and name not in PASSIVE_EVENTS:
+            return {"e": name, "label": EVENT_LABELS.get(name, name),
+                    "note": STOPPED_NOTE.get(name, ""), "t": ev.get("t", 0)}
+    return {"e": "", "label": "", "note": "", "t": 0}
 
 # What a session's `acct` marker can say, most significant first. A session is
 # labelled by the furthest thing that happened in it, so one that signs up and
@@ -936,6 +977,7 @@ def _session_row(s):
         "pages": len(visits), "events": len(s.events),
         "returning": s.returning, "requotes": s.requotes, "acct": s.acct,
         "paid": s.paid, "step": _furthest_step(s.reached, s.shop),
+        "stopped": _stopped_at(s.events),
         "shop_step": s.shop,
         "value": _money(s.value or cfg.get("total") or 0),
         "game": cfg.get("game", ""), "summary": cfg.get("summary", ""),

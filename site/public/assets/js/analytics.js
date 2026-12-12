@@ -275,7 +275,10 @@
        never anything about the person, and never a word of the chat. */
     arena_booth: "arena_booth", arena_chat: "arena_chat",
     arena_cart: "arena_cart", arena_extra: "arena_extra",
-    arena_cashier: "arena_cashier"
+    arena_cashier: "arena_cashier",
+    /* The arena checkout's own two steps. `arena_email` is the STEP — that an
+       address was given — and never carries the address. */
+    arena_review: "arena_review", arena_email: "arena_email"
   };
 
   // Only these keys are carried, and each is stringified — a payload key that

@@ -202,6 +202,60 @@ RESET_PHRASE = "RESET"
 ORDERS_PHRASE = "DELETE ORDERS"
 
 
+def _session_contact(sid, detail):
+    """The email addresses this session gave us, joined at READ time.
+
+    ⚠ The analytics store is anonymous and stays that way — no address is ever
+    written into an event. The stores that DO hold an address (an abandoned
+    checkout, a mystery card, a paid order) record the anonymous session id
+    beside it, and this looks them up for the one session an operator opened.
+    Fetched on demand with the timeline, never bundled into a refresh.
+
+    Never raises: a store that cannot be read costs the email row, not the
+    session view."""
+    import sys
+    found, seen = [], set()
+
+    def add(email, where, at=0):
+        e = (email or "").strip().lower()
+        if e and (e, where) not in seen:
+            seen.add((e, where))
+            found.append({"email": e, "where": where, "at": int(at or 0)})
+
+    def guard(name, fn):
+        try:
+            fn()
+        except Exception as exc:
+            sys.stderr.write("[ops] session contact: %s unreadable: %r\n" % (name, exc))
+
+    def from_carts():
+        for r in carts.read():
+            if r.get("session") == sid:
+                add(r.get("email"), "typed at checkout", r.get("at"))
+
+    def from_mystery():
+        for r in mystery.read():
+            if r.get("session") == sid:
+                add(r.get("email"), "mystery discount", r.get("at"))
+
+    def from_orders():
+        # A paid session names its order in the purchase event's meta; the
+        # orders store has the address Stripe confirmed.
+        ids = {str((ev.get("meta") or {}).get("transaction_id") or "").upper()
+               for ev in detail.get("timeline", []) if ev.get("e") == "purchase"}
+        ids.discard("")
+        if not ids:
+            return
+        for r in orders.read():
+            if str(r.get("order_id") or "").upper() in ids:
+                add(r.get("email"), "paid order " + str(r.get("order_id")), r.get("at"))
+
+    guard("carts", from_carts)
+    guard("mystery", from_mystery)
+    guard("orders", from_orders)
+    return found
+
+
 def process_ops(raw):
     """POST /api/ops → (status, payload).
 
@@ -311,6 +365,7 @@ def process_ops(raw):
         detail = insights.session_detail(analytics.read(), sid)
         if detail is None:
             return 404, {"error": "not_found"}
+        detail["contact"] = _session_contact(sid, detail)
         return 200, {"session": detail}
 
     if action == "accounts":

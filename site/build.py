@@ -10774,7 +10774,8 @@ def page_checkout():
       account: st.account || '',
       cur: ((window.ESB_LOCALE && window.ESB_LOCALE.currency) || '').toLowerCase(),
       tz: (Intl.DateTimeFormat().resolvedOptions().timeZone || ''),
-      lang: (navigator.language || '')
+      lang: (navigator.language || ''),
+      session: window.esbSid ? window.esbSid() : ''
     };
     try {
       fetch('/api/cart', {

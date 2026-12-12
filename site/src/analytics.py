@@ -68,6 +68,13 @@ ALLOWED_EVENTS = {
     # an extra taken at the till, the cashier reached. `meta` carries the
     # game, the agent's name and the add-on, never anything about the person.
     "arena_booth", "arena_chat", "arena_cart", "arena_extra", "arena_cashier",
+    # The arena's own checkout, step by step: the review opened, and the email
+    # step passed. Before these a session went straight from "Reached the
+    # cashier" to "Started checkout" (which fires at Pay), so a visitor who
+    # left on the review and one who left on the email field were one row.
+    # ⚠ `arena_email` records that an address was GIVEN — never the address,
+    # which lives in the carts store and is joined in /ops at read time.
+    "arena_review", "arena_email",
     "add_to_cart", "begin_checkout", "add_payment_info", "purchase",
     "generate_lead", "checkout_error", "js_error", "scroll", "engage",
     # Emitted once per page as the visitor leaves — pagehide, or the tab going
