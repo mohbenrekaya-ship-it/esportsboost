@@ -1067,7 +1067,7 @@ export async function createShop(o) {
       }
       const fx = -Math.sin(yaw), fz = -Math.cos(yaw), rx = Math.cos(yaw), rz = -Math.sin(yaw);
       let mx = 0, mz = 0, spd = keys.shift ? 8.5 : 5;
-      if (Math.abs(ix) + Math.abs(iz) > 0.05) { target = null; pending = null; route = []; faceGoal = null; mx = fx * iz + rx * ix; mz = fz * iz + rz * ix; }
+      if (Math.abs(ix) + Math.abs(iz) > 0.05) { if (pending) { pending = null; o.onWalkEnd && o.onWalkEnd(); } target = null; pending = null; route = []; faceGoal = null; mx = fx * iz + rx * ix; mz = fz * iz + rz * ix; }
       else if (target && inputEnabled) {
         const dx = target.x - pos.x, dz = target.z - pos.z, d = Math.hypot(dx, dz);
         targetT += dt;
@@ -1087,6 +1087,7 @@ export async function createShop(o) {
              arrived when the walk starts. */
           const pid = d < NEAR_R && !route.length ? pending : null; target = null; pending = null; route = [];
           if (pid) { const it = interacts.find(x => x.id === pid); faceTo(it.face); o.onInteract && o.onInteract(pid); }
+          else o.onWalkEnd && o.onWalkEnd();
         } else { mx = dx / d; mz = dz / d; spd = 6.5; if (!route.length && d < 1.2) spd *= Math.max(0.35, d / 1.2); }
       }
       const l = Math.hypot(mx, mz); if (l > 1) { mx /= l; mz /= l; }

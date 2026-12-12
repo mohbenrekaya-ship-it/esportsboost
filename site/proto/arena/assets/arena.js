@@ -400,7 +400,7 @@ async function boot() {
         a: f.frm.join(" "), b: f.to.join(" "),
         who: f.booster, reg: f.region, ago: f.mins + " min ago",
       })),
-      onNear: onNear, onInteract: onInteract,
+      onNear: onNear, onInteract: onInteract, onWalkEnd: onWalkEnd,
       onStep: () => S.audio && S.audio.step(),
       onJump: () => S.audio && S.audio.jump(),
     });
@@ -670,8 +670,18 @@ function walkTo(id) {
   }, WALK_MAX);
 }
 
+/* A walk the player steers out of, or one that gives up short of its booth,
+   used to leave the dock saying "HEADING THERE…" with that game lit for as
+   long as they wandered. The heading is only true while the walk is. */
+function onWalkEnd() {
+  if (!S.heading) return;
+  S.heading = null;
+  paintDock();
+}
+
 function onInteract(id) {
   if (!id) return;
+  S.heading = null;             // arrived: nothing is being headed to any more
   if (/^chat:/.test(id)) return openChat(id, false);
   if (id === "checkout") track("arena_cashier");
   // the cashier IS Nova: arriving at the counter opens her, with the cart
@@ -3060,6 +3070,11 @@ function paintDock() {
          by that button's own delayed walk to the cashier: the player clicked
          a game and was marched to the till instead. Their click wins. */
       clearTimeout(S.goT);
+      /* The form that is already open is the answer to this click. A slow
+         phone opens it before the walk arrives, so "am I near it" is not the
+         test: picking the open game again used to close its form and set off
+         on the walk a second time. */
+      if ((S.sheet === "booth" && G().slug === id) || (S.sheet === "reviews" && id === "reviews")) return;
       S.heading = id;
       S.audio && S.audio.blip();
       sayPick(id);
