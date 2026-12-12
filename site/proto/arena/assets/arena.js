@@ -2554,14 +2554,21 @@ function renderChat() {
      NOTHING ELSE (the owner's call, 2026-12-10). Every option the order does
      not carry yet is offered with its price in brackets — "Priority order
      (+$9)" — and they stay under the conversation until each one is taken,
-     not only before the first message. The general questions ("Is my account
-     safe?", "Check me out") came off: the footer already has Checkout, and a
-     safety question is one the player can type. */
-  const ups = !g && S.cart.length ? cartUpsells() : [];
-  if (ups.length && !S.chatBusy) {
+     not only before the first message. The general question ("Is my account
+     safe?") came off: it is one the player can type.
+
+     ⚠ "CHECK ME OUT" IS ALWAYS THE LAST CHIP (the owner's call, 2026-12-12,
+     reversing the 2026-12-10 removal). It stays after every extra is taken,
+     so the row never offers only ways to spend more and no way to finish.
+     It opens the checkout directly — no model call, same as the footer's
+     button. */
+  const atTill = !g && S.cart.length > 0;
+  const ups = atTill ? cartUpsells() : [];
+  if (atTill && !S.chatBusy) {
     b += '<div class="ch-ideas">' + ups.map((u) =>
       '<button class="ch-idea ch-up" data-upsell="' + esc(u.id) + '">' + esc(u.label)
-      + "</button>").join("") + "</div>";
+      + "</button>").join("")
+      + '<button class="ch-idea ch-out" data-chout>Check me out</button>' + "</div>";
   } else if (!log.some((m) => m.role === "user") && !S.cart.length) {
     // suggestions only until the player has said something
     const ideas = g
@@ -2648,6 +2655,7 @@ function wireChat() {
   });
   on("[data-idea]", "click", (e) => sendChat(e.currentTarget.dataset.idea));
   on("[data-upsell]", "click", (e) => takeUpsell(e.currentTarget.dataset.upsell));
+  on("[data-chout]", "click", () => { blip(); openCheckout(); });
   const inp = $("[data-chin]", sheetEl), snd = $("[data-chsend]", sheetEl);
   if (snd) snd.addEventListener("click", () => sendChat(inp && inp.value));
   const go = $("[data-chgo]", sheetEl);

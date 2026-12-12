@@ -452,6 +452,8 @@ select{background-image:linear-gradient(45deg,transparent 50%,var(--muted) 50%),
 .ch-idea{padding:8px 13px;border-radius:999px;border:1px solid rgba(255,90,31,.45);
   background:transparent;color:var(--text-2);font:500 13px var(--ui);cursor:pointer;text-align:left}
 .ch-idea:hover{color:var(--text);border-color:var(--acc)}
+/* the way out of the upsell row: same chip, read as the action */
+.ch-idea.ch-out{color:var(--text);border-color:var(--acc);font-weight:600}
 
 .ch-cart{display:flex;align-items:center;justify-content:space-between;gap:10px;
   margin:0 0 10px;padding-bottom:10px;border-bottom:1px solid var(--hair);
