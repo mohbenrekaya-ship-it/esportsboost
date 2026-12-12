@@ -173,7 +173,16 @@ export async function createShop(o) {
       g.fillText(line, 48, y);
       g.fillStyle = r.c; g.fillRect(48, h - 74, 8, 34);
       g.font = '500 24px "JetBrains Mono"'; g.fillStyle = '#f3efe9'; g.fillText((r.g + ' · ' + r.climb).toUpperCase(), 70, h - 48);
-      g.textAlign = 'right'; g.fillStyle = 'rgba(255,255,255,0.6)'; g.fillText('VERIFIED ORDER · ' + r.reg + ' · ' + r.d.toUpperCase(), w - 48, h - 48);
+      /* The two halves of this line share one row and were drawn without
+         looking at each other: a long game name plus a long climb ran straight
+         under "VERIFIED ORDER · EUW · YESTERDAY". The right half now takes
+         only the room the left half leaves, shortest wording that fits. */
+      const leftEnd = 70 + g.measureText((r.g + ' · ' + r.climb).toUpperCase()).width + 28;
+      const tail = [ 'VERIFIED ORDER · ' + r.reg + ' · ' + r.d.toUpperCase(),
+                     r.reg + ' · ' + r.d.toUpperCase(), r.d.toUpperCase() ]
+        .find(t => w - 48 - g.measureText(t).width >= leftEnd);
+      g.textAlign = 'right'; g.fillStyle = 'rgba(255,255,255,0.6)';
+      if (tail) g.fillText(tail, w - 48, h - 48);
     } else {
       feed.forEach((f, i) => {
         const y = 156 + i * 84;
@@ -1258,7 +1267,12 @@ export async function createShop(o) {
   let quiet = false, dirty = false, skipped = 0, owed = 0, screensDue = new Set();
   function tick() {
     raf = requestAnimationFrame(tick);
-    let dt = Math.min(clock.getDelta(), 0.05);
+    /* ⚠ 0.1, NOT 0.05. The clamp is what stops a stalled tab from teleporting
+       the avatar — but at 0.05 every device under 20fps walked in slow motion,
+       and the booth only opens on ARRIVAL: a phone drawing 10 frames a second
+       waited twice as long for the order form. update() already takes 0.1
+       (see `owed` below), so this asks nothing new of the collision step. */
+    let dt = Math.min(clock.getDelta(), 0.1);
     if (document.hidden) return;
     const every = quiet ? QUIET_EVERY : soft ? SOFT_EVERY : 1;
     if (every > 1 && !dirty && ++skipped < every) { owed += dt; return; }
@@ -1308,6 +1322,10 @@ export async function createShop(o) {
     },
     setQuiet(on) { quiet = !!on; if (!quiet) { skipped = 0; owed = 0; } },
     goTo(id) { goInteract(id); },
+    // what the avatar is walking TO, and a way to call the walk off — the
+    // page's own arrival deadline reads one and uses the other
+    pending() { return pending; },
+    stopWalk() { target = null; pending = null; route = []; },
     setMystery(ids) { const set = new Set(ids || []); boxes.forEach(bx => { bx.claimed = set.has(bx.id); bx.mat.color.copy(C('#ffffff').multiplyScalar(bx.claimed ? 0.35 : 1.1)); bx.light.intensity = bx.claimed ? 4 : 18; }); },
     nearestBox(ids) { const set = new Set(ids || []); let best = null, bd = 1e9; interacts.forEach(it => { if (!/^mystery/.test(it.id) || set.has(it.id)) return; const d = Math.hypot(it.pos.x - pos.x, it.pos.z - pos.z); if (d < bd) { bd = d; best = it.id; } }); return best; },
     say(text, secs) {

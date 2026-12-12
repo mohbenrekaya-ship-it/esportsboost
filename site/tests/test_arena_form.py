@@ -307,6 +307,12 @@ def test_static_contract():
     check("if (S.mystery && !S.promoOk) {" in SRC
           and "S.promoPct = S.mystery.pct / 100;" in SRC,
           "typing another code never forfeits a mystery card already won")
+    wk = _js_function(SRC, "walkTo")
+    check("S.scene.pending() !== id" in wk and "onInteract(id);" in wk
+          and "WALK_MAX" in wk,
+          "a walk that does not arrive in time still opens what was asked for")
+    check(len(re.findall(r"S\.scene\.goTo\(", SRC)) == 1,
+          "every walk goes through walkTo(), so every walk has the deadline")
     check('on("[data-region]", "change"' in SRC, "region select re-renders on change")
     body = _js_function(SRC, "keepPlace")
     check("opensOnFocus(" in body, "keepPlace guards focus with opensOnFocus()")

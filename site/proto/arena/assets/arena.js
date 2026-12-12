@@ -652,6 +652,24 @@ function onNear(id) {
   paintDock();
 }
 
+/* ⚠ THE WALK MAY NOT BE THE ONLY WAY IN. A booth, the cashier and the box all
+   open on ARRIVAL, and arrival is paced by the frame rate: a phone that draws
+   the arena slowly — or a tab the browser has throttled — walked for half a
+   minute, or never arrived, and the order form simply did not open. That is
+   somebody who tapped their game and got nothing. The walk gets a deadline in
+   real time; past it, the thing they asked for opens where they stand. */
+const WALK_MAX = 9000;
+function walkTo(id) {
+  S.scene.goTo(id);
+  clearTimeout(S.walkT);
+  S.walkT = setTimeout(() => {
+    if (!S.scene || !S.scene.pending || S.scene.pending() !== id) return;
+    if (S.sheet || S.modal) return;          // they are busy with something else
+    S.scene.stopWalk();
+    onInteract(id);
+  }, WALK_MAX);
+}
+
 function onInteract(id) {
   if (!id) return;
   if (/^chat:/.test(id)) return openChat(id, false);
@@ -1384,7 +1402,7 @@ function addToCart() {
   S.heading = "checkout";
   paintTop(); paintDock();
   clearTimeout(S.goT);
-  S.goT = setTimeout(() => S.scene && S.scene.goTo("checkout"), 450);
+  S.goT = setTimeout(() => S.scene && walkTo("checkout"), 450);
 }
 
 function cartTotals() {
@@ -1458,9 +1476,14 @@ function renderCart() {
 
   const foot = '<div class="rows">'
     + "<div><span>Subtotal</span><span>" + esc(money(t.sub)) + "</span></div>"
-    + (t.disc ? '<div class="dsc"><span>' + esc(t.pct > (S.data.promo.pct || 0)
-        ? S.promoCode : S.data.promo.code) + " · −" + Math.round(t.pct * 100)
-        + "%</span><span>−" + esc(money(t.disc)) + "</span></div>" : "")
+    /* A coaching booking takes neither the sale nor a card: its only
+       reduction is the pack's own, and naming a code beside it printed
+       "ARENA20 · −20%" over a 10% figure. */
+    + (t.disc ? '<div class="dsc"><span>' + (S.cart[0] && S.cart[0].coaching
+        ? "Pack discount"
+        : esc(t.pct > (S.data.promo.pct || 0)
+          ? S.promoCode : S.data.promo.code) + " · −" + Math.round(t.pct * 100) + "%")
+        + "</span><span>−" + esc(money(t.disc)) + "</span></div>" : "")
     + '<div class="tot"><span>Total, tax included</span><b>' + esc(money(t.total))
     + "</b></div></div>"
     + '<button class="btn" data-go-pay' + (S.cart.length ? "" : " disabled")
@@ -2312,7 +2335,8 @@ function renderCheckout() {
       + (row ? "<div><span>" + esc(row.short + " · " + row.title)
           + "</span><span>" + esc(money(rp.subtotal)) + "</span></div>" : "")
       + (rp && rp.discount
-          ? '<div class="dsc"><span>' + esc(S.promoOk && S.promoCode ? S.promoCode : "Sale")
+          ? '<div class="dsc"><span>' + esc(row.coaching ? "Pack discount"
+              : S.promoOk && S.promoCode ? S.promoCode : "Sale")
             + "</span><span>−" + esc(money(rp.discount)) + "</span></div>" : "")
       + '<div class="tot"><span>Total</span><b>'
       + esc(money(rp ? rp.total : t.total)) + "</b></div></div>"
@@ -3039,7 +3063,7 @@ function paintDock() {
       S.heading = id;
       S.audio && S.audio.blip();
       sayPick(id);
-      S.scene.goTo(id);
+      walkTo(id);
       paintDock();
     }));
   }
@@ -3128,7 +3152,7 @@ $("[data-open-box]").addEventListener("click", () => {
   if (S.near === id) return openMystery();
   clearTimeout(S.goT);          // same race as the dock pills
   S.heading = id;
-  S.scene.goTo(id);
+  walkTo(id);
   paintDock();
 });
 $("[data-toast-cart]").addEventListener("click", () => {
