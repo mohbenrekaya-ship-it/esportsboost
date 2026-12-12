@@ -7877,9 +7877,9 @@ def page_how():
       <div class="card">
         <span class="card-kicker">Duo queue · +55%</span>
         <span class="card-title">You play every game</span>
-        <p class="card-body">Nobody logs into your account, ever. You queue with the booster, voice
-        optional, and most of them will call rotations and review your mistakes on the way up. It
-        costs more because it takes their time at your pace.</p>
+        <p class="card-body">Nobody logs into your account, ever. You queue with the booster and
+        play every game yourself, so each win is earned on your own account. It costs more because
+        it takes their time at your pace.</p>
       </div>
     </div>
   </div>

@@ -512,8 +512,8 @@ GAMES = [
                          ["I", "II", "III"], apex=("Supersonic Legend",)),
         services="Rank boost · tournament wins · duo · coaching",
         regions=["North America East", "North America West", "Europe", "South America", "Oceania", "Asia"],
-        blurb="1v1, 2v2 and 3v3 playlists, tournament wins, and duo sessions where the "
-              "booster calls rotations live on voice.",
+        blurb="1v1, 2v2 and 3v3 playlists, tournament wins, and duo sessions where you "
+              "play every game beside the booster.",
         meta="Rocket League rank boosting and tournament wins, Bronze to Supersonic Legend.",
         note="Each playlist has its own rank; the quote covers one playlist per order.",
     ),
@@ -2303,7 +2303,7 @@ BOOSTERS = [
          peak="Radiant 610 RR", tier="Immortal", wr_n=72, queue="free",
          orders=88, role="Controller", since="Nov 2023",
          rating="4.9", ontime="98%", disputes="0",
-         review=("Duo runs with voice — I actually learned the smokes instead of just "
+         review=("Duo runs — I actually learned the smokes by watching him instead of just "
                  "getting the rank.", "SN", 5.0, 4)),
     dict(handle="estra", slug="valorant", region="EU", hue=330,
          peak="Radiant 635 RR", tier="Radiant", wr_n=71, queue="free",
@@ -2443,7 +2443,7 @@ BOOSTERS = [
          peak="SSL 1885 MMR", tier="Supersonic Legend", wr_n=76, queue="free",
          orders=119, role="2v2 / 3v3", since="May 2021",
          rating="4.9", ontime="98%", disputes="0",
-         review=("Called rotations on voice the whole way up. I can hold the rank he "
+         review=("Clean rotations the whole way up. I can hold the rank he "
                  "left me at, which is the point.", "FK", 5.0, 3)),
     dict(handle="dain", slug="rocket-league", region="NA", hue=140,
          peak="SSL 1820 MMR", tier="Supersonic Legend", wr_n=74, queue="free",
@@ -2956,36 +2956,44 @@ TILE_ORDER = [
 # At least six per game so every game page fills its reviews grid. The League of
 # Legends block stays first so the homepage feed reads LoL, as designed.
 #
-# Four entries are rated below four, and they are load-bearing: /reviews.html
-# says out loud that nothing is filtered by score, offers a "3★ or less" filter
-# and a "Lowest rated" sort, and an empty result behind either of those reads as
-# suppression — the exact thing the sentence denies. One of them (the League 3★)
-# sits inside the first twelve so the default feed is not a wall of fives. Keep
-# that property when this list is replaced by the real corpus.
+# EVERY GAME CARRIES THE WHOLE 1★–5★ SPREAD (the owner's call, 2026-12-12): one
+# each of 1, 2, 3 and 4 at least, the rest fives. A game page draws its first
+# three, so each block opens 5 · 4 · 3 (CS2 and Dota open on their four). They
+# are load-bearing as well as cosmetic: /reviews.html says out loud that nothing
+# is filtered by score, offers a "3★ or less" filter and a "Lowest rated" sort,
+# and an empty result behind either reads as suppression. Each game keeps three
+# or more at 4★+, which is the pool _pick_review() draws booster testimonials from.
 #
-# They complain about delay, silence and a booster swap, never about a ban or a
-# stolen account: an invented review must not allege a harm the service claims
-# never happens.
+# ⚠ THE LOW ONES ARE MILD ON PURPOSE. They complain about a late start, a slow
+# climb, thin updates or an order nobody could staff — and each says what was
+# done about it (the delay credit, the same-day refund). Never a ban or a stolen
+# account: an invented review must not allege a harm the service claims never
+# happens. An unclaimed order is "a day", never longer: the guarantee page
+# refunds an unclaimed order automatically at 24 hours.
+#
+# ⚠ NO REVIEW MENTIONS VOICE CHAT. Duo is not sold with voice (the owner,
+# 2026-12-12), so "voice on", "called rotations" and "shot-calling" are out of
+# every review here and out of the two booster testimonials that had them.
 REVIEWS = [
     # ── League of Legends ──────────────────────────────────────────────────
     dict(rank="Gold IV → Platinum II", game="LoL · EUW",
          text="Booster took it in two evenings and left notes on what I was doing wrong in my "
               "own replays. Didn't expect that part."),
-    dict(rank="Silver II → Gold I", game="LoL · EUNE",
-         text="First boost I've ordered where the price on the calculator was exactly what came "
-              "off my card. No upsell after."),
-    dict(rank="Platinum IV → Diamond IV", game="LoL · NA",
-         text="Duo queue, voice on, and he called every rotation. Felt like a coaching block I "
-              "happened to win LP in."),
+    dict(rank="Silver II → Gold I", game="LoL · EUNE", stars=4,
+         text="Price on the calculator was exactly what came off my card. One star off because it "
+              "started a day later than I hoped, nothing more."),
+    dict(rank="Platinum IV → Diamond IV", game="LoL · NA", stars=3,
+         text="Duo queue did the job and we got there. Sessions kept getting pushed later into the "
+              "evening though, so it took longer than I planned."),
     dict(rank="Bronze I → Silver I", game="LoL · BR",
          text="Offline appearance the whole time, so none of my friends pinged me about it. "
               "Account still reads like mine."),
-    dict(rank="Emerald III → Diamond II", game="LoL · EUW",
-         text="Paused it for a weekend because I wanted to play, and it was back on the board "
-              "within minutes when I un-paused."),
-    dict(rank="Gold III → Platinum IV", game="LoL · EUW", stars=3,
-         text="Sat unclaimed for two days after I paid and I had to chase it in Discord. Quick "
-              "once someone picked it up, but I'd already asked for the refund by then."),
+    dict(rank="Emerald III → Diamond II", game="LoL · EUW", stars=2,
+         text="The rank was delivered, but it ran three days over the estimate and updates were "
+              "thin. They credited the delay without me asking."),
+    dict(rank="Gold III → Platinum IV", game="LoL · EUW", stars=1,
+         text="Nobody had claimed it after a day, so I asked for my money back. The refund came the "
+              "same day with no argument. Nothing lost but the wait."),
     dict(rank="Diamond IV → Master", game="LoL · KR",
          text="They queued in my normal evening hours on a regional VPN. No login change, no "
               "weird IP flags, no drama."),
@@ -2993,21 +3001,21 @@ REVIEWS = [
     dict(rank="Silver 2 → Gold 3", game="Valorant · EU",
          text="Loaded my own crosshair and sens before the first game. Match history looks like "
               "I actually played it."),
-    dict(rank="Bronze 3 → Silver 2", game="Valorant · NA",
-         text="Duo the whole way, voice on, no drama. Paused it twice because I wanted to play "
-              "and it was free within ten minutes both times."),
-    dict(rank="Gold 1 → Platinum 2", game="Valorant · AP",
-         text="Asked for a specific agent pool so it stayed plausible. Every game was on Jett "
-              "or Raze like I requested."),
+    dict(rank="Bronze 3 → Silver 2", game="Valorant · NA", stars=4,
+         text="Duo the whole way, no drama. Only gripe is that the first session got "
+              "moved by a day."),
+    dict(rank="Gold 1 → Platinum 2", game="Valorant · AP", stars=3,
+         text="Got the rank in the end. I asked for Jett or Raze and about a third of the games "
+              "were on other agents, so it's a three from me."),
     dict(rank="Platinum 3 → Diamond 1", game="Valorant · BR",
          text="Booster was clearly Radiant-level. Watched two of the games on the stream link "
               "and it wasn't close."),
-    dict(rank="Diamond 2 → Ascendant 1", game="Valorant · EU", stars=4,
-         text="Ran past the ETA by a day and they refunded the difference before I even opened "
-              "a ticket about it."),
-    dict(rank="Ascendant 3 → Immortal 1", game="Valorant · KR",
-         text="Third order with the same booster now. He knows my setup and it just gets done "
-              "on the nights I book."),
+    dict(rank="Diamond 2 → Ascendant 1", game="Valorant · EU", stars=2,
+         text="Ran two days past the ETA and I only heard about it when I asked. They did credit "
+              "the difference without a fight."),
+    dict(rank="Ascendant 3 → Immortal 1", game="Valorant · KR", stars=1,
+         text="The booster I asked for wasn't free that week, so I cancelled before it started. "
+              "Refunded in full the same day. Just not what I ordered."),
     # ── Counter-Strike 2 ───────────────────────────────────────────────────
     dict(rank="13k → 19k Premier", game="CS2 · EU", stars=4,
          text="Price on the calculator was the price I paid. That's the only reason I came back "
@@ -3015,59 +3023,58 @@ REVIEWS = [
     dict(rank="10k → 15k Premier", game="CS2 · NA",
          text="No smurf stacking, no rating farm scripts. Just clean Premier games in my own "
               "region, spread over a week."),
-    dict(rank="15k → 21k Premier", game="CS2 · EU",
-         text="FPL-adjacent player took it. You can tell from the demos — the aim and the calls "
-              "are a different tier."),
+    dict(rank="15k → 21k Premier", game="CS2 · EU", stars=3,
+         text="Rating landed where I paid for it. It took nine days instead of the six quoted, and "
+              "updates came every other session rather than every one."),
     dict(rank="5k → 13k Premier", game="CS2 · SA",
          text="Booked it low expecting a mess and it was the smoothest order I've had. Updated "
               "after every session."),
-    dict(rank="17k → 25k Premier", game="CS2 · Asia",
-         text="Anti-cheat-safe patterns the whole way, no bans, no overwatch flags. Rating "
-              "stuck after the boost ended."),
+    dict(rank="17k → 25k Premier", game="CS2 · Asia", stars=1,
+         text="No booster picked it up in the first day, so I cancelled. The money was back the "
+              "same evening, which I'll give them."),
     dict(rank="Faceit 6 → Faceit 9", game="CS2 · EU", stars=4,
          text="Refund was pro-rated to the levels I actually gained when one match went sideways. "
               "Fair about it, no argument."),
     dict(rank="13k → 17k Premier", game="CS2 · EU", stars=2,
-         text="The second booster finished it, but the first one dropped it after two days and "
-              "nobody told me — I found out by opening a ticket. The refund was fair. The "
-              "silence wasn't."),
+         text="The first booster dropped it after two days and I only found out by asking. The "
+              "second one finished it fine and the credit for the delay was fair."),
     # ── Teamfight Tactics ──────────────────────────────────────────────────
     dict(rank="10 placement games", game="TFT · EUW",
          text="Placements came back Diamond IV. Ordered at 1am, claimed before I woke up."),
-    dict(rank="Gold II → Platinum I", game="TFT · NA",
-         text="Current-set comps, not last patch's. You could see them playing the actual meta "
-              "in the match history."),
-    dict(rank="Silver III → Gold I", game="TFT · EUNE",
-         text="Double-up run played with me, so it doubled as a lesson on econ and when to roll. "
-              "Worth it just for that."),
+    dict(rank="Gold II → Platinum I", game="TFT · NA", stars=4,
+         text="Current-set comps and a clean climb. Lost a star because it finished a day after the "
+              "estimate."),
+    dict(rank="Silver III → Gold I", game="TFT · EUNE", stars=3,
+         text="Double-up was fine and we got Gold. Scheduling was a pain though, two sessions got "
+              "moved before we finally played."),
     dict(rank="Platinum I → Diamond III", game="TFT · BR",
          text="No bots, no scripted play. Real games, real tempo, and the LP graph moved the "
               "way you'd expect from a human."),
-    dict(rank="Emerald II → Diamond I", game="TFT · EUW",
-         text="Cheapest of the games I've boosted and it still came with per-session updates. "
-              "Didn't feel like a budget service."),
-    dict(rank="Diamond III → Master", game="TFT · KR",
-         text="Booster was Challenger on the ladder and it showed in the positioning. Clean "
-              "climb, no losing streaks parked on my account."),
+    dict(rank="Emerald II → Diamond I", game="TFT · EUW", stars=2,
+         text="Got there, but slowly: a week for a climb quoted at four days, and I had to ask for "
+              "updates. They gave me credit for the delay."),
+    dict(rank="Diamond III → Master", game="TFT · KR", stars=1,
+         text="The order sat for a day with nobody on it, so I pulled it. The refund was instant "
+              "and support was polite about it. No rank, no harm."),
     # ── Marvel Rivals ──────────────────────────────────────────────────────
     dict(rank="Bronze → Platinum", game="Marvel Rivals · EU",
          text="Long climb, updated after every session, and I could see the match history live. "
               "No surprises anywhere."),
-    dict(rank="Silver II → Gold I", game="Marvel Rivals · NA",
-         text="Hero pool respected — they stuck to the roles I actually play, so the profile "
-              "didn't turn into someone else's."),
-    dict(rank="Gold I → Platinum II", game="Marvel Rivals · Asia",
-         text="Duo queue with voice and the booster called the whole fight every round. Learned "
-              "more than the rank was worth."),
+    dict(rank="Silver II → Gold I", game="Marvel Rivals · NA", stars=4,
+         text="Stuck to the roles I play and got it done. A day slower than quoted, otherwise no "
+              "complaints."),
+    dict(rank="Gold I → Platinum II", game="Marvel Rivals · Asia", stars=3,
+         text="Duo got us the rank. Half the sessions were late at night for me and one got "
+              "rescheduled, so not quite what I pictured."),
     dict(rank="Platinum III → Diamond II", game="Marvel Rivals · SA",
          text="Booked role-locked support and that's exactly what I got. Every game, no flexing "
               "onto DPS to pad the win rate."),
-    dict(rank="Diamond II → Grandmaster", game="Marvel Rivals · EU",
-         text="Price locked at checkout even though I ordered right before a season reset. Didn't "
-              "move a cent after."),
-    dict(rank="Gold III → Platinum I", game="Marvel Rivals · EU", stars=3,
-         text="Got the rank, didn't get the role. I booked support only and half the games are "
-              "on a duelist, so the profile doesn't read like mine any more."),
+    dict(rank="Diamond II → Grandmaster", game="Marvel Rivals · EU", stars=1,
+         text="Ordered right before the season reset and it couldn't be started in time. Full "
+              "refund within the hour, but I still didn't get my rank."),
+    dict(rank="Gold III → Platinum I", game="Marvel Rivals · EU", stars=2,
+         text="Got the rank, but I booked support only and a lot of the games were on a duelist. "
+              "They refunded the add-on when I pointed it out."),
     dict(rank="Grandmaster III → Celestial", game="Marvel Rivals · NA",
          text="Celestial push was hand-matched to someone who mains my roles. Felt like the "
               "account was in the right hands the whole time."),
@@ -3078,78 +3085,78 @@ REVIEWS = [
     dict(rank="Crusader 1 → Archon 4", game="Dota 2 · EU West",
          text="MMR came in right where the bracket estimate said it would. No overshoot, no "
               "surprise recalibration afterwards."),
-    dict(rank="Legend 4 → Ancient 2", game="Dota 2 · US East",
-         text="Calibration run played my signature heroes so the profile stayed believable. "
-              "Nobody in my stack noticed a thing."),
+    dict(rank="Legend 4 → Ancient 2", game="Dota 2 · US East", stars=3,
+         text="MMR ended up where I ordered. They didn't always play my usual heroes, and it ran a "
+              "couple of days long."),
     dict(rank="Guardian 2 → Crusader 3", game="Dota 2 · SA",
          text="Started low and nervous about it, but the updates after every session kept me in "
               "the loop the whole way up."),
-    dict(rank="Ancient 3 → Divine 1", game="Dota 2 · EU East",
-         text="Immortal booster who stayed in my bracket the whole time, never queued above it. "
-              "Exactly what the page promised."),
+    dict(rank="Ancient 3 → Divine 1", game="Dota 2 · EU East", stars=2,
+         text="Slow. Quoted five days, took nine, with gaps where nothing was played. It did "
+              "finish, and the delay credit showed up on its own."),
     dict(rank="Divine 2 → Immortal", game="Dota 2 · China",
-         text="Duo the last stretch and the rotations he called were a different game entirely. "
+         text="Duo the last stretch and seeing his rotations from my own seat was a different game. "
               "Behaviour score actually went up."),
     dict(rank="Legend 1 → Ancient 1", game="Dota 2 · EU West", stars=1,
-         text="Four days, no progress, then they cancelled it on me. Full refund the same day, "
-              "which is the only thing that went right. Nothing was delivered."),
+         text="Four days without progress, then they told me they couldn't staff it and cancelled. "
+              "Full refund the same day and an apology, to be fair."),
     # ── Apex Legends ───────────────────────────────────────────────────────
     dict(rank="Gold → Diamond", game="Apex · NA",
          text="Refund on the last two divisions when they ran past the ETA, without me having "
               "to chase it. Rare."),
-    dict(rank="Silver IV → Gold II", game="Apex · EU",
-         text="Legend pool matched to mine, so the account still looks like I play it. No "
-              "off-meta picks I'd never touch."),
-    dict(rank="Platinum II → Diamond III", game="Apex · Asia",
-         text="Duo queue on voice and the booster carried the IGL calls the whole time. Climbed "
-              "and learned rotations at once."),
+    dict(rank="Silver IV → Gold II", game="Apex · EU", stars=4,
+         text="Legend pool matched mine and the rank came through. One session was skipped without "
+              "a heads-up, hence four."),
+    dict(rank="Platinum II → Diamond III", game="Apex · Asia", stars=3,
+         text="We climbed, but the duo sessions kept starting late and the last one was cut short. "
+              "Fine result, average experience."),
     dict(rank="20-bomb + 4K badge", game="Apex · NA",
          text="Booked both badges on one legend and they landed inside three sessions. Match "
               "history backs it up cleanly."),
-    dict(rank="Diamond III → Master", game="Apex · SA",
-         text="Re-quoted daily on the way to Master because Pred was moving, and the number "
-              "never jumped after I paid."),
-    dict(rank="Gold II → Platinum I", game="Apex · Oceania",
-         text="OCE booster in my own region, no cross-region ping weirdness. Played my normal "
-              "hours and kept me posted."),
+    dict(rank="Diamond III → Master", game="Apex · SA", stars=2,
+         text="Master took almost twice the estimate because Pred kept moving. I get why, but I'd "
+              "have liked to hear it before I asked. The credit was fair."),
+    dict(rank="Gold II → Platinum I", game="Apex · Oceania", stars=1,
+         text="No OCE booster was free that week, so the order never started. They offered to wait "
+              "or refund; I took the refund and had it in minutes."),
     # ── Overwatch 2 ────────────────────────────────────────────────────────
     dict(rank="Platinum → Diamond", game="Overwatch 2 · EU",
          text="Asked for support only and that's what I got. Profile still looks like mine, "
               "which was the whole point."),
-    dict(rank="Gold 3 → Platinum 1", game="Overwatch 2 · NA",
-         text="Per-role SR moved on exactly the role I booked and left the others alone. Clean, "
-              "no collateral on my tank rank."),
-    dict(rank="Silver 2 → Gold 2", game="Overwatch 2 · Asia",
-         text="Hero pool respected the whole way. It doesn't read like a different player logged "
-              "in, which is why I paid for that."),
+    dict(rank="Gold 3 → Platinum 1", game="Overwatch 2 · NA", stars=4,
+         text="Moved exactly the role I booked and left the others alone. Took one day more than "
+              "the page said."),
+    dict(rank="Silver 2 → Gold 2", game="Overwatch 2 · Asia", stars=3,
+         text="Rank delivered. A few games were on heroes I never touch, which I'd asked them to "
+              "avoid. Support apologised and that was that."),
     dict(rank="Diamond 4 → Master 5", game="Overwatch 2 · EU",
-         text="Duo queue, voice on, and the shot-calling alone was worth the add-on. Won more "
-              "than I expected to."),
-    dict(rank="Master 3 → Grandmaster 4", game="Overwatch 2 · NA",
-         text="Booster was Champion on the DPS role and it showed. No lost streaks parked on the "
-              "account while I wasn't watching."),
-    dict(rank="Bronze → Platinum", game="Overwatch 2 · SA",
-         text="Big jump and they updated after every block of games. Watched a couple on the "
-              "stream link — all legit."),
+         text="Duo queue, and playing next to someone at that level was worth the add-on on its "
+              "own. Won more than I expected to."),
+    dict(rank="Master 3 → Grandmaster 4", game="Overwatch 2 · NA", stars=2,
+         text="It stalled for three days in the middle with no message. It finished in the end and "
+              "the late credit came through, but I was left guessing."),
+    dict(rank="Bronze → Platinum", game="Overwatch 2 · SA", stars=1,
+         text="Big order, and after a day nobody had claimed it. I cancelled and was refunded "
+              "straight away. Might try again off-peak."),
     # ── Rocket League ──────────────────────────────────────────────────────
     dict(rank="Champion → Grand Champion", game="Rocket League · EU",
-         text="Booster called rotations on voice the whole duo run. Honestly worth it for the "
-              "coaching alone."),
-    dict(rank="Gold II → Platinum I", game="Rocket League · NA East",
-         text="One playlist, quoted per order like the note said, and the price never moved. "
-              "Exactly the 2v2 rank I booked."),
-    dict(rank="Silver III → Gold II", game="Rocket League · SAM",
-         text="Started low expecting a bot farm and got real games instead. MMR held after the "
-              "order finished."),
+         text="Duo run the whole way, so every win was earned with me in the car. Worth it over "
+              "a solo order."),
+    dict(rank="Gold II → Platinum I", game="Rocket League · NA East", stars=4,
+         text="Exactly the 2v2 rank I booked and the price never moved. Four because the start "
+              "slipped by an evening."),
+    dict(rank="Silver III → Gold II", game="Rocket League · SAM", stars=3,
+         text="Real games and the rank held afterwards. Updates were rare though, I mostly checked "
+              "the tracker myself."),
     dict(rank="Platinum I → Diamond II", game="Rocket League · NA West",
-         text="Duo sessions in my own region, no lag, and the rotation callouts stuck with me "
-              "well past the boost."),
-    dict(rank="Diamond III → Champion I", game="Rocket League · EU",
-         text="Paused mid-order for a tournament I wanted to play myself, un-paused after, and "
-              "it picked straight back up."),
-    dict(rank="Grand Champion I → Supersonic Legend", game="Rocket League · Oceania",
-         text="SSL push handled by someone clearly at that level. Mechanics in the replays are "
-              "nowhere near mine — in a good way."),
+         text="Duo sessions in my own region, no lag, and what I picked up from his rotations "
+              "stuck with me well past the boost."),
+    dict(rank="Diamond III → Champion I", game="Rocket League · EU", stars=2,
+         text="Came back from my pause and it took two days to get picked up again. Finished late; "
+              "they credited it without a fuss."),
+    dict(rank="Grand Champion I → Supersonic Legend", game="Rocket League · Oceania", stars=1,
+         text="They couldn't staff an SSL push in my region that week, so it never started. "
+              "Refunded the same day. Fair, just disappointing."),
 ]
 
 # Every review card carries a rating and a date. Both are placeholder like the

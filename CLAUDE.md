@@ -2858,6 +2858,16 @@ was unverifiable, because every visible card was a five. Scoped on `.rvp`, token
   explicit call; the four other readers of that key still say "clients", and only this one says
   "customers". If the two are ever read as one claim, the H1 is what changes — the card is the page's
   evidence, and `REVIEW_DIST` is where the rating lives.
+- ⚠ **EVERY GAME'S REVIEWS RUN 1★ TO 5★, THE LOW ONES ARE MILD, AND NONE MENTIONS VOICE CHAT**
+  (2026-12-12, the owner's call). Each game block in `D.REVIEWS` carries at least one each of 1, 2, 3
+  and 4 stars and opens 5 · 4 · 3, because a game page and the arena draw the first ones. A low review
+  complains about a late start, a slow climb or an order nobody could staff, and says what was done
+  about it; an unclaimed order is "a day", never longer, since the guarantee refunds one at 24 hours.
+  **Duo is not sold with voice**, so no review, booster testimonial, blurb or explainer may say
+  "voice on" or "calls rotations". The published cards now average about 3.4 against the 4.7 the
+  page's headline computes from `REVIEW_DIST` — known, and the owner's to reconcile.
+  ⚠ `site/proto/arena/assets/arena.json` is a precomputed copy of the reviews too: re-run
+  `gen_data.py` after editing them, as after a re-price.
 - **`D.REVIEWS` must keep its sub-five-star entries.** The page offers a `3★ or less` filter and a
   `Lowest rated` sort *because* the paragraph above them says nothing is hidden; an empty result
   behind either reads as suppression. One 3★ sits inside the first twelve so the default feed is not
@@ -3058,7 +3068,7 @@ panel still says twice that an account is optional and is never their game login
 `REVIEW_DIST` is one of these and the most quotable: 2,444 / 540 / 94 / 34 / 28 invented
 reviews per star, drawn on `/reviews.html` as a distribution a visitor is invited to check the rating
 against, and the source `STATS["trustpilot"]` and `STATS["reviews"]` are computed from. It has to be
-counted from the real corpus before launch — and so do the four sub-five-star reviews written to keep
+counted from the real corpus before launch — and so do the sub-five-star reviews written to keep
 the `3★ or less` filter from returning nothing, which are complaints attributed to nobody about
 orders that never happened. Keep the warning comment at the top of
 `data.py` intact, and don't let placeholder statistics leak into new copy — the site deliberately uses

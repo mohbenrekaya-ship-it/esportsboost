@@ -1008,8 +1008,8 @@
       "Fastest and cheapest. You hand over the login, they connect through a VPN in your region, appear offline, and play inside your normal hours. You keep the account and can pause or take it back at any moment from the dashboard.":
         "Le plus rapide et le moins cher. Tu confies les identifiants, le booster se connecte via un VPN dans ta région, apparaît hors ligne et joue pendant tes horaires habituels. Le compte reste à toi : tu peux le mettre en pause ou le reprendre à tout moment depuis le tableau de bord.",
       "You play every game": "Tu joues chaque partie",
-      "Nobody logs into your account, ever. You queue with the booster, voice optional, and most of them will call rotations and review your mistakes on the way up. It costs more because it takes their time at your pace.":
-        "Personne ne se connecte jamais à ton compte. Tu lances la file avec le booster, vocal en option, et la plupart appellent les rotations et corrigent tes erreurs en chemin. Ça coûte plus cher parce que ça mobilise leur temps à ton rythme.",
+      "Nobody logs into your account, ever. You queue with the booster and play every game yourself, so each win is earned on your own account. It costs more because it takes their time at your pace.":
+        "Personne ne se connecte jamais à ton compte. Tu lances la file avec le booster et tu joues chaque partie toi-même : chaque victoire est gagnée sur ton propre compte. Ça coûte plus cher parce que ça mobilise leur temps à ton rythme.",
       "Everything else": "Tout ce que",
       "people ask": "les gens demandent",
 
@@ -1639,8 +1639,8 @@
         "Compétitif et non classé, sur NA et EU. Ton booster joue ton compte dans tes horaires habituels avec un VPN régional, ou lance la file à côté de toi en duo sans jamais toucher à tes identifiants.",
       "Premier CS Rating and Faceit levels, run by FPL-adjacent players. Anti-cheat safe patterns, no smurf stacking, no rating farm scripts.":
         "CS Rating Premier et niveaux Faceit, assurés par des joueurs proches du FPL. Des schémas sans risque pour l’anti-triche, pas d’empilement de smurfs, pas de scripts de farm de rating.",
-      "1v1, 2v2 and 3v3 playlists, tournament wins, and duo sessions where the booster calls rotations live on voice.":
-        "Playlists 1c1, 2c2 et 3c3, victoires en tournoi, et sessions duo où le booster annonce les rotations en direct sur vocal.",
+      "1v1, 2v2 and 3v3 playlists, tournament wins, and duo sessions where you play every game beside the booster.":
+        "Playlists 1c1, 2c2 et 3c3, victoires en tournoi, et sessions duo où tu joues chaque partie aux côtés du booster.",
 
       /* the bundle strip */
       "Save big on bundles": "Grosses économies sur les packs",
@@ -2862,8 +2862,8 @@
       "Fastest and cheapest. You hand over the login, they connect through a VPN in your region, appear offline, and play inside your normal hours. You keep the account and can pause or take it back at any moment from the dashboard.":
         "Am schnellsten und günstigsten. Du übergibst den Login, der Booster verbindet sich über ein VPN in deiner Region, erscheint offline und spielt zu deinen üblichen Zeiten. Du behältst das Konto und kannst es jederzeit im Dashboard pausieren oder zurücknehmen.",
       "You play every game": "Du spielst jedes Spiel",
-      "Nobody logs into your account, ever. You queue with the booster, voice optional, and most of them will call rotations and review your mistakes on the way up. It costs more because it takes their time at your pace.":
-        "Niemand meldet sich je bei deinem Konto an. Du spielst mit dem Booster in der Queue, Voice optional, und die meisten geben Rotationen an und besprechen deine Fehler auf dem Weg nach oben. Es kostet mehr, weil es ihre Zeit in deinem Tempo bindet.",
+      "Nobody logs into your account, ever. You queue with the booster and play every game yourself, so each win is earned on your own account. It costs more because it takes their time at your pace.":
+        "Niemand meldet sich je bei deinem Konto an. Du spielst mit dem Booster in der Queue und jede Partie selbst, jeder Sieg wird also auf deinem eigenen Konto geholt. Es kostet mehr, weil es ihre Zeit in deinem Tempo bindet.",
       "Everything else": "Alles andere,",
       "people ask": "was man fragt",
 
@@ -2972,8 +2972,8 @@
         "Wettkampf und Unrated, auf NA und EU. Dein Booster spielt deinen Account in deinen üblichen Zeiten über ein regionales VPN — oder er spielt im Duo neben dir und fasst die Zugangsdaten nie an.",
       "Premier CS Rating and Faceit levels, run by FPL-adjacent players. Anti-cheat safe patterns, no smurf stacking, no rating farm scripts.":
         "Premier CS Rating und Faceit-Level, gespielt von Leuten aus dem FPL-Umfeld. Muster, mit denen der Anti-Cheat kein Problem hat, kein Smurf-Stacking, keine Rating-Farm-Skripte.",
-      "1v1, 2v2 and 3v3 playlists, tournament wins, and duo sessions where the booster calls rotations live on voice.":
-        "1v1-, 2v2- und 3v3-Playlists, Turniersiege und Duo-Sessions, in denen der Booster die Rotationen live im Voice ansagt.",
+      "1v1, 2v2 and 3v3 playlists, tournament wins, and duo sessions where you play every game beside the booster.":
+        "1v1-, 2v2- und 3v3-Playlists, Turniersiege und Duo-Sessions, in denen du jede Partie an der Seite des Boosters spielst.",
 
       /* the bundle strip */
       "Save big on bundles": "Spar richtig mit Bundles",
