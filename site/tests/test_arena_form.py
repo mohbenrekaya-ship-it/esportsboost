@@ -279,6 +279,15 @@ def test_rank_picker(o):
 def test_static_contract():
     print("arena.js wiring")
     check('on("[data-rank]", "change"' in SRC, "rank pickers re-render on change")
+    # Net wins lets the rank be the top rung; returning to Climb from there
+    # left from = to = last ("— $0", dead Add button). The svc handler has to
+    # pull the start back inside the ladder.
+    check("S.from = Math.max(0, Math.min(last - 1, S.from));" in SRC,
+          "switching to Climb pulls a top-rung start back inside the ladder")
+    check("if (S.to <= S.from || S.to > last) S.to = S.from + 1;" in SRC,
+          "switching to Climb puts the target above the start, on the ladder")
+    check("discount: Math.max(0, Math.round(c[2]))" in SRC,
+          "a coaching row never shows a negative or fractional saving")
     check('on("[data-region]", "change"' in SRC, "region select re-renders on change")
     body = _js_function(SRC, "keepPlace")
     check("opensOnFocus(" in body, "keepPlace guards focus with opensOnFocus()")

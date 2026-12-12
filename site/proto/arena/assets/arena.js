@@ -186,7 +186,12 @@ function quote(st) {
        before the sitewide sale and before the add-ons, so neither the promo
        nor the mystery code may touch it. Only the pack discount. */
     return {
-      ok: true, total: c[0], subtotal: c[1], discount: c[2],
+      /* ⚠ Whole dollars, and never a negative saving. A coach on a half-
+         dollar rate has an unrounded list price (27.5) under a rounded total
+         (28), which printed "$28  Save $0" on a single hour. The struck
+         figure is rebuilt from the total so the row always adds up. */
+      ok: true, total: c[0], discount: Math.max(0, Math.round(c[2])),
+      subtotal: c[0] + Math.max(0, Math.round(c[2])),
       addons: 0, lines: [], eta: S.data.coach.etas[c[4]],
       promoPct: 0,
       title: S.data.coach.packs[st.pack].hours + "h with "
@@ -1153,7 +1158,16 @@ function wireBooth() {
   on("[data-svc]", "click", (e) => {
     S.svc = e.currentTarget.dataset.svc;
     S.rankNote = "";
-    if (S.svc === "division" && S.to <= S.from) S.to = Math.min(G().ladder.length - 1, S.from + 1);
+    /* ⚠ Net wins and Placements let the rank be the TOP rung (a Challenger
+       buys wins too); a climb cannot start there. Coming back to Climb from
+       one of them left from = to = the last rung: "— $0", a dead Add button,
+       and the next target pick ran off the end of the ladder. The start is
+       pulled back inside the ladder first, then the target put above it. */
+    if (S.svc === "division") {
+      const last = G().ladder.length - 1;
+      S.from = Math.max(0, Math.min(last - 1, S.from));
+      if (S.to <= S.from || S.to > last) S.to = S.from + 1;
+    }
     blip(); renderSheet();
   });
   on("[data-rank]", "change", (e) => {
@@ -2305,7 +2319,9 @@ function renderCheckout() {
   if (q("[data-email]")) q("[data-email]").addEventListener("input", (e) => (S.email = e.target.value));
   if (q("[data-discord]")) q("[data-discord]").addEventListener("input", (e) => (S.discord = e.target.value));
   if (q("[data-next]")) q("[data-next]").addEventListener("click", () => {
-    if (!/\S+@\S+\.\S+/.test(S.email)) {
+    /* Anchored: the old test only looked for an address SOMEWHERE in the
+       field, so "my mail is a@b.co" passed here and was refused at the till. */
+    if (!/^\s*[^\s@]+@[^\s@]+\.[^\s@]+\s*$/.test(S.email)) {
       S.emailErr = "Enter a valid email so we can send your order link.";
       S.audio && S.audio.error();
       return renderCheckout();
@@ -2899,6 +2915,10 @@ function paintDock() {
     fitLogos(row);
     row.querySelectorAll("[data-go]").forEach((n) => n.addEventListener("click", (e) => {
       const id = e.currentTarget.dataset.go;
+      /* A pick made within the half second after "Add to cart" was overridden
+         by that button's own delayed walk to the cashier: the player clicked
+         a game and was marched to the till instead. Their click wins. */
+      clearTimeout(S.goT);
       S.heading = id;
       S.audio && S.audio.blip();
       sayPick(id);
@@ -2989,6 +3009,7 @@ $("[data-open-box]").addEventListener("click", () => {
   if (S.mystery) return openMystery();
   const id = S.scene.nearestBox([]) || "mystery";
   if (S.near === id) return openMystery();
+  clearTimeout(S.goT);          // same race as the dock pills
   S.heading = id;
   S.scene.goTo(id);
   paintDock();
