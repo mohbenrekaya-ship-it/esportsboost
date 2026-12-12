@@ -96,8 +96,23 @@ export function createAgent(api) {
   function cartText() {
     const c = api.cart();
     if (!c.items.length) return "The cart is empty.";
-    return c.items.map((it, i) => (i + 1) + ". " + it.game + " · " + it.title
-      + " · " + api.money(it.total)).join("\n")
+    /* ⚠ THE OPTIONS ARE NAMED, ON AND OFF. The title and the total alone
+       cannot say whether Priority is on the order, and the till's chips add
+       an option WITHOUT the model (takeUpsell() in arena.js). Nova was asked
+       "what is priority order" one line after a chip had added it, saw a
+       "Done" in the history with no tool call behind it, and told a customer
+       it had never been added and the total was "still $55 without it" —
+       $55 being the total WITH it. This line is what she reads instead of
+       guessing. */
+    const left = (api.upsells ? api.upsells() : []).map((u) => u.label);
+    return c.items.map((it, i) => {
+      const on = ((it.order && it.order.addons) || [])
+        .map((id) => addon(id).name).filter(Boolean);
+      return (i + 1) + ". " + it.game + " · " + it.title + " · " + api.money(it.total)
+        + (it.coaching ? "" : "\n   Options ALREADY on this order and in that price: "
+            + (on.length ? on.join(", ") : "none") + "."
+          + "\n   Options not on it yet: " + (left.length ? left.join(", ") : "none") + ".");
+    }).join("\n")
       + "\nSubtotal " + api.money(c.sub) + ", discount " + api.money(c.disc)
       + ", total " + api.money(c.total) + ".";
   }
@@ -138,6 +153,16 @@ export function createAgent(api) {
         + "configuration. Adding another REPLACES what is there — if the tool says it "
         + "replaced something, tell the player what was swapped out. Never say the cart "
         + "holds more than one.",
+      /* See the ⚠ in cartText(): the chips change the cart without a tool
+         call, so the conversation is not the record of what is in it. */
+      "- The cart listed at the end of these instructions is the truth about the order, "
+        + "read fresh for this message. The page's own buttons add options directly, so a "
+        + "line like \"Done — Priority order is on your order\" in the conversation was the "
+        + "page confirming a change that really happened, even with no tool call behind it. "
+        + "Never say an option was not added, never 'correct' an earlier reply about the "
+        + "cart, and never offer to add an option the cart already lists.",
+      "- add_to_cart REPLACES the order, so when you change an order that is in the cart, "
+        + "pass every option it already has again or it will be dropped.",
       "- If the current rank or the target is missing, ask ONE short question. "
         + (g ? "The game is already settled — do not ask it. " : "")
         + "Default to Solo and the player's current server unless told otherwise.",

@@ -270,6 +270,47 @@ def test_the_reply_carries_the_tool_blocks_through():
     check("so does the stop reason", payload["stop_reason"] == "tool_use")
 
 
+def test_the_prompt_names_the_options_already_on_the_order():
+    """⚠ The till's chips add an option WITHOUT the model. Nova then saw a
+    "Done" in the history with no tool call behind it and told a customer the
+    option had never been added. The shipped agent.js is imported and RUN:
+    the prompt has to say what is on the order, and that the cart outranks
+    the conversation."""
+    import subprocess
+    here = os.path.dirname(os.path.abspath(__file__))
+    assets = os.path.join(here, "..", "proto", "arena", "assets")
+    node = next((c for c in (os.path.expanduser("~/.local/node/bin/node"), "node")
+                 if subprocess.run([c, "-v"], capture_output=True).returncode == 0), None)
+    if not node:
+        print("  --  node not found: skipping")
+        return
+    harness = """
+import fs from 'node:fs';
+const D = JSON.parse(fs.readFileSync(process.argv[1] + '/arena.json', 'utf8'));
+const src = fs.readFileSync(process.argv[1] + '/agent.js', 'utf8');
+const mod = await import('data:text/javascript,' + encodeURIComponent(src));
+const g = D.games[0];
+const row = { game: g.name, title: 'Silver II to Gold I', total: 55,
+              order: { addons: ['priority'] } };
+const ag = mod.createAgent({ data: D, money: (n) => '$' + n,
+  cart: () => ({ items: [row], sub: 55, disc: 0, total: 55 }),
+  upsells: () => [{ label: 'Solo only queue (+$7)' }],
+  mysteryCode: () => '' });
+console.log(ag.system('checkout'));
+"""
+    out = subprocess.run([node, "--input-type=module", "-e", harness, assets],
+                         capture_output=True, text=True)
+    check("the shipped agent.js ran: %s" % out.stderr[-300:], out.returncode == 0)
+    sysm = out.stdout
+    check("the option on the order is named as ON it",
+          "ALREADY on this order and in that price: Priority order." in sysm)
+    check("what is left is named with its price",
+          "not on it yet: Solo only queue (+$7)." in sysm)
+    check("the cart outranks the conversation",
+          "Never say an option was not added" in sysm)
+    check("re-adding keeps the options", "pass every option it already has" in sysm)
+
+
 def main():
     print("arena agent proxy")
     for name, fn in sorted(globals().items()):
