@@ -1508,12 +1508,31 @@ function renderCart() {
          not one. `promoInfo` carries the green styling and nothing else. */
       S.promoPct = 0; S.promoCode = ""; S.promoOk = false;
       S.promoInfo = true;
-      S.promoMsg = code.toUpperCase() + " is already applied \u2014 it is in the price above.";
+      S.promoMsg = code.toUpperCase() + " is already applied \u2014 it is in your total.";
       S.audio && S.audio.success();
     } else {
       S.promoPct = 0; S.promoCode = ""; S.promoOk = false;
       S.promoMsg = code ? "That code isn't valid." : "Enter a code first.";
       S.audio && S.audio.error();
+    }
+    /* ⚠ A CARD ALREADY WON IS NOT FORFEITED BY TYPING SOMETHING ELSE. Both
+       branches above zero the discount, which is right when there is nothing
+       better to fall back to — but a buyer holding the box's card who typed
+       the advertised sale code (or mistyped anything) watched their total go
+       UP, from the card's rate to the sale's. The card stays applied, and
+       the line says which of the two is in the price. */
+    if (S.mystery && !S.promoOk) {
+      S.promoPct = S.mystery.pct / 100;
+      S.promoCode = S.mystery.code;
+      S.promoOk = true;
+      if (S.promoInfo) {
+        S.promoMsg = "Your " + S.mystery.pct + "% card beats " + code.toUpperCase()
+          + ", so the card stays applied.";
+      } else {
+        S.promoInfo = false;
+        S.promoMsg = (code ? "That code isn't valid. " : "") + "Your "
+          + S.mystery.pct + "% card is still applied.";
+      }
     }
     paintTop(); pushCashier(); renderCart();
   };
@@ -1634,7 +1653,9 @@ function openCheckout() {
      buyer never leaves the room they bought in. On the live site step 2 hands
      off to Stripe rather than to another page of ours. */
   S.checkout = 1;
-  S.payErr = "";
+  // a note is about ONE trip to the till; an old "your order is still here"
+  // must not sit on the pay step of a later, unrelated visit to it
+  S.payErr = ""; S.payNote = "";
   track("arena_review");
   openModal();
 }
@@ -1885,7 +1906,28 @@ function returnFromStripe() {
   try { q = new URLSearchParams(location.search); } catch (e) { return; }
   const sid = q.get("paid") || "";
   const canceled = q.get("canceled");
-  if (!sid && !canceled) return;
+  if (!sid && !canceled) {
+    /* ⚠ THE BROWSER'S OWN BACK BUTTON, which is how most people on a phone
+       leave Stripe — and it carries neither marker, so the buyer landed on
+       the intro screen as if the visit had never happened, their order one
+       small "Cart" chip away. The pending stub says they left for Stripe
+       from this tab with this cart, so the pay step reopens on it.
+       ⚠ It does NOT say "no payment was taken": unlike the cancel leg, Stripe
+       has told us nothing. `returned` is set by the success leg, so a buyer
+       whose confirmation failed is never invited to pay a second time. */
+    const p = readPending();
+    if (p.order_id && !p.returned && S.cart.length && S.email) {
+      // once: a later reload of the same tab is a reload, not a return
+      try { sessionStorage.setItem(PEND_KEY,
+        JSON.stringify(Object.assign({}, p, { returned: 1 }))); } catch (e) {}
+      enterArena(true);
+      S.checkout = 2; S.paying = false; S.payErr = "";
+      S.payNote = "Your order is still here \u2014 pay when you are ready.";
+      S.modal = "checkout";
+      openModal();
+    }
+    return;
+  }
   stripQuery();
 
   if (canceled) {
@@ -1907,6 +1949,11 @@ function returnFromStripe() {
      state: the answer takes a round trip, and a paid buyer staring at the
      intro screen for a second assumes it did not work and pays again. */
   const pend = readPending();
+  // this tab has been to Stripe AND come back on the success leg: see above
+  try {
+    if (pend.order_id) sessionStorage.setItem(PEND_KEY,
+      JSON.stringify(Object.assign({}, pend, { returned: 1 })));
+  } catch (e) {}
   enterArena(true);
   S.confirming = true;
   S.paid = null;
@@ -1942,7 +1989,9 @@ function returnFromStripe() {
           + "completed checkout it will settle shortly, and your order link "
           + "arrives by email when it does.";
       } else {
-        S.payErr = d.error || "We could not confirm this payment.";
+        // never the payment API's own wording: "No such checkout.session…"
+        // is a sentence for a log, not for somebody who may have just paid
+        S.payErr = "We could not confirm this payment.";
       }
       renderCheckout();
     })
@@ -1957,6 +2006,17 @@ function returnFromStripe() {
       renderCheckout();
     });
 }
+
+/* ⚠ A PAGE RESTORED FROM THE BACK/FORWARD CACHE keeps the JS state it was
+   frozen with — and it was frozen mid-navigation, with `S.paying` true. Safari
+   restores this way as a matter of course, so Back from Stripe handed the
+   buyer a Pay button reading "Taking you to payment…", disabled, for ever. */
+window.addEventListener("pageshow", (e) => {
+  if (!e.persisted || !S.paying) return;
+  S.paying = false; S.payErr = "";
+  S.payNote = "Your order is still here \u2014 pay when you are ready.";
+  if (S.modal === "checkout") renderCheckout();
+});
 
 function readPending() {
   try { return JSON.parse(sessionStorage.getItem(PEND_KEY) || "{}") || {}; }
@@ -2324,7 +2384,8 @@ function renderCheckout() {
           ? '<p class="code" style="justify-content:flex-start">' + esc(S.orderId) + "</p>"
           : "")
       + '<p class="err">' + esc(S.payErr) + "</p>"
-      + '<p class="note">Keep this order number. If your card was charged, '
+      + '<p class="note">' + (S.orderId ? "Keep this order number. " : "")
+      + "If your card was charged, "
       + "the order exists and the link reaches your inbox — nothing is lost.</p>"
       + '<button class="btn" data-done>Back to the arena</button>';
   } else {
@@ -2346,6 +2407,13 @@ function renderCheckout() {
   const q = (s) => $(s, modalEl);
   if (q("[data-email]")) q("[data-email]").addEventListener("input", (e) => (S.email = e.target.value));
   if (q("[data-discord]")) q("[data-discord]").addEventListener("input", (e) => (S.discord = e.target.value));
+  /* The keyboard's own Go / Enter key. There is no <form> here, so on a phone
+     the one key the keyboard offers for "done" did nothing at all. */
+  ["[data-email]", "[data-discord]"].forEach((sel) => {
+    if (q(sel)) q(sel).addEventListener("keydown", (e) => {
+      if (e.key === "Enter" && q("[data-next]")) { e.preventDefault(); q("[data-next]").click(); }
+    });
+  });
   if (q("[data-next]")) q("[data-next]").addEventListener("click", () => {
     /* Anchored: the old test only looked for an address SOMEWHERE in the
        field, so "my mail is a@b.co" passed here and was refused at the till. */
@@ -2394,11 +2462,21 @@ function fmtPaid(amount, cur) {
 }
 
 function finishOrder() {
-  S.cart = []; S.checkout = 0; S.promo = ""; S.promoPct = 0; S.promoCode = "";
-  S.promoMsg = ""; S.orderId = "";
+  /* ⚠ AN UNCONFIRMED PAYMENT IS NOT A FINISHED ORDER. The "we could not
+     confirm it" screen closes through here too, and it used to empty the cart
+     on the way out — so a buyer whose payment had NOT gone through (or whose
+     connection dropped on the way back) lost the order they had built, on
+     the strength of a screen that says outright it does not know. Only a
+     confirmed sale, or the demo's own done screen, clears anything. */
+  const unconfirmed = !S.paid && (!!S.payErr || S.confirming);
+  S.checkout = 0; S.orderId = "";
   S.paid = null; S.confirming = false; S.payErr = ""; S.payNote = "";
   unmountEmbedded();
-  clearSaved();
+  if (!unconfirmed) {
+    S.cart = []; S.promo = ""; S.promoPct = 0; S.promoCode = "";
+    S.promoMsg = "";
+    clearSaved();
+  }
   closeModal();
   paintTop(); pushCashier();
 }

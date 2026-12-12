@@ -12,6 +12,15 @@
       "port": 4321
     },
     {
+      "name": "esportsboost-test",
+      "runtimeExecutable": "python3",
+      "runtimeArgs": [
+        "site/serve.py",
+        "4377"
+      ],
+      "port": 4377
+    },
+    {
       "name": "esportsboost-v3",
       "url": "http://localhost:4322",
       "port": 4322

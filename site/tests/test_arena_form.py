@@ -288,6 +288,25 @@ def test_static_contract():
           "switching to Climb puts the target above the start, on the ladder")
     check("discount: Math.max(0, Math.round(c[2]))" in SRC,
           "a coaching row never shows a negative or fractional saving")
+    # the trip to Stripe and back
+    ret = _js_function(SRC, "returnFromStripe")
+    check("p.order_id && !p.returned && S.cart.length && S.email" in ret,
+          "browser Back from Stripe reopens the pay step, once")
+    check("No payment was taken" not in ret.split("if (canceled)")[0],
+          "the Back-button return never claims no payment was taken")
+    check('window.addEventListener("pageshow"' in SRC and "e.persisted" in SRC,
+          "a page restored from the back/forward cache releases the Pay button")
+    fin = _js_function(SRC, "finishOrder")
+    check("const unconfirmed = !S.paid && (!!S.payErr || S.confirming);" in fin
+          and "if (!unconfirmed)" in fin,
+          "an unconfirmed payment does not empty the cart")
+    check('S.payErr = d.error ||' not in SRC,
+          "the payment API's own error text is never shown to the buyer")
+    check('e.key === "Enter" && q("[data-next]")' in SRC,
+          "Enter in the email field advances the checkout")
+    check("if (S.mystery && !S.promoOk) {" in SRC
+          and "S.promoPct = S.mystery.pct / 100;" in SRC,
+          "typing another code never forfeits a mystery card already won")
     check('on("[data-region]", "change"' in SRC, "region select re-renders on change")
     body = _js_function(SRC, "keepPlace")
     check("opensOnFocus(" in body, "keepPlace guards focus with opensOnFocus()")
