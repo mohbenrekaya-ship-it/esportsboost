@@ -2557,7 +2557,7 @@ function renderChat() {
      not only before the first message. The general question ("Is my account
      safe?") came off: it is one the player can type.
 
-     ⚠ "CHECK ME OUT" IS ALWAYS THE LAST CHIP (the owner's call, 2026-12-12,
+     ⚠ "CHECKOUT" IS ALWAYS THE LAST CHIP (the owner's call, 2026-12-12,
      reversing the 2026-12-10 removal). It stays after every extra is taken,
      so the row never offers only ways to spend more and no way to finish.
      It opens the checkout directly — no model call, same as the footer's
@@ -2568,7 +2568,7 @@ function renderChat() {
     b += '<div class="ch-ideas">' + ups.map((u) =>
       '<button class="ch-idea ch-up" data-upsell="' + esc(u.id) + '">' + esc(u.label)
       + "</button>").join("")
-      + '<button class="ch-idea ch-out" data-chout>Check me out</button>' + "</div>";
+      + '<button class="ch-idea ch-out" data-chout>Checkout</button>' + "</div>";
   } else if (!log.some((m) => m.role === "user") && !S.cart.length) {
     // suggestions only until the player has said something
     const ideas = g
