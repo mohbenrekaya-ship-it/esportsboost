@@ -4,6 +4,13 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this is
 
+⚠ **THE SITE IS CLOSED (2026-12-22, the owner's call: esportsboost is shut down for good).**
+`CLOSED = true` in `middleware.js` answers **410 Gone** with one short page on every URL, the API
+included, and the five-minute mail cron is out of `vercel.json`. Still answering: `/api/webhook`
+(a payment already in flight), `/ops` + `/api/ops` (winding down orders and stock) and the two
+unsubscribe routes. Nothing was deleted; the way back is `CLOSED = false`, the old matcher recorded
+beside it, and the cron entry. Everything below describes the site as it was built.
+
 A static-site generator for the `esportsboost.com` redesign, written in **plain Python 3 with no
 dependencies** (no package manager, no lockfile — there IS a local `node` at
 `~/.local/node/bin/node`, which is useful for `node --check` on the client scripts and nothing else;
